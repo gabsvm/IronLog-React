@@ -5,6 +5,7 @@ import { getTranslated } from '../../utils';
 import { pickLang } from '../../utils/i18n';
 import { resolveMuscleLabel } from '../../utils/muscle';
 import { triggerHaptic } from '../../utils/audio';
+import { isRpAutoDeloadWeek } from '../../utils/rpAutoregulation';
 import {
     buildCopyFromActiveMeso,
     buildMesoDraftFromProgram,
@@ -34,6 +35,7 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
         t,
         h,
         kongBlock,
+        availableStages,
         currentStage,
         onEditProgram,
         setShowMesoSettings,
@@ -186,6 +188,47 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                     </div>
                 </div>
 
+                {/* Macrocycle Phase Strip (RP 2.0 3/4-stage progression) */}
+                {availableStages && availableStages.length > 1 && availableStages.some(s => s.rpPhase) && (
+                    <div
+                        data-testid="rp-macrocycle-strip"
+                        className="grid gap-1.5"
+                        style={{ gridTemplateColumns: `repeat(${availableStages.length}, minmax(0, 1fr))` }}
+                    >
+                        {availableStages.map((stage, idx) => {
+                            const currIdx = currentStage ? availableStages.findIndex(s => s.id === currentStage.id) : 0;
+                            const isDone = idx < currIdx;
+                            const isCurr = idx === currIdx;
+                            const shortTag = stage.rpPhase === 'metabolite'
+                                ? 'Metab'
+                                : stage.rpPhase === 'resensitization'
+                                    ? 'Resen'
+                                    : stage.rpPhase === 'hyp_2'
+                                        ? 'Hyp 2'
+                                        : 'Hyp 1';
+                            return (
+                                <button
+                                    key={stage.id}
+                                    type="button"
+                                    onClick={() => setShowMesoSettings(true)}
+                                    className={`rounded-[5px] border px-1.5 py-1.5 text-center transition-colors ${
+                                        isCurr
+                                            ? 'border-primary-500 bg-primary-500/15 text-white'
+                                            : isDone
+                                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                                                : 'border-border-subtle bg-surface-base/70 text-zinc-400 hover:text-zinc-200'
+                                    }`}
+                                >
+                                    <span className="block text-[10px] font-black uppercase tracking-wider">{`M${idx + 1}`}</span>
+                                    <span className="block text-[9.5px] font-semibold opacity-80 truncate">
+                                        {stage.defaultWeeks ? `${stage.defaultWeeks}w · ${shortTag}` : shortTag}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+
                 {/* Progress Bar & Week Switcher merged */}
                 <div
                     data-testid="mesos-progress-and-weeks"
@@ -207,7 +250,7 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                         {Array.from({ length: totalWeeks }, (_, i) => i + 1).map((wNum) => {
                             const isCurrent = wNum === activeMeso.week;
-                            const isAutoDeloadWeek = !activeMeso.programSystem && totalWeeks >= 4 && wNum === totalWeeks;
+                            const isAutoDeloadWeek = !activeMeso.programSystem && isRpAutoDeloadWeek(wNum, totalWeeks, activeMeso.rpPhase);
                             return (
                                 <button
                                     key={wNum}

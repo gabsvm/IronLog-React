@@ -1,4 +1,12 @@
 import { ProgramDay, GlobalTemplate, MuscleGroup } from '../types';
+import {
+    buildRpStages,
+    RP_STAGE_SPECS,
+    RP_FB_4X_HYP1_PROGRAM,
+    RP_ADV_LEGS_4X_HYP1_PROGRAM,
+    RP_ADV_FB_5X_HYP1_PROGRAM,
+    RP_ADV_FB_6X_HYP1_PROGRAM,
+} from './rpTemplateStages';
 
 export const RP_FB_3X_PROGRAM: ProgramDay[] = [
     {
@@ -1184,8 +1192,83 @@ export const RP_ADV_LEGS_6X_TEMPLATE: GlobalTemplate = {
     program: RP_ADV_LEGS_6X_PROGRAM
 };
 
+export const RP_FB_4X_PROGRAM: ProgramDay[] = RP_FB_4X_HYP1_PROGRAM;
+
+export const RP_FB_4X_TEMPLATE: GlobalTemplate = {
+    id: 'rp_fb_4x',
+    name: 'rp_fb_4x',
+    title: { en: 'RP MPT Full Body 2.0 (4 Days)', es: 'RP MPT Cuerpo Completo 2.0 (4 Días)' },
+    description: {
+        en: 'Official RP 2.0 4-day Novice-Intermediate macrocycle (Hyp 1 → Hyp 2 → Metabolite → Resensitization, 22 weeks total).',
+        es: 'Macrociclo oficial RP 2.0 de 4 días Nivel Novato-Intermedio (Hip 1 → Hip 2 → Metabólico → Resensibilización, 22 semanas).'
+    },
+    isPro: false,
+    order: 36,
+    guideId: 'rp_mpt',
+    program: RP_FB_4X_PROGRAM
+};
+
+export const RP_ADV_LEGS_4X_PROGRAM: ProgramDay[] = RP_ADV_LEGS_4X_HYP1_PROGRAM;
+
+export const RP_ADV_LEGS_4X_TEMPLATE: GlobalTemplate = {
+    id: 'rp_adv_legs_4x',
+    name: 'rp_adv_legs_4x',
+    title: { en: 'RP MPT Advanced Legs 2.0 (4 Days)', es: 'RP MPT Avanzado Piernas 2.0 (4 Días)' },
+    description: {
+        en: 'Official RP 2.0 4-day Advanced lower body specialization macrocycle (6w Hyp 1 → 6w Hyp 2 → 5w Metabolite → 4w Resensitization).',
+        es: 'Macrociclo oficial RP 2.0 Avanzado de 4 días enfoque piernas (6s Hip 1 → 6s Hip 2 → 5s Metabólico → 4s Resensibilización).'
+    },
+    isPro: false,
+    order: 37,
+    guideId: 'rp_mpt',
+    program: RP_ADV_LEGS_4X_PROGRAM
+};
+
+export const RP_ADV_FB_5X_PROGRAM: ProgramDay[] = RP_ADV_FB_5X_HYP1_PROGRAM;
+
+export const RP_ADV_FB_5X_TEMPLATE: GlobalTemplate = {
+    id: 'rp_adv_fb_5x',
+    name: 'rp_adv_fb_5x',
+    title: { en: 'RP MPT Advanced Full Body 2.0 (5 Days)', es: 'RP MPT Avanzado Cuerpo Completo 2.0 (5 Días)' },
+    description: {
+        en: 'Official RP 2.0 5-day Advanced Full Body macrocycle (6w Hyp 1 → 6w Hyp 2 → 5w Metabolite → 4w Resensitization).',
+        es: 'Macrociclo oficial RP 2.0 Avanzado Cuerpo Completo en 5 días (6s Hip 1 → 6s Hip 2 → 5s Metabólico → 4s Resensibilización).'
+    },
+    isPro: false,
+    order: 38,
+    guideId: 'rp_mpt',
+    program: RP_ADV_FB_5X_PROGRAM
+};
+
+export const RP_ADV_FB_6X_PROGRAM: ProgramDay[] = RP_ADV_FB_6X_HYP1_PROGRAM;
+
+export const RP_ADV_FB_6X_TEMPLATE: GlobalTemplate = {
+    id: 'rp_adv_fb_6x',
+    name: 'rp_adv_fb_6x',
+    title: { en: 'RP MPT Advanced Full Body 2.0 (6 Days)', es: 'RP MPT Avanzado Cuerpo Completo 2.0 (6 Días)' },
+    description: {
+        en: 'Official RP 2.0 6-day Advanced Full Body high-frequency macrocycle (6w Hyp 1 → 6w Hyp 2 → 5w Metabolite → 4w Resensitization).',
+        es: 'Macrociclo oficial RP 2.0 Avanzado Cuerpo Completo en 6 días (6s Hip 1 → 6s Hip 2 → 5s Metabólico → 4s Resensibilización).'
+    },
+    isPro: false,
+    order: 39,
+    guideId: 'rp_mpt',
+    program: RP_ADV_FB_6X_PROGRAM
+};
+
+const attachRpStages = (tpl: GlobalTemplate): GlobalTemplate => {
+    const spec = RP_STAGE_SPECS[tpl.id];
+    if (!spec) return tpl;
+    return {
+        ...tpl,
+        defaultStageId: `${tpl.id}_hyp_1`,
+        stages: buildRpStages(tpl.id, tpl.program, spec),
+    };
+};
+
 export const RP_ALL_TEMPLATES: GlobalTemplate[] = [
     RP_FB_3X_TEMPLATE,
+    RP_FB_4X_TEMPLATE,
     RP_FB_5X_TEMPLATE,
     RP_FB_6X_TEMPLATE,
     RP_ARMS_3X_TEMPLATE,
@@ -1200,5 +1283,8 @@ export const RP_ALL_TEMPLATES: GlobalTemplate[] = [
     RP_LEGS_5X_TEMPLATE,
     RP_LEGS_6X_TEMPLATE,
     RP_ADV_ARMS_6X_TEMPLATE,
+    RP_ADV_LEGS_4X_TEMPLATE,
     RP_ADV_LEGS_6X_TEMPLATE,
-];
+    RP_ADV_FB_5X_TEMPLATE,
+    RP_ADV_FB_6X_TEMPLATE,
+].map(attachRpStages);

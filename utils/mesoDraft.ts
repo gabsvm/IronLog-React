@@ -1,4 +1,4 @@
-import type { ExerciseDef, Log, MesoCycle, MesocycleDraft, MuscleGroup, MusclePriorityLevel, ProgramDay } from '../types';
+import type { ExerciseDef, GlobalTemplate, Log, MesoCycle, MesocycleDraft, MuscleGroup, MusclePriorityLevel, ProgramDay, ProgramStage, RpPhaseKind } from '../types';
 import { pickLang } from './i18n';
 
 export const MESO_DRAFT_STORAGE_KEY = 'repyntra_meso_draft';
@@ -362,4 +362,112 @@ export function buildCopyFromActiveMeso(
         activeMeso.musclePriorities,
         activeMeso.mesoType || 'hyp_1',
     );
+}
+
+export interface NextStageTransitionResult {
+    nextStage: ProgramStage;
+    nextProgram: ProgramDay[];
+    nextPlan: (string | null)[][];
+    targetWeeks: number;
+    rpPhase?: RpPhaseKind;
+    ratingClamp?: 1 | 2;
+    isMacrocycleRestart: boolean;
+}
+
+/**
+ * Transitions an RP multi-stage template cleanly to the next mesocycle stage
+ * (`Hyp 1 -> Hyp 2 -> Metabolite -> Resensitization -> Hyp 1`):
+ * - Preserves user-selected exercises per `(dayIdx, muscle)` across M1->M2->M3 (fresh defaults on restart).
+ * - Scales prior Week 1 working weights cleanly using target vs source load multipliers.
+ */
+export function buildNextStageTransition(input: {
+    prevMeso: MesoCycle;
+    currentTemplate: GlobalTemplate;
+    currentStageId?: string;
+    currentProgram: ProgramDay[];
+    logs: readonly Log[];
+    experience?: 'beginner' | 'intermediate' | 'advanced';
+    lang: 'en' | 'es';
+}): NextStageTransitionResult | null {
+    const stages = input.currentTemplate.stages;
+    if (!stages || stages.length < 2) return null;
+
+    const currIdx = stages.findIndex((s) => s.id === (input.currentStageId || input.currentTemplate.defaultStageId));
+    const safeCurrIdx = currIdx >= 0 ? currIdx : 0;
+    const nextIdx = (safeCurrIdx + 1) % stages.length;
+    const isMacrocycleRestart = nextIdx === 0;
+    const currentStage = stages[safeCurrIdx];
+    const nextStage = stages[nextIdx];
+
+    const w1WeightsByEx = new Map<string, number>();
+    const w1Logs = (input.logs || []).filter((l) => l.mesoId === input.prevMeso.id && !l.skipped && l.week === 1);
+    for (const log of w1Logs) {
+        for (const ex of log.exercises || []) {
+            if (!ex.id || w1WeightsByEx.has(ex.id)) continue;
+            const working = (ex.sets || []).filter((s) => !s.skipped && s.type !== 'warmup' && Number(s.weight) > 0);
+            if (working.length > 0) {
+                w1WeightsByEx.set(ex.id, Number(working[0].weight));
+            }
+        }
+    }
+
+    const currDayMusclePick = new Map<string, string>();
+    if (!isMacrocycleRestart) {
+        (input.currentProgram || []).forEach((day, dIdx) => {
+            (day.slots || []).forEach((slot) => {
+                const key = `${dIdx}:${slot.muscle}`;
+                if (slot.exerciseId && !currDayMusclePick.has(key)) {
+                    currDayMusclePick.set(key, slot.exerciseId);
+                }
+            });
+        });
+    }
+
+    const srcMult = currentStage.loadMultiplierVs10Rm ?? 0.85;
+    const dstDefaultMult = nextStage.loadMultiplierVs10Rm ?? 0.85;
+    const hypBump = input.experience === 'advanced' ? 1.025 : 1.05;
+
+    const nextProgram: ProgramDay[] = (nextStage.program || []).map((day, dIdx) => ({
+        ...day,
+        slots: (day.slots || []).map((slot) => {
+            const matchedExId = !isMacrocycleRestart ? currDayMusclePick.get(`${dIdx}:${slot.muscle}`) : undefined;
+            const resolvedExId = matchedExId || slot.exerciseId || undefined;
+            const prevW1 = resolvedExId ? w1WeightsByEx.get(resolvedExId) : undefined;
+            const slotMult = slot.loadMultiplierVs10Rm ?? dstDefaultMult;
+
+            let scaledWeightKg: number | undefined;
+            if (prevW1 && prevW1 > 0) {
+                const ratio = nextStage.rpPhase === 'hyp_2' && currentStage.rpPhase === 'hyp_1'
+                    ? hypBump
+                    : slotMult / Math.max(0.1, srcMult);
+                scaledWeightKg = Math.max(2.5, Math.round((prevW1 * ratio) / 2.5) * 2.5);
+            }
+
+            const weightNote = scaledWeightKg
+                ? pickLang(input.lang, {
+                      es: `W1 sugerido: ${scaledWeightKg} kg (${Math.round(slotMult * 100)}% 10RM)`,
+                      en: `W1 start: ${scaledWeightKg} kg (${Math.round(slotMult * 100)}% 10RM)`,
+                  })
+                : undefined;
+
+            return {
+                ...slot,
+                exerciseId: resolvedExId,
+                notes: weightNote ? `${weightNote}${slot.notes ? ` · ${slot.notes}` : ''}` : slot.notes,
+            };
+        }),
+    }));
+
+    const nextPlan = nextProgram.map((day) => (day.slots || []).map((slot) => slot.exerciseId || null));
+    const targetWeeks = nextStage.defaultWeeks || input.prevMeso.targetWeeks || input.prevMeso.duration || 5;
+
+    return {
+        nextStage,
+        nextProgram,
+        nextPlan,
+        targetWeeks,
+        rpPhase: nextStage.rpPhase,
+        ratingClamp: nextStage.ratingClamp,
+        isMacrocycleRestart,
+    };
 }

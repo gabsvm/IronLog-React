@@ -31,7 +31,7 @@ export interface HomeViewPropsWithSubView extends HomeViewProps {
 
 export const HomeView: React.FC<HomeViewPropsWithSubView> = (props) => {
     const state = useHomeViewState(props);
-    const { onEditProgram, onStartFreeSession, logs, lang, tutorialProgress, markTutorialSeen, config, activeMeso, t, h, checkPro, showPaywall, setShowPaywall, featureAttempted, showCompleteModal, setShowCompleteModal, showMesoSettings, setShowMesoSettings, showPlanActions, setShowPlanActions, showTemplateSelector, setShowTemplateSelector, handleOpenTemplateSelector, handleSelectTemplate, handleSelectProgram, handleCreateCustom, personalTemplates, globalTemplates, skipConfirmationId, setSkipConfirmationId, showGuidelines, setShowGuidelines, transitionBlock, showKongHub, setShowKongHub, closeTransition, currentGuidelineImages, currentGuideId, safeProgram, safeLogs, confirmSkip, handleFinishMeso, handleFinishWeek, homeTutorialSteps, selectedDayIdx, startSession, activeSession, uniqueDaysDone, handleSkipClick } = state;
+    const { onEditProgram, onStartFreeSession, logs, lang, tutorialProgress, markTutorialSeen, config, activeMeso, t, h, checkPro, showPaywall, setShowPaywall, featureAttempted, showCompleteModal, setShowCompleteModal, showMesoSettings, setShowMesoSettings, showPlanActions, setShowPlanActions, showTemplateSelector, setShowTemplateSelector, handleOpenTemplateSelector, handleSelectTemplate, handleSelectProgram, handleCreateCustom, personalTemplates, globalTemplates, skipConfirmationId, setSkipConfirmationId, showGuidelines, setShowGuidelines, transitionBlock, showKongHub, setShowKongHub, closeTransition, currentGuidelineImages, currentGuideId, safeProgram, safeLogs, confirmSkip, handleFinishMeso, handleAdvanceToNextStage, nextStage, handleFinishWeek, homeTutorialSteps, selectedDayIdx, startSession, activeSession, uniqueDaysDone, handleSkipClick } = state;
 
     React.useEffect(() => {
         if (props.initialSubView === 'mesos' || props.initialSubView === 'workout') {
@@ -260,7 +260,22 @@ export const HomeView: React.FC<HomeViewPropsWithSubView> = (props) => {
                                     </p>
                                 </div>
                                 <div className="space-y-2 pt-1">
+                                    {nextStage && (
+                                        <Button
+                                            fullWidth
+                                            data-testid="advance-next-rp-stage-btn"
+                                            onClick={() => {
+                                                handleAdvanceToNextStage();
+                                            }}
+                                        >
+                                            {pickLang(lang, {
+                                                es: `AVANZAR A ${nextStage.label.es.toUpperCase()}${nextStage.defaultWeeks ? ` (${nextStage.defaultWeeks} SEM)` : ''} →`,
+                                                en: `ADVANCE TO ${nextStage.label.en.toUpperCase()}${nextStage.defaultWeeks ? ` (${nextStage.defaultWeeks}W)` : ''} →`,
+                                            })}
+                                        </Button>
+                                    )}
                                     <Button
+                                        variant={nextStage ? 'secondary' : 'primary'}
                                         fullWidth
                                         onClick={() => {
                                             handleFinishMeso();

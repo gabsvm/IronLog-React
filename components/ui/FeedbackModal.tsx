@@ -8,6 +8,7 @@ import { pickLang } from '../../utils/i18n';
 import {
     computePriorityAwareSetDelta,
     explainPriorityAwareSetDelta,
+    getRpRatingClamp,
     recordExerciseSfrFeedback,
 } from '../../utils/rpAutoregulation';
 
@@ -82,6 +83,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     const activeMeso = useStore(state => state.activeMeso);
     const t = TRANSLATIONS[lang];
     const isStructuredProgram = !!activeMeso?.programSystem;
+    const ratingClamp = getRpRatingClamp(activeMeso);
 
     const uniqueMuscles = useMemo(() => {
         return Array.from(new Set((muscles || []).filter(m => m && (m as string) !== 'CARDIO'))) as MuscleGroup[];
@@ -202,6 +204,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 workload: d.volume,
                 priority,
                 volumeProfile: activeMeso?.volumeProfile,
+                rpPhase: activeMeso?.rpPhase,
+                ratingClamp,
             });
             const effectiveAdj = typeof manualOverrides[mKey] === 'number' ? manualOverrides[mKey] : autoAdj;
 
@@ -274,6 +278,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               workload: currentData.volume!,
               priority: activePriority,
               volumeProfile: activeMeso?.volumeProfile,
+              rpPhase: activeMeso?.rpPhase,
+              ratingClamp,
           })
         : null;
     const effectiveAdjustment = activeMuscle && typeof manualOverrides[activeMuscle] === 'number'
@@ -724,11 +730,21 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                         </div>
                         {!isStructuredProgram && effectiveAdjustment !== null && activeMuscle && (
                             <div className="flex items-center justify-between gap-2 border-t border-border-subtle/60 pt-2">
-                                <span className="text-xs text-zinc-400">
-                                    {pickLang(lang, { es: 'Override manual de series:', en: 'Manual set override:' })}
-                                </span>
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-xs text-zinc-400 truncate">
+                                        {pickLang(lang, { es: 'Override manual de series:', en: 'Manual set override:' })}
+                                    </span>
+                                    {ratingClamp === 1 && (
+                                        <span
+                                            data-testid="feedback-phase-clamp-pill"
+                                            className="shrink-0 rounded-[4px] border border-primary-500/35 bg-primary-500/15 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary-300"
+                                        >
+                                            {activeMeso?.rpPhase === 'resensitization' ? 'Resensit. · ±1' : 'Metab. · ±1'}
+                                        </span>
+                                    )}
+                                </div>
                                 <div className="flex items-center gap-1">
-                                    {[-2, -1, 0, 1, 2].map((val) => {
+                                    {(ratingClamp === 1 ? [-1, 0, 1] : [-2, -1, 0, 1, 2]).map((val) => {
                                         const isActive = effectiveAdjustment === val;
                                         return (
                                             <button

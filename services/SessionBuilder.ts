@@ -42,10 +42,17 @@ export class SessionBuilder {
         const isDeload = !!activeMeso.isDeload;
         const unit: WeightUnit = config.weightUnit === 'lb' ? 'lb' : 'kg';
         const appliedMuscleDelta = new Set<MuscleGroup>();
+        const totalPlannedDays = Math.max(1, mesoPlan.length || 1);
+        const deloadHalf: 'first' | 'second' | undefined = isDeload && activeMeso.rpPhase && !activeMeso.condensedDeload
+            ? (dayIdx < Math.ceil(totalPlannedDays / 2) ? 'first' : 'second')
+            : undefined;
 
         const sessionExs = (resolvedDay.slots || [])
             .filter((slotDef) => {
                 if (!slotDef) return false;
+                if (isDeload && activeMeso.rpPhase === 'metabolite' && slotDef.supersetRole === 'partner') {
+                    return false;
+                }
                 if (isDeload && activeMeso.skipDeloadAccessories && !isKong && DELOAD_ACCESSORY_MUSCLES.has(slotDef.muscle)) {
                     return false;
                 }
@@ -62,7 +69,7 @@ export class SessionBuilder {
             let setTarget = slotDef.setTarget || 3;
             const musclePriority = activeMeso.musclePriorities?.[slotDef.muscle];
             const totalWeeks = activeMeso.targetWeeks || activeMeso.duration || 5;
-            const weekTargetRir = getTargetRirForWeek(activeMeso.week, totalWeeks, isDeload);
+            const weekTargetRir = getTargetRirForWeek(activeMeso.week, totalWeeks, isDeload, activeMeso.rpPhase);
 
             // RP Feedback adjustments applied once per muscle group per session (not multiplied ×N slots) + MV lock
             if (!slotDef.prescription && config.rpEnabled && activeMeso && activeMeso.week > 1 && !appliedMuscleDelta.has(slotDef.muscle)) {
@@ -88,15 +95,25 @@ export class SessionBuilder {
             if (!slotDef.prescription && activeMeso.maxSetsPerExercise && activeMeso.maxSetsPerExercise > 0) {
                 setTarget = Math.min(setTarget, activeMeso.maxSetsPerExercise);
             }
-            if (!slotDef.prescription && isDeload && !activeMeso.condensedDeload) setTarget = Math.max(1, Math.ceil(setTarget / 2));
+            if (!slotDef.prescription && isDeload && !activeMeso.condensedDeload) {
+                setTarget = activeMeso.rpPhase ? 2 : Math.max(1, Math.ceil(setTarget / 2));
+            }
 
             const lastSets = getLastLogForExercise(exDef.id, safeLogs, safeExercises);
             const fallbackLastSet = lastSets && lastSets.length > 0 ? lastSets[lastSets.length - 1] : undefined;
+            const w1Ex = deloadHalf
+                ? safeLogs
+                      .find((l) => l.mesoId === activeMeso.id && !l.skipped && l.week === 1 && (l.exercises || []).some((e) => e.id === exDef!.id))
+                      ?.exercises.find((e) => e.id === exDef!.id)
+                : undefined;
+            const w1Sets = w1Ex ? (w1Ex.sets || []).filter((s) => !s.skipped && s.type !== 'warmup') : undefined;
+            const fallbackW1Set = w1Sets && w1Sets.length > 0 ? w1Sets[w1Sets.length - 1] : undefined;
 
             const initialSets = (slotDef.prescription || Array.from({ length: setTarget }, () => undefined)).map((prescription, i) => {
                 const refPrevSet = lastSets?.[i] ?? fallbackLastSet;
                 const prevW = refPrevSet?.weight;
                 const prevR = refPrevSet?.reps;
+                const refW1Set = w1Sets?.[i] ?? fallbackW1Set;
                 const prediction = !prescription
                     ? predictSetTarget({
                           prevWeightKg: prevW,
@@ -105,6 +122,10 @@ export class SessionBuilder {
                           targetRir: weekTargetRir,
                           week: activeMeso.week,
                           isDeload,
+                          rpPhase: activeMeso.rpPhase,
+                          deloadHalf,
+                          w1WeightKg: refW1Set?.weight,
+                          w1Reps: refW1Set?.reps,
                           isBodyweight: exDef.isBodyweight,
                           equipment: exDef.equipment,
                           bodyWeightKg: config.bodyWeightKg,

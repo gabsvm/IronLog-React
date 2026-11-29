@@ -185,6 +185,8 @@ export interface ProgramSlot {
   substitutionGroup?: string;
   programSourceName?: string;
   targetMuscle?: MuscleGroup;
+  supersetRole?: 'primary' | 'partner';
+  loadMultiplierVs10Rm?: number;
 }
 
 export interface ProgramDay {
@@ -194,6 +196,8 @@ export interface ProgramDay {
   notes?: string;          // NEW: Notes for the training day
 }
 
+export type RpPhaseKind = 'hyp_1' | 'hyp_2' | 'metabolite' | 'resensitization';
+
 export type MesoType = 'hyp_1' | 'hyp_2' | 'metabolite' | 'resensitization' | 'full_body' | 'wizard' | 'male_physique' | 'toji_fushiguro' | 'tokita' | string;
 
 export interface ProgramStage {
@@ -201,6 +205,10 @@ export interface ProgramStage {
   label: { en: string; es: string };
   subtitle?: { en: string; es: string };
   program: ProgramDay[];
+  rpPhase?: RpPhaseKind;
+  defaultWeeks?: number;
+  ratingClamp?: 1 | 2;
+  loadMultiplierVs10Rm?: number;
 }
 
 export type ProgramGuideId = 'rp_mpt';
@@ -247,6 +255,8 @@ export interface MesoCycle {
   completedAt?: number;
   programSystem?: ProgramRunState;
   stageId?: string;
+  rpPhase?: RpPhaseKind;
+  ratingClamp?: 1 | 2;
 }
 
 export interface MesocycleDraft {
@@ -255,6 +265,9 @@ export interface MesocycleDraft {
   weeks: number;
   program: ProgramDay[];
   musclePriorities?: Partial<Record<MuscleGroup, MusclePriorityLevel>>;
+  stageId?: string;
+  rpPhase?: RpPhaseKind;
+  ratingClamp?: 1 | 2;
   updatedAt: number;
 }
 

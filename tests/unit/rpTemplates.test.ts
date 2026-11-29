@@ -6,9 +6,9 @@ import { RP_PRINCIPLES_DATA } from '../../data/rpPrinciplesData';
 import { DEFAULT_LIBRARY } from '../../data/defaultLibrary';
 
 describe('RP Templates & Native Guide', () => {
-    it('should include all 16 RP templates in INITIAL_TEMPLATES with native guideId', () => {
+    it('should include all 20 RP templates in INITIAL_TEMPLATES with native guideId and complete stages', () => {
         const initialIds = new Set(INITIAL_TEMPLATES.map(t => t.id));
-        expect(RP_ALL_TEMPLATES.length).toBe(16);
+        expect(RP_ALL_TEMPLATES.length).toBe(20);
         for (const tpl of RP_ALL_TEMPLATES) {
             expect(initialIds.has(tpl.id)).toBe(true);
             expect(tpl.title.en).toBeTruthy();
@@ -18,30 +18,50 @@ describe('RP Templates & Native Guide', () => {
             expect(tpl.program.length).toBeGreaterThan(0);
             expect(tpl.guideId).toBe('rp_mpt');
             expect(tpl.guidelineImages).toBeUndefined();
+            expect(tpl.stages && tpl.stages.length).toBeGreaterThanOrEqual(3);
+            expect(tpl.defaultStageId).toBe(`${tpl.id}_hyp_1`);
+
+            const phases = (tpl.stages || []).map(s => s.rpPhase);
+            expect(phases[0]).toBe('hyp_1');
+            expect(phases).toContain('metabolite');
+            expect(phases).toContain('resensitization');
         }
     });
 
-    it('should have valid exercise IDs in DEFAULT_LIBRARY for every single slot', () => {
+    it('should have valid exercise IDs in DEFAULT_LIBRARY for every single slot across all stages', () => {
         const libraryIds = new Set(DEFAULT_LIBRARY.map(e => e.id));
         let slotCount = 0;
+        let metaboliteSupersets = 0;
 
         for (const tpl of RP_ALL_TEMPLATES) {
-            for (const day of tpl.program) {
-                expect(day.dayName.en).toBeTruthy();
-                expect(day.dayName.es).toBeTruthy();
-                expect(day.slots.length).toBeGreaterThan(0);
+            const programs = [tpl.program, ...(tpl.stages || []).map(s => s.program)];
+            for (const prog of programs) {
+                for (const day of prog) {
+                    expect(day.dayName.en).toBeTruthy();
+                    expect(day.dayName.es).toBeTruthy();
+                    expect(day.slots.length).toBeGreaterThan(0);
 
-                for (const slot of day.slots) {
-                    slotCount++;
-                    expect(slot.exerciseId).toBeTruthy();
-                    expect(libraryIds.has(slot.exerciseId!)).toBe(true);
-                    expect(slot.setTarget).toBeGreaterThan(0);
-                    expect(slot.muscle).toBeTruthy();
+                    for (const slot of day.slots) {
+                        slotCount++;
+                        expect(slot.exerciseId).toBeTruthy();
+                        expect(libraryIds.has(slot.exerciseId!)).toBe(true);
+                        expect(slot.setTarget).toBeGreaterThan(0);
+                        expect(slot.muscle).toBeTruthy();
+                        if (slot.supersetId && slot.supersetRole === 'partner') {
+                            metaboliteSupersets++;
+                        }
+                    }
                 }
             }
+
+            const hyp1Sets = tpl.program.reduce((n, d) => n + d.slots.reduce((s, sl) => s + sl.setTarget, 0), 0);
+            const resenStage = (tpl.stages || []).find(s => s.rpPhase === 'resensitization');
+            const resenSets = resenStage!.program.reduce((n, d) => n + d.slots.reduce((s, sl) => s + sl.setTarget, 0), 0);
+            expect(resenSets).toBeLessThan(hyp1Sets);
         }
 
-        expect(slotCount).toBeGreaterThan(300);
+        expect(slotCount).toBeGreaterThan(1500);
+        expect(metaboliteSupersets).toBeGreaterThanOrEqual(40);
     });
 
     it('should provide complete bilingual native RP guide data without spreadsheet/purchase boilerplate', () => {

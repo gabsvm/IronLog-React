@@ -6,6 +6,7 @@ import type {
     MesoCycle,
     MuscleGroup,
     MusclePriorityLevel,
+    RpPhaseKind,
     SessionExercise,
     VolumeProgressionProfile,
     WeightUnit,
@@ -25,12 +26,58 @@ export const DELOAD_ACCESSORY_MUSCLES: ReadonlySet<MuscleGroup> = new Set<Muscle
 ]);
 
 /**
- * Computes the official RP Hypertrophy App target RIR ramp for a mesocycle week:
- * Week 1 = 3 RIR, descending cleanly to 0 RIR on the final accumulation week,
- * and 5 RIR on Deload.
+ * Returns true if `week` is the automatic Deload week for a mesocycle:
+ * - Resensitization 2.0 cycles can be 3w (2+1) or 4w (3+1), so week >= 3 triggers deload.
+ * - Standard Hyp 1/2 and Metabolite cycles trigger deload on the final week when totalWeeks >= 4.
  */
-export const getTargetRirForWeek = (week: number, totalWeeks: number, isDeload: boolean): number => {
+export const isRpAutoDeloadWeek = (
+    week: number,
+    totalWeeks: number,
+    rpPhase?: RpPhaseKind,
+): boolean => {
+    if (rpPhase === 'resensitization') {
+        return totalWeeks >= 3 && week >= totalWeeks;
+    }
+    return totalWeeks >= 4 && week >= totalWeeks;
+};
+
+/**
+ * Resolves the effective rating clamp (`1` for ±1 phases like Metabolite/Resensitization,
+ * `2` for Basic Hypertrophy I/II).
+ */
+export const getRpRatingClamp = (
+    meso?: Pick<MesoCycle, 'rpPhase' | 'ratingClamp'> | null,
+): 1 | 2 => {
+    if (!meso) return 2;
+    if (meso.ratingClamp === 1 || meso.ratingClamp === 2) return meso.ratingClamp;
+    if (meso.rpPhase === 'metabolite' || meso.rpPhase === 'resensitization') return 1;
+    return 2;
+};
+
+/**
+ * Computes the target RIR ramp for a mesocycle week:
+ * - Legacy / unspecified `rpPhase`: Week 1 = 3 RIR descending cleanly to 0 RIR on the final accumulation week, 5 RIR on Deload.
+ * - `resensitization` (RP 2.0): never pushes below 2 RIR (3->3 on 3w cycles, 3->3->2 on 4w cycles).
+ * - `hyp_1` / `hyp_2` / `metabolite` (RP 2.0): 3 -> 3 -> 2 -> 2 -> 1 RIR (ending at 1/fail before Deload).
+ */
+export const getTargetRirForWeek = (
+    week: number,
+    totalWeeks: number,
+    isDeload: boolean,
+    rpPhase?: RpPhaseKind,
+): number => {
     if (isDeload) return 5;
+    if (rpPhase === 'resensitization') {
+        const accumWeeks = Math.max(2, totalWeeks >= 3 ? totalWeeks - 1 : totalWeeks);
+        if (accumWeeks <= 2) return 3;
+        return week <= 2 ? 3 : 2;
+    }
+    if (rpPhase === 'hyp_1' || rpPhase === 'hyp_2' || rpPhase === 'metabolite') {
+        const accumWeeks = Math.max(2, totalWeeks >= 4 ? totalWeeks - 1 : totalWeeks);
+        if (week <= 2) return 3;
+        if (week >= accumWeeks) return 1;
+        return 2;
+    }
     const accumWeeks = Math.max(2, totalWeeks >= 4 ? totalWeeks - 1 : totalWeeks);
     if (week <= 1) return 3;
     if (week >= accumWeeks) return 0;
@@ -70,6 +117,10 @@ export const predictSetTarget = (input: {
     targetRir: number;
     week: number;
     isDeload: boolean;
+    rpPhase?: RpPhaseKind;
+    deloadHalf?: 'first' | 'second';
+    w1WeightKg?: number | string;
+    w1Reps?: number | string;
     isBodyweight?: boolean;
     equipment?: EquipmentType;
     bodyWeightKg?: number;
@@ -77,7 +128,38 @@ export const predictSetTarget = (input: {
     const prevW = Number(input.prevWeightKg) || 0;
     const prevR = Number(input.prevReps) || 0;
     const currW = Number(input.currentWeightKg) || 0;
+    const w1W = Number(input.w1WeightKg) || 0;
+    const w1R = Number(input.w1Reps) || 0;
     const isAssisted = input.equipment === 'machine_assistance';
+
+    if (input.isDeload && input.deloadHalf) {
+        const refW = w1W > 0 ? w1W : prevW;
+        const refR = w1R > 0 ? w1R : prevR;
+        const splitReps = refR > 0 ? Math.max(1, Math.floor(refR / 2)) : 5;
+        if (input.isBodyweight && !isAssisted && refW <= 0) {
+            return {
+                mode: refR > 0 ? 'reps' : 'rir',
+                targetWeightKg: 0,
+                targetReps: splitReps,
+                targetRir: 5,
+                deltaType: 'deload',
+            };
+        }
+        if (refW > 0) {
+            const splitWeight = input.deloadHalf === 'first'
+                ? roundToStepKg(refW, input.unit)
+                : isAssisted
+                    ? roundToStepKg(refW * 1.25, input.unit)
+                    : roundToStepKg(refW * 0.5, input.unit);
+            return {
+                mode: refR > 0 ? 'reps' : 'rir',
+                targetWeightKg: splitWeight,
+                targetReps: splitReps,
+                targetRir: 5,
+                deltaType: 'deload',
+            };
+        }
+    }
 
     if (input.isBodyweight && !isAssisted && prevW <= 0 && prevR > 0) {
         return {
@@ -223,11 +305,15 @@ export const computePriorityAwareSetDelta = (input: {
     workload: number;
     priority?: MusclePriorityLevel;
     volumeProfile?: VolumeProgressionProfile;
+    rpPhase?: RpPhaseKind;
+    ratingClamp?: 1 | 2;
 }): number => {
     const { jointPain, soreness, pump, workload, priority = 'grow', volumeProfile = 'standard' } = input;
+    const maxAbs = input.ratingClamp ?? (input.rpPhase === 'metabolite' || input.rpPhase === 'resensitization' ? 1 : 2);
+    const clampDelta = (delta: number): number => Math.max(-maxAbs, Math.min(maxAbs, delta));
 
     if (jointPain >= 2 || soreness === 3 || workload === 3) {
-        return soreness === 3 && workload === 3 ? -2 : -1;
+        return clampDelta(soreness === 3 && workload === 3 ? -2 : -1);
     }
 
     if (priority === 'maintain') {
@@ -246,28 +332,28 @@ export const computePriorityAwareSetDelta = (input: {
 
     if (volumeProfile === 'conservative') {
         if (jointPain === 0 && soreness === 0 && workload === 0) {
-            return 1;
+            return clampDelta(1);
         }
         return 0;
     }
 
     if (priority === 'emphasize') {
         if (jointPain === 0 && soreness === 0 && workload === 0 && pump <= 1) {
-            return pump === 0 ? 2 : 1;
+            return clampDelta(pump === 0 ? 2 : 1);
         }
         if (jointPain === 0 && soreness <= 1 && workload <= 1) {
-            return 1;
+            return clampDelta(1);
         }
         return 0;
     }
 
     if (volumeProfile === 'aggressive' && jointPain === 0 && soreness === 0 && workload === 0 && pump === 0) {
-        return 2;
+        return clampDelta(2);
     }
 
     // Standard `grow`
     if (jointPain === 0 && soreness <= 1 && (workload === 0 || (workload === 1 && pump <= 1))) {
-        return 1;
+        return clampDelta(1);
     }
 
     return 0;

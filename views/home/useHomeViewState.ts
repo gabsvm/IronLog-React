@@ -14,7 +14,9 @@ import { resolveProgramWeek } from '../../programs/engine/ProgramResolver';
 import { startProgramRun } from '../../programs/engine/ProgramRunHelpers';
 import { getProgramBlockForWeek } from '../../programs/engine/ProgramResolver';
 import { needsTemplateMetadataOnHome } from '../../data/templateMetadata';
-import { setMesoEditorIntent } from '../../utils/mesoDraft';
+import { buildNextStageTransition, setMesoEditorIntent } from '../../utils/mesoDraft';
+import { pickLang } from '../../utils/i18n';
+import { isRpAutoDeloadWeek } from '../../utils/rpAutoregulation';
 
 export interface HomeViewProps {
     startSession: (dayIdx: number) => void;
@@ -100,6 +102,13 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         return availableStages.find(s => s.id === (activeMeso?.stageId || activeTemplate?.defaultStageId)) || availableStages[0];
     }, [availableStages, activeMeso?.stageId, activeTemplate?.defaultStageId]);
 
+    const nextStage = useMemo(() => {
+        if (!availableStages || !currentStage) return null;
+        const idx = availableStages.findIndex(s => s.id === currentStage.id);
+        if (idx < 0) return null;
+        return availableStages[(idx + 1) % availableStages.length];
+    }, [availableStages, currentStage]);
+
     useEffect(() => {
         if (activeMeso && showMesoSettings) {
             setEditWeeks(activeMeso.targetWeeks || activeMeso.duration || 4);
@@ -165,6 +174,8 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
             setActiveMeso(prev => prev ? {
                 ...prev,
                 stageId: selectedStage.id,
+                rpPhase: selectedStage.rpPhase ?? prev.rpPhase,
+                ratingClamp: selectedStage.ratingClamp ?? prev.ratingClamp,
                 plan: newPlan,
                 week: Math.min(prev.week, editWeeks),
                 targetWeeks: editWeeks,
@@ -316,6 +327,45 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         setSkipConfirmationId(null);
     };
     const handleFinishMeso = () => { setActiveMeso(null); setShowCompleteModal(null); };
+    const handleAdvanceToNextStage = () => {
+        if (!activeMeso || !activeTemplate) return false;
+        const transition = buildNextStageTransition({
+            prevMeso: activeMeso,
+            currentTemplate: activeTemplate,
+            currentStageId: activeMeso.stageId || currentStage?.id,
+            currentProgram: safeProgram,
+            logs: safeLogs,
+            experience: userProfile?.experience,
+            lang: pickLang(lang, { en: 'en', es: 'es' }),
+        });
+        if (!transition) return false;
+
+        setProgram(transition.nextProgram);
+        const currentSession = useStore.getState().activeSession;
+        if (currentSession && currentSession.mesoId === activeMeso.id) {
+            useStore.getState().setActiveSession(null);
+        }
+        setActiveMeso({
+            id: Date.now(),
+            name: getTranslated(activeTemplate.title, lang as any),
+            mesoType: activeTemplate.id,
+            week: 1,
+            targetWeeks: transition.targetWeeks,
+            duration: transition.targetWeeks,
+            isDeload: false,
+            plan: transition.nextPlan,
+            stageId: transition.nextStage.id,
+            rpPhase: transition.rpPhase,
+            ratingClamp: transition.ratingClamp,
+            musclePriorities: activeMeso.musclePriorities,
+            maxSetsPerExercise: activeMeso.maxSetsPerExercise,
+            volumeProfile: activeMeso.volumeProfile,
+            skipDeloadAccessories: activeMeso.skipDeloadAccessories,
+        });
+        triggerHaptic('success');
+        setShowCompleteModal(null);
+        return true;
+    };
     const handleFinishWeek = () => {
         if (!activeMeso) return;
         setActiveMeso(prev => {
@@ -325,7 +375,7 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
             return {
                 ...prev,
                 week: nextWeek,
-                isDeload: nextWeek >= targetWeeks,
+                isDeload: isRpAutoDeloadWeek(nextWeek, targetWeeks, prev.rpPhase),
             };
         });
         triggerHaptic('success');
@@ -341,20 +391,32 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
     const handleSelectTemplate = (tpl: GlobalTemplate): boolean => {
         if (tpl.isPro && !checkPro("Pro Template")) return false;
 
-        setProgram(tpl.program);
+        const initialStage = tpl.stages && tpl.stages.length > 0
+            ? (tpl.stages.find(s => s.id === (tpl.defaultStageId || tpl.stages![0].id)) || tpl.stages[0])
+            : undefined;
+        const initialProgram = initialStage?.program || tpl.program;
+        const initialWeeks = initialStage?.defaultWeeks || 5;
+
+        setProgram(initialProgram);
 
         // Auto-start Meso
-        const plan = tpl.program.map(day => (day.slots || []).map(slot => slot.exerciseId || null));
+        const plan = initialProgram.map(day => (day.slots || []).map(slot => slot.exerciseId || null));
         setActiveMeso({
             id: Date.now(),
             name: getTranslated(tpl.title, lang as any),
             mesoType: tpl.id, // Using ID as type for tracking
             week: 1,
-            targetWeeks: 5,
+            targetWeeks: initialWeeks,
             isDeload: false,
             plan: plan,
-            duration: 5,
-            ...(tpl.stages && tpl.stages.length > 0 ? { stageId: tpl.defaultStageId || tpl.stages[0].id } : {})
+            duration: initialWeeks,
+            ...(initialStage
+                ? {
+                      stageId: initialStage.id,
+                      ...(initialStage.rpPhase ? { rpPhase: initialStage.rpPhase } : {}),
+                      ...(initialStage.ratingClamp ? { ratingClamp: initialStage.ratingClamp } : {}),
+                  }
+                : {}),
         });
 
         setShowTemplateSelector(false);
@@ -471,6 +533,7 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         setEditNote,
         availableStages,
         currentStage,
+        nextStage,
         editStageId,
         setEditStageId,
         currentGuidelineImages,
@@ -485,6 +548,7 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         handleSkipClick,
         confirmSkip,
         handleFinishMeso,
+        handleAdvanceToNextStage,
         handleFinishWeek,
         handleOpenTemplateSelector,
         handleSelectTemplate,

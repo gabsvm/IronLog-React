@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/Icon';
 import { triggerHaptic } from '../../utils/audio';
 import { BackupReminderBanner } from '../../components/home/BackupReminderBanner';
 import { getTranslated } from '../../utils';
+import { isRpAutoDeloadWeek } from '../../utils/rpAutoregulation';
 import type { HomeViewState } from './useHomeViewState';
 
 export const HomeTopSection: React.FC<{ state: HomeViewState }> = ({ state }) => {
@@ -36,7 +37,7 @@ export const HomeTopSection: React.FC<{ state: HomeViewState }> = ({ state }) =>
         setActiveMeso(prev => (prev ? {
             ...prev,
             week: clamped,
-            isDeload: totalWeeks > 1 ? clamped === totalWeeks : prev.isDeload,
+            isDeload: totalWeeks > 1 ? (prev.rpPhase ? isRpAutoDeloadWeek(clamped, totalWeeks, prev.rpPhase) : clamped === totalWeeks) : prev.isDeload,
             ...(restoredPlan ? { plan: restoredPlan } : {}),
             ...(leavingCondensedDeload ? { condensedDeload: false, preDeloadProgram: undefined } : {}),
         } : prev));

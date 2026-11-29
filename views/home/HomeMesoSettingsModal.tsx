@@ -65,12 +65,22 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
                                     <div className="space-y-1.5">
                                         {availableStages.map((stage) => {
                                             const isSelected = editStageId === stage.id;
+                                            const badgeText = stage.defaultWeeks
+                                                ? stage.rpPhase === 'metabolite'
+                                                    ? `${stage.defaultWeeks}w · SS`
+                                                    : `${stage.defaultWeeks}w`
+                                                : null;
                                             return (
                                                 <button
                                                     key={stage.id}
                                                     type="button"
                                                     data-testid={`meso-stage-option-${stage.id}`}
-                                                    onClick={() => setEditStageId(stage.id)}
+                                                    onClick={() => {
+                                                        setEditStageId(stage.id);
+                                                        if (stage.defaultWeeks) {
+                                                            setEditWeeks(stage.defaultWeeks);
+                                                        }
+                                                    }}
                                                     className={`w-full rounded-[6px] border px-3 py-2.5 text-left transition-all flex items-center justify-between gap-2 ${
                                                         isSelected
                                                             ? 'border-primary-500 bg-primary-500/15 text-[rgb(var(--text-primary))]'
@@ -87,9 +97,22 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
                                                             </span>
                                                         )}
                                                     </div>
-                                                    {isSelected && (
-                                                        <Icon name="Check" size={16} className="text-primary-400 shrink-0" />
-                                                    )}
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        {badgeText && (
+                                                            <span className={`rounded-[4px] border px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                                                                stage.rpPhase === 'metabolite'
+                                                                    ? 'border-violet-500/35 bg-violet-500/15 text-violet-300'
+                                                                    : stage.rpPhase === 'resensitization'
+                                                                        ? 'border-sky-500/35 bg-sky-500/15 text-sky-300'
+                                                                        : 'border-[rgb(var(--border-subtle))] bg-[rgb(var(--surface-raised))] text-[rgb(var(--text-secondary))]'
+                                                            }`}>
+                                                                {badgeText}
+                                                            </span>
+                                                        )}
+                                                        {isSelected && (
+                                                            <Icon name="Check" size={16} className="text-primary-400 shrink-0" />
+                                                        )}
+                                                    </div>
                                                 </button>
                                             );
                                         })}

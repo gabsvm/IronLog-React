@@ -8,6 +8,7 @@ import { getLastLogForExercise, uid, estimate1RM } from '../utils';
 import { useStatsWorker } from './useStatsWorker';
 import { getEffectiveSetLoad } from '../utils/trainingMetrics';
 import { isTemplateUpdateEligible } from '../utils/workoutProgress';
+import { getRpRatingClamp } from '../utils/rpAutoregulation';
 
 import { useStore } from '../lib/store';
 
@@ -476,6 +477,8 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         setRestTimer({ active: false, timeLeft: 0, duration: 0, endAt: 0 }); // Fix timer leak (failsafe)
 
         const { mesoId, week } = session;
+        const activeMesoForClamp = useStore.getState().activeMeso;
+        const maxClamp = getRpRatingClamp(activeMesoForClamp);
         setRpFeedback(prev => {
             const newFb = { ...prev };
             const prevMesoFb = newFb[mesoId] ? { ...newFb[mesoId] } : {};
@@ -484,14 +487,19 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
                 const incoming = feedbackData[m];
                 const existing = prevWeekFb[m];
                 if (existing && incoming) {
-                    const mergedAdj = Math.max(-2, Math.min(2, (existing.adjustment || 0) + (incoming.adjustment || 0)));
+                    const mergedAdj = Math.max(-maxClamp, Math.min(maxClamp, (existing.adjustment || 0) + (incoming.adjustment || 0)));
                     prevWeekFb[m] = {
                         soreness: Math.max(existing.soreness ?? 0, incoming.soreness ?? 0),
                         performance: Math.round(((existing.performance ?? 1) + (incoming.performance ?? 1)) / 2),
                         adjustment: mergedAdj,
                     };
                 } else {
-                    prevWeekFb[m] = incoming;
+                    prevWeekFb[m] = incoming
+                        ? {
+                              ...incoming,
+                              adjustment: Math.max(-maxClamp, Math.min(maxClamp, incoming.adjustment || 0)),
+                          }
+                        : incoming;
                 }
             });
             prevMesoFb[week] = prevWeekFb;
