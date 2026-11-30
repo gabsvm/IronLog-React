@@ -121,6 +121,9 @@ export const predictSetTarget = (input: {
     deloadHalf?: 'first' | 'second';
     w1WeightKg?: number | string;
     w1Reps?: number | string;
+    progressionAction?: 'up' | 'hold' | 'down';
+    progressionDeltaKg?: number;
+    repRange?: { min: number; max: number } | null;
     isBodyweight?: boolean;
     equipment?: EquipmentType;
     bodyWeightKg?: number;
@@ -196,15 +199,58 @@ export const predictSetTarget = (input: {
     }
 
     const bodyW = Math.max(40, input.bodyWeightKg || 75);
+    const computePrescribedLoadAndReps = (
+        baseW: number,
+        baseR: number,
+        effBaseW: number,
+        assisted: boolean,
+    ): { prescribedW: number; prescribedR: number } => {
+        if (input.progressionAction === 'up') {
+            const stepKg = input.progressionDeltaKg && Math.abs(input.progressionDeltaKg) > 0
+                ? Math.abs(input.progressionDeltaKg)
+                : PROGRESSION_STEP[input.unit];
+            const rawTarget = assisted ? Math.max(0, baseW - stepKg) : baseW + stepKg;
+            const prescribedW = roundToStepKg(rawTarget, input.unit);
+            const relJump = Math.abs(stepKg) / Math.max(1, effBaseW);
+            const floorReps = input.repRange?.min;
+            const prescribedR = floorReps != null
+                ? Math.max(floorReps, Math.min(baseR, baseR - 2))
+                : relJump > 0.05
+                    ? Math.max(4, baseR - 1)
+                    : baseR;
+            return { prescribedW, prescribedR };
+        }
+        if (input.progressionAction === 'down') {
+            const stepKg = input.progressionDeltaKg && Math.abs(input.progressionDeltaKg) > 0
+                ? Math.abs(input.progressionDeltaKg)
+                : Math.max(PROGRESSION_STEP[input.unit], baseW * 0.05);
+            const rawTarget = assisted ? baseW + stepKg : Math.max(0, baseW - stepKg);
+            const prescribedW = roundToStepKg(rawTarget, input.unit);
+            const prescribedR = input.repRange?.min ?? baseR;
+            return { prescribedW, prescribedR };
+        }
+        // Default (`hold` or unspecified): keep weight constant and prescribe +1 rep overload
+        return { prescribedW: baseW, prescribedR: baseR + 1 };
+    };
+
     if (isAssisted) {
         const effPrevW = Math.max(5, bodyW - prevW);
-        const smallStep = Math.max(PROGRESSION_STEP[input.unit], prevW * 0.05);
-        const prescribedW = prevR < 10 ? Math.max(0, roundToStepKg(prevW - smallStep, input.unit)) : prevW;
-        const effectiveCurrExternalW = currW > 0 ? currW : prescribedW;
+        const { prescribedW, prescribedR } = computePrescribedLoadAndReps(prevW, prevR, effPrevW, true);
+        if (currW <= 0) {
+            return {
+                mode: 'reps',
+                targetWeightKg: prescribedW,
+                targetReps: Math.max(1, prescribedR),
+                targetRir: input.targetRir,
+                deltaType: input.progressionAction === 'up' ? 'load_bump' : 'rep_bump',
+            };
+        }
+
+        const effectiveCurrExternalW = currW;
         const effCurrW = Math.max(5, bodyW - effectiveCurrExternalW);
         const pctDiff = Math.abs(effCurrW - effPrevW) / Math.max(5, effPrevW);
 
-        if (currW > 0 && pctDiff > 0.18) {
+        if (pctDiff > 0.18) {
             return {
                 mode: 'rir',
                 targetWeightKg: effectiveCurrExternalW,
@@ -223,10 +269,19 @@ export const predictSetTarget = (input: {
             // More counterweight = easier -> require +2 reps
             matchedReps = Math.max(prevR + 2, matchedReps);
         } else {
-            // Less counterweight = harder
+            // Less counterweight = harder -> guard against >35% rep collapse
             matchedReps = Math.max(1, Math.min(prevR, matchedReps));
+            if (matchedReps < Math.ceil(prevR * 0.65)) {
+                return {
+                    mode: 'rir',
+                    targetWeightKg: effectiveCurrExternalW,
+                    targetReps: prevR,
+                    targetRir: input.targetRir,
+                    deltaType: 'rir_fallback',
+                };
+            }
         }
-        const deltaType = currW > 0 && Math.abs(currW - prescribedW) >= 0.25
+        const deltaType = Math.abs(currW - prescribedW) >= 0.25
             ? 'matched_weight'
             : prescribedW < prevW
                 ? 'load_bump'
@@ -243,15 +298,23 @@ export const predictSetTarget = (input: {
 
     const bwOffset = input.isBodyweight ? bodyW : 0;
     const effPrevW = prevW + bwOffset;
-    const smallLoadBump = Math.max(PROGRESSION_STEP[input.unit], prevW * 0.025);
-    const prescribedW = prevR < 10 ? roundToStepKg(prevW + smallLoadBump, input.unit) : prevW;
-    const prescribedR = prevR < 10 ? prevR : prevR + 1;
+    const { prescribedW, prescribedR } = computePrescribedLoadAndReps(prevW, prevR, effPrevW, false);
 
-    const effectiveCurrExternalW = currW > 0 ? currW : prescribedW;
+    if (currW <= 0) {
+        return {
+            mode: 'reps',
+            targetWeightKg: prescribedW,
+            targetReps: Math.max(1, prescribedR),
+            targetRir: input.targetRir,
+            deltaType: input.progressionAction === 'up' ? 'load_bump' : 'rep_bump',
+        };
+    }
+
+    const effectiveCurrExternalW = currW;
     const effCurrW = effectiveCurrExternalW + bwOffset;
     const pctDiff = Math.abs(effCurrW - effPrevW) / Math.max(0.5, effPrevW);
 
-    if (currW > 0 && pctDiff > 0.18) {
+    if (pctDiff > 0.18) {
         return {
             mode: 'rir',
             targetWeightKg: effectiveCurrExternalW,
@@ -273,9 +336,19 @@ export const predictSetTarget = (input: {
         matchedReps = Math.max(prevR + 2, matchedReps);
     } else {
         matchedReps = Math.max(1, Math.min(prevR, matchedReps));
+        // Guard against light-load plate-step collapse (e.g. 20x8 -> 22.5x4)
+        if (matchedReps < Math.ceil(prevR * 0.65)) {
+            return {
+                mode: 'rir',
+                targetWeightKg: effectiveCurrExternalW,
+                targetReps: prevR,
+                targetRir: input.targetRir,
+                deltaType: 'rir_fallback',
+            };
+        }
     }
 
-    const deltaType = currW > 0 && Math.abs(currW - prescribedW) >= 0.25
+    const deltaType = Math.abs(currW - prescribedW) >= 0.25
         ? 'matched_weight'
         : prescribedW > prevW
             ? 'load_bump'

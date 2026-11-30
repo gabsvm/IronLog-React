@@ -1,10 +1,12 @@
 import { pickLang } from '../utils/i18n';
 import { ProgramDay, MesoCycle, ExerciseDef, Log, ActiveSession, SessionExercise, MuscleGroup, WeightUnit } from '../types';
-import { getLastLogForExercise, uid } from '../utils';
+import { getLastLogForExercise, parseTargetReps, uid } from '../utils';
 import { KONG_4DAY_V1 } from '../programs/kong/kong4Day';
 import { getProgramBlockForWeek, resolveProgramDay } from '../programs/engine/ProgramResolver';
 import { getKongDayDisplay } from '../programs/kong/kongDisplay';
 import { getTargetRirForWeek, predictSetTarget, DELOAD_ACCESSORY_MUSCLES } from '../utils/rpAutoregulation';
+import { recommendProgression } from '../utils/progressionEngine';
+import { fromDisplay } from '../utils/units';
 
 export class SessionBuilder {
     static buildFromProgramDay(
@@ -101,6 +103,28 @@ export class SessionBuilder {
 
             const lastSets = getLastLogForExercise(exDef.id, safeLogs, safeExercises);
             const fallbackLastSet = lastSets && lastSets.length > 0 ? lastSets[lastSets.length - 1] : undefined;
+            const repRange = !slotDef.prescription ? parseTargetReps(slotDef.reps) : null;
+            const exerciseProgression = !slotDef.prescription && !isDeload && lastSets && lastSets.length > 0
+                ? recommendProgression({
+                      sets: lastSets.map((s) => ({
+                          weight: s.weight,
+                          reps: s.reps,
+                          rpe: s.rpe,
+                          completed: true,
+                      })),
+                      range: repRange,
+                      rirTarget: weekTargetRir,
+                      unit,
+                      equipment: exDef.equipment,
+                      isBodyweight: exDef.isBodyweight,
+                  })
+                : null;
+            const progressionDeltaKg = exerciseProgression && exerciseProgression.deltaDisplay !== 0
+                ? Math.sign(exerciseProgression.deltaDisplay) *
+                  (unit === 'lb'
+                      ? fromDisplay(Math.abs(exerciseProgression.deltaDisplay), 'lb')
+                      : Math.abs(exerciseProgression.deltaDisplay))
+                : 0;
             const w1Ex = deloadHalf
                 ? safeLogs
                       .find((l) => l.mesoId === activeMeso.id && !l.skipped && l.week === 1 && (l.exercises || []).some((e) => e.id === exDef!.id))
@@ -126,6 +150,9 @@ export class SessionBuilder {
                           deloadHalf,
                           w1WeightKg: refW1Set?.weight,
                           w1Reps: refW1Set?.reps,
+                          progressionAction: exerciseProgression?.action,
+                          progressionDeltaKg,
+                          repRange,
                           isBodyweight: exDef.isBodyweight,
                           equipment: exDef.equipment,
                           bodyWeightKg: config.bodyWeightKg,

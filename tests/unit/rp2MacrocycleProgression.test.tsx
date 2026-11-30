@@ -332,4 +332,118 @@ describe('RP 2.0 Macrocycle Progression & Multi-Phase Engine', () => {
         expect(transition?.targetWeeks).toBe(5);
         expect(transition?.ratingClamp).toBe(1);
     });
+
+    it('aligns SessionBuilder hints with double progression (20kg x 10/8/8 -> 20kg x 11/9/9, no 22.5x4 collapse) and guards manual upward weight edits', () => {
+        const exercises: ExerciseDef[] = [
+            { id: 'lat_row', name: { es: 'Convergence Lat Row', en: 'Convergence Lat Row' }, muscle: 'BACK' },
+            { id: 'rear_fly', name: { es: 'Rear Delt Fly', en: 'Rear Delt Fly' }, muscle: 'SHOULDERS' },
+        ];
+        const day: ProgramDay = {
+            id: 'd1',
+            dayName: { es: 'Día 1', en: 'Day 1' },
+            slots: [
+                { muscle: 'BACK', setTarget: 3, exerciseId: 'lat_row', reps: '8-12' },
+                { muscle: 'SHOULDERS', setTarget: 3, exerciseId: 'rear_fly', reps: '8-12' },
+            ],
+        };
+        const meso: MesoCycle = {
+            id: 77,
+            name: 'RP Arms',
+            mesoType: 'rp_arms_3x',
+            rpPhase: 'hyp_1',
+            week: 2,
+            targetWeeks: 5,
+            duration: 5,
+            plan: [['lat_row', 'rear_fly']],
+        };
+        const prevLogs: Log[] = [
+            {
+                id: 1,
+                mesoId: 77,
+                dayIdx: 0,
+                week: 1,
+                name: 'W1',
+                startTime: 100,
+                endTime: 200,
+                duration: 600,
+                exercises: [
+                    {
+                        id: 'lat_row',
+                        instanceId: 1,
+                        name: 'Convergence Lat Row',
+                        muscle: 'BACK',
+                        sets: [
+                            { id: 1, weight: 20, reps: 10, rpe: 3, completed: true, type: 'regular' },
+                            { id: 2, weight: 20, reps: 8, rpe: 3, completed: true, type: 'regular' },
+                            { id: 3, weight: 20, reps: 8, rpe: 3, completed: true, type: 'regular' },
+                        ],
+                    },
+                    {
+                        id: 'rear_fly',
+                        instanceId: 2,
+                        name: 'Rear Delt Fly',
+                        muscle: 'SHOULDERS',
+                        sets: [
+                            { id: 4, weight: 25, reps: 10, rpe: 3, completed: true, type: 'regular' },
+                            { id: 5, weight: 25, reps: 8, rpe: 3, completed: true, type: 'regular' },
+                            { id: 6, weight: 25, reps: 8, rpe: 3, completed: true, type: 'regular' },
+                        ],
+                    },
+                ],
+            },
+        ];
+
+        const sessionHold = SessionBuilder.buildFromProgramDay(
+            0, day, meso, exercises, prevLogs, 'es', {}, { rpEnabled: true, weightUnit: 'kg' }
+        );
+        expect(sessionHold?.exercises[0].sets.map((s) => [s.hintWeight, s.hintReps])).toEqual([
+            [20, 11],
+            [20, 9],
+            [20, 9],
+        ]);
+        expect(sessionHold?.exercises[1].sets.map((s) => [s.hintWeight, s.hintReps])).toEqual([
+            [25, 11],
+            [25, 9],
+            [25, 9],
+        ]);
+
+        // When ALL working sets reach top of range (12 reps >= 8-12), uniform load bump applies across all sets without collapsing below range floor (8)
+        const topLogs: Log[] = [
+            {
+                ...prevLogs[0],
+                id: 2,
+                exercises: [
+                    {
+                        ...prevLogs[0].exercises[0],
+                        sets: [
+                            { id: 1, weight: 20, reps: 12, rpe: 2, completed: true, type: 'regular' },
+                            { id: 2, weight: 20, reps: 12, rpe: 2, completed: true, type: 'regular' },
+                            { id: 3, weight: 20, reps: 12, rpe: 2, completed: true, type: 'regular' },
+                        ],
+                    },
+                ],
+            },
+        ];
+        const sessionUp = SessionBuilder.buildFromProgramDay(
+            0, day, meso, exercises, topLogs, 'es', {}, { rpEnabled: true, weightUnit: 'kg' }
+        );
+        expect(sessionUp?.exercises[0].sets.map((s) => [s.hintWeight, s.hintReps])).toEqual([
+            [22.5, 10],
+            [22.5, 10],
+            [22.5, 10],
+        ]);
+
+        // Manual weight edit from 20x8 -> 22.5 triggers RIR fallback instead of collapsing to 4 reps
+        const manualBump = predictSetTarget({
+            prevWeightKg: 20,
+            prevReps: 8,
+            currentWeightKg: 22.5,
+            unit: 'kg',
+            targetRir: 2,
+            week: 2,
+            isDeload: false,
+        });
+        expect(manualBump.mode).toBe('rir');
+        expect(manualBump.deltaType).toBe('rir_fallback');
+    });
 });
