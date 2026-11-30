@@ -19,6 +19,7 @@ import {
 } from '../../utils/rpAutoregulation';
 import type { MuscleGroup, MusclePriorityLevel, SessionExercise } from '../../types';
 import type { WorkoutViewState } from './useWorkoutViewState';
+import { MuscleGroupStatsMatrix } from '../../components/stats/MuscleGroupStatsMatrix';
 
 const WorkoutSortableList = React.lazy(() => import('../../components/workout/WorkoutSortableList'));
 const MusclePrioritiesSheet = React.lazy(() =>
@@ -177,48 +178,27 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                 </button>
             )}
 
-            {/* --- 1:1 RP Sticky Top Header --- */}
+            {/* --- 1:1 RP Sticky 2-Row Top Header --- */}
             <div className="relative z-30 border-b border-border-subtle pt-safe bg-surface-app">
-                {/* Row 1 */}
-                <div className="flex items-center justify-between gap-2 px-4 pt-2.5 pb-1">
-                    {/* Left side: Meso overline + WEEK X DAY Y */}
-                    <div className="min-w-0 flex-1">
-                        {mesoTitle && (
-                            <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-zinc-400 truncate leading-tight">
-                                {mesoTitle}{dayName ? ` · ${dayName}` : ''}
-                            </div>
+                {/* Row 1: WEEK X DAY Y + [Calendar, ⋮] */}
+                <div className="flex items-center justify-between gap-2 px-4 pt-2.5 pb-0.5">
+                    <div className="min-w-0 flex-1 flex items-center whitespace-nowrap">
+                        {(activeSession as any).isFreestyle ? (
+                            <span className="text-[20px] sm:text-[22px] font-black uppercase tracking-tight text-white">FREESTYLE</span>
+                        ) : (
+                            <>
+                                <span className="text-[20px] sm:text-[22px] font-black uppercase tracking-tight text-white">
+                                    {pickLang(lang, { es: 'SEMANA', en: 'WEEK' })} {activeSession.week}
+                                </span>
+                                <span className="text-[20px] sm:text-[22px] font-black uppercase tracking-tight text-zinc-500 ml-1.5">
+                                    {pickLang(lang, { es: 'DÍA', en: 'DAY' })} {(activeSession.dayIdx ?? 0) + 1}
+                                </span>
+                            </>
                         )}
-                        <div className="flex items-center whitespace-nowrap min-w-0">
-                            {(activeSession as any).isFreestyle ? (
-                                <span className="text-[19px] sm:text-[22px] font-black uppercase tracking-tight text-white">FREESTYLE</span>
-                            ) : (
-                                <>
-                                    <span className="text-[19px] sm:text-[22px] font-black uppercase tracking-tight text-white">
-                                        {pickLang(lang, { es: 'SEMANA', en: 'WEEK' })} {activeSession.week}
-                                    </span>
-                                    <span className="text-[19px] sm:text-[22px] font-black uppercase tracking-tight text-zinc-500 ml-1.5">
-                                        {pickLang(lang, { es: 'DÍA', en: 'DAY' })} {(activeSession.dayIdx ?? 0) + 1}
-                                    </span>
-                                    <span
-                                        data-testid="week-rir-pill"
-                                        className={`ml-2 inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${
-                                            activeMeso?.isDeload
-                                                ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
-                                                : 'border-primary-500/35 bg-primary-500/12 text-primary-300'
-                                        }`}
-                                    >
-                                        {activeMeso?.isDeload
-                                            ? 'DELOAD · 5 RIR'
-                                            : `W${activeSession.week} · ${getTargetRirForWeek(activeSession.week, totalWeeks, Boolean(activeMeso?.isDeload))} RIR`}
-                                    </span>
-                                </>
-                            )}
-                        </div>
                     </div>
 
-                    {/* Right side */}
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        {/* Calendar button (only when inside a planned mesocycle) */}
+                    {/* Right side: Calendar + ⋮ */}
+                    <div className="flex items-center gap-1 shrink-0">
                         {activeMeso && (
                             <button
                                 type="button"
@@ -231,21 +211,6 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                 <Icon name="Calendar" size={19} />
                             </button>
                         )}
-
-                        {/* Finish Check / Button */}
-                        <button
-                            id="tut-finish-btn"
-                            data-testid="workout-finish-btn"
-                            type="button"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setShowFinishModal(true);
-                            }}
-                            className="relative flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[4px] bg-primary-500 px-3 py-1.5 text-xs font-bold text-zinc-950 transition-all hover:bg-primary-400 active:scale-95 shadow-sm"
-                        >
-                            <Icon name="Check" size={14} strokeWidth={3} />
-                            <span>{t.finish}</span>
-                        </button>
 
                         {/* More options menu (2-section RP layout) */}
                         <div className="relative">
@@ -407,10 +372,23 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                     </div>
                 </div>
 
-                {/* Row 2 */}
+                {/* Row 2: single clean subtitle + inline RIR + Timer */}
                 <div className="flex items-center justify-between gap-2.5 px-4 pb-2.5 pt-0.5">
                     <div className="min-w-0 flex-1 text-[12px] font-medium text-zinc-400 truncate">
-                        <span className="text-zinc-200 font-semibold">{dayName}</span>{mesoTitle ? <span className="text-zinc-400">{` · ${mesoTitle}`}</span> : null}
+                        <span className="text-zinc-200 font-semibold">{dayName}</span>
+                        {mesoTitle ? <span className="text-zinc-400">{` · ${mesoTitle}`}</span> : null}
+                        {!(activeSession as any).isFreestyle && (
+                            <span
+                                data-testid="week-rir-pill"
+                                className={`ml-1.5 font-bold ${
+                                    activeMeso?.isDeload ? 'text-sky-300' : 'text-amber-300'
+                                }`}
+                            >
+                                {activeMeso?.isDeload
+                                    ? '· DELOAD (5 RIR)'
+                                    : `· ${getTargetRirForWeek(activeSession.week, totalWeeks, Boolean(activeMeso?.isDeload), activeMeso?.rpPhase)} RIR`}
+                            </span>
+                        )}
                     </div>
                     <div className="shrink-0 flex items-center">
                         <WorkoutTimer startTime={activeSession.startTime} />
@@ -581,7 +559,7 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                     title={
                         activeSubSheet === 'mesoNotes' ? pickLang(lang, { es: 'Notas del mesociclo', en: 'Mesocycle notes' })
                         : activeSubSheet === 'renameMeso' ? pickLang(lang, { es: 'Renombrar mesociclo', en: 'Rename mesocycle' })
-                        : activeSubSheet === 'mesoSummary' ? pickLang(lang, { es: 'Resumen del mesociclo', en: 'Mesocycle summary' })
+                        : activeSubSheet === 'mesoSummary' ? pickLang(lang, { es: 'Estadísticas por músculo', en: 'Muscle group stats' })
                         : activeSubSheet === 'workoutNote' ? pickLang(lang, { es: 'Nota del entrenamiento', en: 'Workout note' })
                         : activeSubSheet === 'relabelDay' ? pickLang(lang, { es: 'Renombrar día', en: 'Relabel workout' })
                         : activeSubSheet === 'bodyweight' ? pickLang(lang, { es: 'Registrar peso corporal', en: 'Log bodyweight' })
@@ -652,31 +630,26 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                             </div>
                         )}
                         {activeSubSheet === 'mesoSummary' && activeMeso && (
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="rounded-[8px] border border-border-subtle bg-surface-raised p-3">
-                                    <div className="text-xs text-zinc-400">{pickLang(lang, { es: 'Semana actual', en: 'Current week' })}</div>
-                                    <div className="text-lg font-black text-white mt-0.5 tabular-nums">{activeMeso.week} / {totalWeeks}</div>
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between gap-2 rounded-[6px] border border-border-subtle bg-surface-raised/70 px-3 py-2 text-xs">
+                                    <span className="font-semibold text-zinc-300 truncate">
+                                        {pickLang(lang, {
+                                            es: `Semana ${activeMeso.week}/${totalWeeks} · ${mesoSummaryStats.sessions} sesiones`,
+                                            en: `Week ${activeMeso.week}/${totalWeeks} · ${mesoSummaryStats.sessions} sessions`,
+                                        })}
+                                    </span>
+                                    <span className="font-mono font-bold text-emerald-400 shrink-0 tabular-nums">
+                                        {`${mesoSummaryStats.totalSets} ${pickLang(lang, { es: 'series', en: 'sets' })}`}
+                                    </span>
                                 </div>
-                                <div className="rounded-[8px] border border-border-subtle bg-surface-raised p-3">
-                                    <div className="text-xs text-zinc-400">{pickLang(lang, { es: 'Sesiones', en: 'Sessions' })}</div>
-                                    <div className="text-lg font-black text-white mt-0.5 tabular-nums">{mesoSummaryStats.sessions}</div>
-                                </div>
-                                <div className="rounded-[8px] border border-border-subtle bg-surface-raised p-3 col-span-2">
-                                    <div className="text-xs text-zinc-400">{pickLang(lang, { es: 'Series completadas en este ciclo', en: 'Completed sets in cycle' })}</div>
-                                    <div className="text-lg font-black text-emerald-400 mt-0.5 tabular-nums">{mesoSummaryStats.totalSets}</div>
-                                </div>
-                                {mesoMuscles.length > 0 && (
-                                    <div className="rounded-[8px] border border-border-subtle bg-surface-raised p-3 col-span-2 space-y-1.5">
-                                        <div className="text-xs text-zinc-400">{pickLang(lang, { es: 'Prioridades actuales', en: 'Current priorities' })}</div>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {mesoMuscles.map(m => (
-                                                <span key={m} className="rounded border border-border-subtle bg-surface-base px-2 py-0.5 text-[11px] font-bold text-zinc-200">
-                                                    {resolveMuscleLabel(m, lang)}: {activeMeso.musclePriorities?.[m] || 'grow'}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
+                                <MuscleGroupStatsMatrix
+                                    logs={logs || []}
+                                    activeMeso={activeMeso}
+                                    program={program}
+                                    activeSession={activeSession}
+                                    lang={pickLang(lang, { en: 'en', es: 'es' })}
+                                    compact
+                                />
                             </div>
                         )}
                         {activeSubSheet === 'endMesoConfirm' && (
@@ -850,6 +823,24 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                     >
                         <Icon name="Plus" size={15} />
                         {t.addExercise}
+                    </button>
+
+                    <button
+                        id="tut-finish-btn"
+                        data-testid="workout-finish-btn"
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setShowFinishModal(true);
+                        }}
+                        className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-[8px] text-sm font-black uppercase tracking-wider transition-all active:scale-[0.99] ${
+                            workoutProgressPct >= 100
+                                ? 'bg-primary-500 text-zinc-950 shadow-sm hover:bg-primary-400'
+                                : 'border border-border-subtle bg-surface-raised text-zinc-200 hover:border-primary-500/50 hover:text-white'
+                        }`}
+                    >
+                        <Icon name="Check" size={16} strokeWidth={2.8} />
+                        <span>{t.finishWorkout || t.finish}</span>
                     </button>
 
                     <div className="h-6" />

@@ -78,7 +78,7 @@ export const SetRowStandard: React.FC<{ state: SetRowState }> = ({ state }) => {
                     showRIR
                         ? 'grid-cols-[32px_1fr_1fr_44px_44px]'
                         : 'grid-cols-[32px_1fr_1fr_44px]'
-                } items-center gap-3 px-3 py-2.5 transition-colors`}
+                } items-center gap-3 px-3 py-2 transition-colors`}
             >
                 {/* Left cell (32px): Per-Set ⋮ Menu Button + Set Type Indicator */}
                 <div className="relative flex justify-center">

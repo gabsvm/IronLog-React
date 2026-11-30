@@ -288,6 +288,7 @@ describe('RP Periodization Master Engine Phases 1-5', () => {
             );
         };
         render(<MenuHost />);
+        fireEvent.click(screen.getByTestId('menu-more-options-btn'));
         fireEvent.click(screen.getByText('Parciales en estiramiento'));
         expect(onUpdateSpy).toHaveBeenCalledWith(77, 9, 'type', 'lengthened_partials');
 

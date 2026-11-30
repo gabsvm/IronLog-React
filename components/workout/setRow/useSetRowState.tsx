@@ -322,13 +322,12 @@ export const useSetRowState = ({
     const inputDoneClass = "h-[38px] w-full rounded-[9px] bg-transparent text-center text-[15px] font-semibold text-primary-400 outline-none tabular-nums";
     const currentInputClass = isDone ? inputDoneClass : isNextSet ? inputActiveClass : inputBaseClass;
 
-    const rowClass = `premium-progress-feedback relative rounded-[14px] ${
+    const rowClass = `premium-progress-feedback relative rounded-[6px] ${
         isDone
             ? 'bg-primary-500/10 border border-primary-500/25'
             : isNextSet
-            // S9: theme surface in light mode (was a hard-coded dark island); dark unchanged.
-            ? 'bg-surface-base dark:bg-[#1b1b20] border border-primary-500/50 shadow-sm'
-            : 'bg-surface-raised border border-border-subtle'
+            ? 'bg-surface-base/70 border border-primary-500/40'
+            : 'bg-transparent border border-transparent'
     }`;
 
     const checkBtnClass = `premium-progress-feedback relative flex h-[34px] w-[34px] after:absolute after:-inset-[6px] after:content-[''] shrink-0 items-center justify-center rounded-full transition-all duration-150 active:scale-90 ${

@@ -245,6 +245,7 @@ describe('MEVRA v4.6.0 — RP Rating Polish, Anti-Volume Trap & SFR Analytics', 
             );
         };
         render(<MenuHost />);
+        fireEvent.click(screen.getByTestId('menu-more-options-btn'));
         fireEvent.click(screen.getByTestId('menu-unilateral-side-btn'));
         expect(onUpdateSpy).toHaveBeenCalledWith(10, 1, 'limitingSide', 'L');
 

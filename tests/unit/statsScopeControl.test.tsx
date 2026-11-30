@@ -105,13 +105,21 @@ const donutTotal = (): number => {
     return data.reduce((a, b) => a + b, 0);
 };
 
-/** Muscles whose rendered count is > 0 (heatmap cells or volume rows). */
-const positiveMuscleCount = (): number =>
-    MUSCLE_LABELS_ES_12.filter((label) => {
+/** Muscles whose rendered count is > 0 (heatmap cells, volume rows, or plan stats matrix). */
+const positiveMuscleCount = (): number => {
+    const matrix = screen.queryByTestId('muscle-group-stats-matrix');
+    if (matrix) {
+        return Array.from(matrix.querySelectorAll('[data-testid^="muscle-matrix-row-"]')).filter((row) => {
+            const avgText = row.querySelector('.font-mono.text-xs.font-black')?.textContent ?? '0';
+            return Number(avgText.replace(',', '.')) > 0;
+        }).length;
+    }
+    return MUSCLE_LABELS_ES_12.filter((label) => {
         const row = screen.getByText(label).parentElement;
         const raw = (row?.textContent ?? '').replace(label, '').replace(',', '.');
         return Number(raw) > 0;
     }).length;
+};
 
 describe('L2: single scope control in the Stats wrapper', () => {
     beforeEach(async () => {

@@ -1,11 +1,26 @@
 // S6: "volume" tab, moved verbatim from views/StatsViewImpl.tsx.
 import React from 'react';
 import { Icon } from '../../components/ui/Icon';
+import { MuscleGroupStatsMatrix } from '../../components/stats/MuscleGroupStatsMatrix';
 import type { StatsData } from './useStatsData';
 import { VolumeAverageCaption, VolumeMuscleList } from './StatsWidgets';
 
 export const StatsVolumeTab: React.FC<{ stats: StatsData }> = ({ stats }) => {
-    const { statsScope, lang, t, volumeData, overviewWeeks, loadingOverview, maxVal } = stats;
+    const {
+        statsScope,
+        lang,
+        t,
+        volumeData,
+        overviewWeeks,
+        loadingOverview,
+        maxVal,
+        safeLogs,
+        activeMeso,
+        activeSession,
+        program,
+    } = stats;
+    const showPlanMatrix = statsScope === 'plan' && Boolean(activeMeso);
+
     return (
         <>
                 <div id="tut-vol-bar" className="premium-theme-panel rounded-[8px] border border-border-subtle bg-surface-raised p-4 sm:p-5 shadow-md">
@@ -19,14 +34,16 @@ export const StatsVolumeTab: React.FC<{ stats: StatsData }> = ({ stats }) => {
                                 <VolumeAverageCaption weeks={overviewWeeks} scope={statsScope} lang={lang} />
                             )}
                         </div>
-                        <div className="flex gap-2">
-                            {['MV', 'MEV', 'MAV'].map(label => (
-                                <div key={label} className="flex items-center gap-1.5">
-                                    <div className={`h-2 w-2 rounded-[2px] ${label === 'MV' ? 'bg-yellow-500' : label === 'MEV' ? 'bg-green-500' : 'bg-blue-500'}`}></div>
-                                    <span className="text-xs font-semibold text-muted">{label}</span>
-                                </div>
-                            ))}
-                        </div>
+                        {!showPlanMatrix && (
+                            <div className="flex gap-2">
+                                {['MV', 'MEV', 'MAV'].map(label => (
+                                    <div key={label} className="flex items-center gap-1.5">
+                                        <div className={`h-2 w-2 rounded-[2px] ${label === 'MV' ? 'bg-yellow-500' : label === 'MEV' ? 'bg-green-500' : 'bg-blue-500'}`}></div>
+                                        <span className="text-xs font-semibold text-muted">{label}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {loadingOverview ? (
@@ -39,6 +56,14 @@ export const StatsVolumeTab: React.FC<{ stats: StatsData }> = ({ stats }) => {
                                 </div>
                             ))}
                         </div>
+                    ) : showPlanMatrix ? (
+                        <MuscleGroupStatsMatrix
+                            logs={safeLogs || []}
+                            activeMeso={activeMeso}
+                            program={program}
+                            activeSession={activeSession}
+                            lang={lang}
+                        />
                     ) : (
                         <VolumeMuscleList volumeData={volumeData} maxVal={maxVal} lang={lang} />
                     )}

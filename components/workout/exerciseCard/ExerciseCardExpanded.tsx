@@ -4,11 +4,11 @@ import { Icon } from '../../ui/Icon';
 import { MuscleTag } from '../../ui/MuscleTag';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/Button';
-import { ExerciseVolumeLine } from '../ExerciseVolumeLine';
 import { ExerciseCardMenu } from '../ExerciseCardMenu';
 import { ExerciseCardSets } from '../ExerciseCardSets';
 import { ExerciseProtocolBanners } from '../ExerciseProtocolBanners';
 import { getTranslated } from '../../../utils';
+import { formatWeight } from '../../../utils/units';
 import { ALL_EQUIPMENT_IDS, getEquipmentLabel } from '../../../utils/equipment';
 import { pickLang } from '../../../utils/i18n';
 import { resolveMuscleLabel } from '../../../utils/muscle';
@@ -97,8 +97,6 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
     const [noteModalOpen, setNoteModalOpen] = useState(false);
     const [noteDraft, setNoteDraft] = useState('');
     const [pinToExercise, setPinToExercise] = useState(true);
-    const [guideExpanded, setGuideExpanded] = useState(false);
-    const [guideDismissed, setGuideDismissed] = useState(false);
     const [pendingRecoveryPrompt, setPendingRecoveryPrompt] = useState(false);
     const sessionInlinePain = useStore(state => state.activeSession?.inlineJointPain?.[ex.id]);
     const [localInlinePain, setLocalInlinePain] = useState<number | null>(null);
@@ -180,23 +178,15 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
             : String(rawEquipment))
         : null;
     const exerciseSubtitle = resolvedEquip || ex.skillFamily || (ex.isBodyweight ? pickLang(lang, { es: 'Peso corporal', en: 'Bodyweight' }) : null);
+    const prevSummaryText = volumeComparison && volumeComparison.previous > 0
+        ? volumeComparison.kind === 'reps'
+            ? `${pickLang(lang, { es: 'Anterior', en: 'Previous' })}: ${volumeComparison.previous} reps`
+            : `${pickLang(lang, { es: 'Anterior', en: 'Previous' })}: ${formatWeight(volumeComparison.previous, unit, lang)} ${unitLabel.toLowerCase()}`
+        : null;
+    const combinedSubtitle = [exerciseSubtitle, prevSummaryText].filter(Boolean).join(' · ');
     const hasSet1Weight = Number(sets?.[0]?.weight || 0) > 0;
     const warmupTitle = hasSet1Weight ? t.warmup : t.warmupRequiresWeight;
     const warmupAriaLabel = hasSet1Weight ? t.warmup : `${t.warmup}: ${t.warmupRequiresWeight}`;
-
-    const isStartingWeightPhase = completedCount === 0;
-    const guideTitle = isStartingWeightPhase
-        ? pickLang(lang, { es: 'Cómo elegir tu peso inicial', en: 'How to choose your starting weight' })
-        : pickLang(lang, { es: 'Cómo descansar antes de tu próxima serie', en: 'How to rest before your next set' });
-    const guideDetail = isStartingWeightPhase
-        ? pickLang(lang, {
-              es: 'Elige una carga que te deje a ~3 RIR (repeticiones en reserva) con técnica limpia en el rango objetivo.',
-              en: 'Pick a load that leaves ~3 reps in reserve (RIR) with crisp form across your target rep range.',
-          })
-        : pickLang(lang, {
-              es: 'Descansa lo suficiente para que la respiración se normalice y el músculo objetivo rinda al máximo en la siguiente serie.',
-              en: 'Rest until your breathing settles and the target muscle feels ready to match or beat your effort.',
-          });
 
     return (
         <div
@@ -278,7 +268,7 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                         </button>
                     )}
 
-                    {/* RP (i) Info / Technique & History button */}
+                    {/* RP History & Exercise Detail button */}
                     <button
                         type="button"
                         onClick={(event) => {
@@ -288,7 +278,7 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                         className="relative flex h-8 w-8 items-center justify-center rounded-[4px] text-zinc-400 hover:text-white transition-colors"
                         aria-label={t.detail || 'History'}
                     >
-                        <Icon name="Info" size={18} />
+                        <Icon name="History" size={18} />
                     </button>
 
                     {/* ⋮ MoreVertical menu button */}
@@ -349,9 +339,9 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 >
                     {String(getTranslated(ex.name, lang))}
                 </h3>
-                {exerciseSubtitle && (
+                {combinedSubtitle && (
                     <div className="text-[12px] font-medium text-zinc-400 truncate mt-0.5">
-                        {exerciseSubtitle}
+                        {combinedSubtitle}
                     </div>
                 )}
                 {jointPainFlagged && !isCardio && (
@@ -444,27 +434,28 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 </div>
             )}
 
-            {/* Pinned Note / Target Rep Range Banner */}
-            <div className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-[4px] bg-amber-500/15 border border-amber-500/30 px-2.5 py-1.5 text-[12px] font-medium text-amber-900 dark:text-amber-200/90">
+            {/* Unified Note / Target Rep Range Banner */}
+            <div className="mx-3 mb-1.5 flex items-center justify-between gap-2 rounded-[4px] bg-amber-500/15 border border-amber-500/30 px-2.5 py-1.5 text-[12px] font-medium text-amber-900 dark:text-amber-200/90">
                 <button
                     type="button"
                     onClick={openNoteModal}
                     className="flex items-center justify-between gap-2 flex-1 min-w-0 text-left"
                 >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <Icon name="Edit3" size={14} className="shrink-0 text-amber-600 dark:text-amber-400" />
-                        <div className="flex flex-1 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="truncate">{noteOrRepRange}</span>
+                        <Icon name="Edit3" size={13} className="shrink-0 text-amber-600 dark:text-amber-400" />
+                        <span className="truncate">
+                            <span>{noteOrRepRange}</span>
                             {heroMetric && (
-                                <span className="inline-flex items-center rounded-[3px] bg-amber-500/20 border border-amber-500/35 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:text-amber-200 truncate">
-                                    {heroMetric.label}
-                                </span>
+                                <>
+                                    <span aria-hidden="true"> · </span>
+                                    <span>{heroMetric.label}</span>
+                                </>
                             )}
-                        </div>
+                        </span>
                     </div>
                     <svg
-                        width="14"
-                        height="14"
+                        width="13"
+                        height="13"
                         viewBox="0 0 24 24"
                         fill={ex.notePinned ? 'currentColor' : 'none'}
                         stroke="currentColor"
@@ -493,37 +484,7 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 )}
             </div>
 
-            {/* Dynamic Sky-Blue Contextual Guide Pill (RP 1:1) */}
-            {!isCardio && !ex.isIsometric && !guideDismissed && (
-                <div className="mx-3 mb-2 rounded-[6px] border border-sky-400/35 bg-sky-500/12 px-2.5 py-1.5 text-[12px] text-sky-300">
-                    <div className="flex items-center justify-between gap-2">
-                        <button
-                            type="button"
-                            data-testid="rp-contextual-guide-pill"
-                            onClick={() => setGuideExpanded((prev) => !prev)}
-                            className="flex items-center gap-1.5 flex-1 min-w-0 text-left font-semibold"
-                        >
-                            <Icon name="Info" size={13} className="shrink-0 text-sky-400" />
-                            <span className="truncate">{guideTitle}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setGuideDismissed(true)}
-                            aria-label={pickLang(lang, { es: 'Ocultar guía', en: 'Dismiss guide' })}
-                            className="shrink-0 rounded p-0.5 text-sky-300/70 hover:text-white"
-                        >
-                            <Icon name="X" size={12} />
-                        </button>
-                    </div>
-                    {guideExpanded && (
-                        <p className="mt-1.5 text-[12px] leading-snug text-sky-200/90">
-                            {guideDetail}
-                        </p>
-                    )}
-                </div>
-            )}
-
-            {/* Protocol Banners & Stats if any */}
+            {/* Protocol Banners if any */}
             {(isEMOM || isMyorep || isCluster || isGiant || isRestPause || isDrop || isTimeVolume || isTripleAdd || hasTopBackoff || isTabata || isHIIT) && (
                 <div className="px-3 mb-1.5">
                     <ExerciseProtocolBanners
@@ -545,22 +506,11 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 </div>
             )}
 
-            {volumeComparison && (
-                <div className="px-3 mb-1">
-                    <ExerciseVolumeLine
-                        comparison={volumeComparison}
-                        unit={unit}
-                        unitLabel={unitLabel}
-                        lang={lang}
-                        labels={c.volumeLine}
-                    />
-                </div>
-            )}
-
             {/* Set Table */}
             <ExerciseCardSets
                 ex={ex}
                 regularSets={regularSets}
+                completedCount={completedCount}
                 isCardio={isCardio}
                 isInterval={isInterval}
                 cardioMode={cardioMode}

@@ -30,6 +30,7 @@ export const SetRowActionMenu: React.FC<SetRowActionMenuProps> = ({
     anchorRef,
 }) => {
     const menuRef = useRef<HTMLDivElement>(null);
+    const [showMoreOptions, setShowMoreOptions] = useState(false);
 
     const [pos, setPos] = useState<{
         top?: number;
@@ -123,7 +124,10 @@ export const SetRowActionMenu: React.FC<SetRowActionMenuProps> = ({
     }, [isOpen, updatePosition]);
 
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen) {
+            setShowMoreOptions(false);
+            return;
+        }
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') onClose();
         };
@@ -226,29 +230,11 @@ export const SetRowActionMenu: React.FC<SetRowActionMenuProps> = ({
                         <Icon name="Trash2" size={16} className="shrink-0 text-red-400" />
                         <span>{pickLang(lang, { es: 'Eliminar serie', en: 'Delete set' })}</span>
                     </button>
-                    <button
-                        type="button"
-                        data-testid="menu-unilateral-side-btn"
-                        onClick={() => {
-                            const nextSide = set.limitingSide === 'L' ? 'R' : set.limitingSide === 'R' ? undefined : 'L';
-                            onUpdate(exInstanceId, set.id, 'limitingSide', nextSide);
-                            onClose();
-                        }}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2 text-[13px] font-medium text-zinc-200 transition-colors hover:bg-white/5 active:bg-white/10 text-left"
-                    >
-                        <span className="flex items-center gap-3">
-                            <Icon name="ArrowUpDown" size={15} className="shrink-0 text-zinc-400" />
-                            <span>{pickLang(lang, { es: 'Lado limitante (L/R)', en: 'Limiting side (L/R)' })}</span>
-                        </span>
-                        <span className="rounded bg-surface-base px-1.5 py-0.5 text-[11px] font-bold text-primary-300">
-                            {set.limitingSide || '—'}
-                        </span>
-                    </button>
                 </div>
 
                 <div className="my-1 border-t border-border-subtle" />
 
-                {/* Section 2: Set Type */}
+                {/* Section 2: Set Type (Focused RP 1:1) */}
                 <div className="px-3.5 pt-1.5 pb-1 text-[11px] font-semibold text-zinc-400">
                     {pickLang(lang, { es: 'Tipo de serie', en: 'Set Type' })}
                 </div>
@@ -304,54 +290,85 @@ export const SetRowActionMenu: React.FC<SetRowActionMenuProps> = ({
                         <Icon name="Info" size={14} className="text-zinc-500" />
                     </button>
 
-                    {/* Drop Set */}
+                    {/* Secondary options disclosure */}
                     <button
                         type="button"
-                        onClick={() => handleSelectType('drop')}
-                        className="flex items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-white/5 active:bg-white/10"
+                        data-testid="menu-more-options-btn"
+                        aria-expanded={showMoreOptions}
+                        onClick={() => setShowMoreOptions(prev => !prev)}
+                        className="mt-1 flex items-center justify-between border-t border-border-subtle/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400 transition-colors hover:bg-white/5 hover:text-white"
                     >
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border border-amber-500/30 bg-amber-500/20 text-[10px] font-extrabold text-amber-300">
-                            D
-                        </span>
-                        <span className="text-[13px] font-medium text-zinc-200">Drop Set</span>
+                        <span>{pickLang(lang, { es: 'Más opciones', en: 'More options' })}</span>
+                        <Icon name={showMoreOptions ? 'ChevronUp' : 'ChevronRight'} size={14} />
                     </button>
 
-                    {/* Lengthened Partials */}
-                    <button
-                        type="button"
-                        onClick={() => handleSelectType('lengthened_partials')}
-                        className="flex items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-white/5 active:bg-white/10"
-                    >
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border border-sky-500/30 bg-sky-500/20 text-[10px] font-extrabold text-sky-300">
-                            LP
-                        </span>
-                        <span className="text-[13px] font-medium text-zinc-200">
-                            {pickLang(lang, { es: 'Parciales en estiramiento', en: 'Lengthened Partials' })}
-                        </span>
-                    </button>
+                    {showMoreOptions && (
+                        <div className="flex flex-col border-t border-border-subtle/50 bg-surface-base/40 py-0.5">
+                            <button
+                                type="button"
+                                data-testid="menu-unilateral-side-btn"
+                                onClick={() => {
+                                    const nextSide = set.limitingSide === 'L' ? 'R' : set.limitingSide === 'R' ? undefined : 'L';
+                                    onUpdate(exInstanceId, set.id, 'limitingSide', nextSide);
+                                    onClose();
+                                }}
+                                className="flex items-center justify-between gap-3 px-3.5 py-2 text-[13px] font-medium text-zinc-200 transition-colors hover:bg-white/5 active:bg-white/10 text-left"
+                            >
+                                <span className="flex items-center gap-3">
+                                    <Icon name="ArrowUpDown" size={15} className="shrink-0 text-zinc-400" />
+                                    <span>{pickLang(lang, { es: 'Lado limitante (L/R)', en: 'Limiting side (L/R)' })}</span>
+                                </span>
+                                <span className="rounded bg-surface-base px-1.5 py-0.5 text-[11px] font-bold text-primary-300">
+                                    {set.limitingSide || '—'}
+                                </span>
+                            </button>
 
-                    {/* Warmup */}
-                    <button
-                        type="button"
-                        onClick={() => handleSelectType('warmup')}
-                        className="flex items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-white/5 active:bg-white/10"
-                    >
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border border-blue-500/30 bg-blue-500/20 text-[10px] font-extrabold text-blue-300">
-                            W
-                        </span>
-                        <span className="text-[13px] font-medium text-zinc-200">
-                            {pickLang(lang, { es: 'Calentamiento', en: 'Warmup' })}
-                        </span>
-                    </button>
+                            <button
+                                type="button"
+                                onClick={() => handleSelectType('drop')}
+                                className="flex items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-white/5 active:bg-white/10"
+                            >
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border border-amber-500/30 bg-amber-500/20 text-[10px] font-extrabold text-amber-300">
+                                    D
+                                </span>
+                                <span className="text-[13px] font-medium text-zinc-200">Drop Set</span>
+                            </button>
 
-                    {/* All protocols button */}
-                    <button
-                        type="button"
-                        onClick={handleOpenFullTypes}
-                        className="mt-1 flex items-center justify-center border-t border-border-subtle/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-primary-400 transition-colors hover:bg-white/5"
-                    >
-                        {pickLang(lang, { es: 'Todos los protocolos...', en: 'All protocols...' })}
-                    </button>
+                            <button
+                                type="button"
+                                onClick={() => handleSelectType('lengthened_partials')}
+                                className="flex items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-white/5 active:bg-white/10"
+                            >
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border border-sky-500/30 bg-sky-500/20 text-[10px] font-extrabold text-sky-300">
+                                    LP
+                                </span>
+                                <span className="text-[13px] font-medium text-zinc-200">
+                                    {pickLang(lang, { es: 'Parciales en estiramiento', en: 'Lengthened Partials' })}
+                                </span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => handleSelectType('warmup')}
+                                className="flex items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-white/5 active:bg-white/10"
+                            >
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border border-blue-500/30 bg-blue-500/20 text-[10px] font-extrabold text-blue-300">
+                                    W
+                                </span>
+                                <span className="text-[13px] font-medium text-zinc-200">
+                                    {pickLang(lang, { es: 'Calentamiento', en: 'Warmup' })}
+                                </span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleOpenFullTypes}
+                                className="mt-0.5 flex items-center justify-center border-t border-border-subtle/60 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-primary-400 transition-colors hover:bg-white/5"
+                            >
+                                {pickLang(lang, { es: 'Todos los protocolos...', en: 'All protocols...' })}
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </>

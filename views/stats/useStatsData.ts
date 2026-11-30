@@ -20,8 +20,9 @@ import { detectExercisePlateaus } from '../../utils/rpExerciseCues';
 import { getExerciseSfrRanking, loadExerciseSfrHistory } from '../../utils/rpAutoregulation';
 
 export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?: 'overview' | 'progress' | 'volume'; hideHeader: boolean; statsScope: StatsScope }) => {
-    const { logs, lang, exercises, tutorialProgress, markTutorialSeen, userProfile, config, rpFeedback } = useApp();
+    const { logs, lang, exercises, program, tutorialProgress, markTutorialSeen, userProfile, config, rpFeedback } = useApp();
     const activeMeso = useStore(state => state.activeMeso);
+    const activeSession = useStore(state => state.activeSession);
     const t = TRANSLATIONS[lang];
     const s = t.statsView;
     const unit = resolveWeightUnit(config);
@@ -410,6 +411,8 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
         calculateOverview,
         calculateChartData,
         safeLogs,
+        activeSession,
+        program,
         logsSignature,
         scopeMesoId,
         exerciseMetaById,

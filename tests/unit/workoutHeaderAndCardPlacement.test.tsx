@@ -291,9 +291,9 @@ describe('Workout Header, Card Placement, and Touch Target Redundancy Fixes', ()
             });
             render(<SortableExerciseCard {...props} />);
 
-            expect(screen.getByText('RPE 8 objetivo')).toBeInTheDocument();
-            // Note edit button contains Edit3 icon outside the flex wrap container
-            const noteBanner = screen.getByText('RPE 8 objetivo').closest('button');
+            expect(screen.getByText(/RPE 8 objetivo/)).toBeInTheDocument();
+            // Note edit button wraps the unified note + hero metric label
+            const noteBanner = screen.getByText(/RPE 8 objetivo/).closest('button');
             expect(noteBanner).toBeInTheDocument();
         });
     });
@@ -334,17 +334,13 @@ describe('Workout Header, Card Placement, and Touch Target Redundancy Fixes', ()
                 />
             );
 
-            // REPS text is present
+            // REPS text is present with an interactive info button (replacing the old inert span badge)
             const repsHeader = screen.getByText('REPS');
             expect(repsHeader).toBeInTheDocument();
-
-            // The header cell should simply be <div>REPS</div>
-            expect(repsHeader.tagName).toBe('DIV');
             expect(repsHeader.textContent).toBe('REPS');
 
-            // No inert 'i' badge inside the table header
-            const headerRow = repsHeader.parentElement;
-            expect(headerRow?.textContent).not.toContain('i');
+            const repsInfoBtn = screen.getByTestId('reps-info-btn');
+            expect(repsInfoBtn.tagName).toBe('BUTTON');
             expect(container.querySelector('.rounded-full.border.border-zinc-600')).not.toBeInTheDocument();
         });
     });
