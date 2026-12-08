@@ -14,6 +14,9 @@ import {
     getKongBlockSummaryForWeek,
     isKongSystemId,
 } from '../../programs/kong/constants';
+import { KONG_4DAY_V1 } from '../../programs/kong/kong4Day';
+import { resolveProgramWeek } from '../../programs/engine/ProgramResolver';
+import { startProgramRun } from '../../programs/engine/ProgramRunHelpers';
 import { needsTemplateMetadataOnHome } from '../../data/templateMetadata';
 import { pickLang } from '../../utils/i18n';
 import { isRpAutoDeloadWeek } from '../../utils/rpAutoregulation';
@@ -430,13 +433,8 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         return true;
     };
 
-    const handleSelectProgram = async (programId: string) => {
+    const handleSelectProgram = (programId: string) => {
         if (!isKongSystemId(programId)) return;
-        const [{ KONG_4DAY_V1 }, { resolveProgramWeek }, { startProgramRun }] = await Promise.all([
-            import('../../programs/kong/kong4Day'),
-            import('../../programs/engine/ProgramResolver'),
-            import('../../programs/engine/ProgramRunHelpers'),
-        ]);
         const firstWeek = resolveProgramWeek(KONG_4DAY_V1, 1);
         setProgram(firstWeek);
         const plan = firstWeek.map((day) => (day.slots || []).map((slot) => slot.exerciseId || null));

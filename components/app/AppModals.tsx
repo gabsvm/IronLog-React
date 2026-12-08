@@ -7,15 +7,17 @@ import { useStore } from '../../lib/store';
 import { TRANSLATIONS } from '../../constants';
 import type { CommandAction } from '../../components/ui/CommandPalette';
 import { KONG_4DAY_ID, isKongSystemId } from '../../programs/kong/constants';
+import { convertKongToPersonalRoutine } from '../../programs/engine/ProgramConversion';
 import { dirtySyncState } from '../../services/dirtySyncState';
 import { resetLocalData } from '../../services/localDataReset';
 import { buildSectionSyncMeta } from '../../services/syncHelpers';
 import { syncService } from '../../services/syncService';
 import { db } from '../../utils/db';
 import { hasJointPainWarning, loadExerciseSfrHistory } from '../../utils/rpAutoregulation';
-import type {
-    GainsLabBackupV1,
-    BackupDomainSummary
+import {
+    restoreBackupToStorage,
+    type GainsLabBackupV1,
+    type BackupDomainSummary
 } from '../../services/backupService';
 
 const ProgramCompletionView = React.lazy(() => import('../../components/programs/ProgramCompletionView').then((module) => ({ default: module.ProgramCompletionView })));
@@ -125,7 +127,6 @@ export const AppModals: React.FC<AppModalsProps> = ({
     const confirmImport = useCallback(async () => {
         if (!validatedBackup) return;
         try {
-            const { restoreBackupToStorage } = await import('../../services/backupService');
             await restoreBackupToStorage(validatedBackup);
             setValidatedBackup(null);
             setBackupSummary(null);
@@ -354,14 +355,11 @@ export const AppModals: React.FC<AppModalsProps> = ({
                         cancelText={t.cancel}
                         onConfirm={() => {
                             if (!activeMeso) return;
-                            const currentMeso = activeMeso;
-                            void import('../../programs/engine/ProgramConversion').then(({ convertKongToPersonalRoutine }) => {
-                                const { editableProgram, convertedMeso } = convertKongToPersonalRoutine(currentMeso, lang);
-                                setProgram(editableProgram);
-                                setActiveMeso(convertedMeso);
-                                setShowKongConvertModal(false);
-                                setView('program');
-                            });
+                            const { editableProgram, convertedMeso } = convertKongToPersonalRoutine(activeMeso, lang);
+                            setProgram(editableProgram);
+                            setActiveMeso(convertedMeso);
+                            setShowKongConvertModal(false);
+                            setView('program');
                         }}
                         onCancel={() => setShowKongConvertModal(false)}
                     />

@@ -161,22 +161,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     useEffect(() => {
         mountedRef.current = true;
+        let cancelIdle = () => {};
         if (!isFirebaseConfigured()) {
             console.log('Auth not initialized, skipping auth listener.');
             setLoading(false);
-            return;
-        }
-
-        // Declared guests skip loading the Firebase Auth SDK on cold start;
-        // explicit login/register attaches the listener on demand.
-        if (readAuthHint() === 'signed_out') {
+        } else if (readAuthHint() === 'signed_out') {
+            // Declared guests skip loading the Firebase Auth SDK on cold start;
+            // explicit login/register attaches the listener on demand.
             setLoading(false);
-            return;
+        } else {
+            cancelIdle = scheduleWhenIdle(() => {
+                void attachAuthListener();
+            }, 1200);
         }
-
-        const cancelIdle = scheduleWhenIdle(() => {
-            void attachAuthListener();
-        }, 1200);
 
         return () => {
             mountedRef.current = false;

@@ -8,8 +8,11 @@ import { HomeView } from '../../views/HomeView';
 import { LazyViewBoundary } from '../ui/LazyViewBoundary';
 import { LoadingSpinner, FullScreenLoading } from './AppLoading';
 import { SessionBuilder } from '../../services/SessionBuilder';
+import { KONG_4DAY_V1 } from '../../programs/kong/kong4Day';
 import { isKongSystemId } from '../../programs/kong/constants';
+import { resolveProgramDay } from '../../programs/engine/ProgramResolver';
 import { completeWorkoutPipeline } from '../../services/workoutCompletionService';
+import { maybeCreateAutoBackup } from '../../services/autoBackup';
 import { notifyWorkoutDone } from '../../utils/reminders';
 import { maybeExportWorkoutToHealth } from '../../utils/healthConnect';
 
@@ -67,18 +70,13 @@ export const AppViews: React.FC<AppViewsProps> = ({
     const { setRestTimer } = useTimerActions();
     const [pendingStartDayIdx, setPendingStartDayIdx] = React.useState<number | null>(null);
 
-    const buildAndSetSession = async (idx: number) => {
+    const buildAndSetSession = (idx: number) => {
         if (!activeMeso) { setView('program'); return; }
 
         const safeProgram = Array.isArray(program) ? program : [];
-        let dayDef = safeProgram[idx];
-        if (isKongSystemId(activeMeso.programSystem?.systemId)) {
-            const [{ KONG_4DAY_V1 }, { resolveProgramDay }] = await Promise.all([
-                import('../../programs/kong/kong4Day'),
-                import('../../programs/engine/ProgramResolver'),
-            ]);
-            dayDef = resolveProgramDay(KONG_4DAY_V1, activeMeso.week, idx, activeMeso.programSystem?.substitutions);
-        }
+        const dayDef = isKongSystemId(activeMeso.programSystem?.systemId)
+            ? resolveProgramDay(KONG_4DAY_V1, activeMeso.week, idx, activeMeso.programSystem?.substitutions)
+            : safeProgram[idx];
         if (!dayDef) return;
 
         const newSession = SessionBuilder.buildFromProgramDay(
@@ -118,7 +116,7 @@ export const AppViews: React.FC<AppViewsProps> = ({
                 return;
             }
 
-            void buildAndSetSession(idx);
+            buildAndSetSession(idx);
         },
         onEditProgram: () => {
             if (isKongSystemId(activeMeso?.programSystem?.systemId)) {
@@ -187,17 +185,14 @@ export const AppViews: React.FC<AppViewsProps> = ({
                                     void maybeExportWorkoutToHealth(result.log);
 
                                     // Q6: automatic local snapshot (max 1 per 24 h, last 3 kept).
-                                    const backupSnapshot = {
+                                    void maybeCreateAutoBackup({
                                         program: Array.isArray(program) ? program : [],
                                         exercises: Array.isArray(exercises) ? exercises : [],
                                         logs: result.updatedLogs,
                                         activeMeso: result.updatedMeso ?? activeMeso,
                                         userProfile, ...getNutritionSnapshot(), personalTemplates,
                                         rpFeedback, config,
-                                    };
-                                    void import('../../services/autoBackup').then(({ maybeCreateAutoBackup }) =>
-                                        maybeCreateAutoBackup(backupSnapshot),
-                                    );
+                                    });
 
                                     if (result.isMesoComplete) {
                                         setShowMesoCompleteModal(true);
@@ -259,7 +254,7 @@ export const AppViews: React.FC<AppViewsProps> = ({
                         onConfirm={() => {
                             const idx = pendingStartDayIdx;
                             setPendingStartDayIdx(null);
-                            void buildAndSetSession(idx);
+                            buildAndSetSession(idx);
                         }}
                         onCancel={() => setPendingStartDayIdx(null)}
                     />

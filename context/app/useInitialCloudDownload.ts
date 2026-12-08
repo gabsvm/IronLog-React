@@ -223,7 +223,9 @@ export const useInitialCloudDownload = ({
                 if (inFlightUidRef.current === targetUid) {
                     inFlightUidRef.current = null;
                 }
-                setHasCheckedSync(true); // Always mark as checked so it doesn't loop
+                if (!cancelled) {
+                    setHasCheckedSync(true); // Always mark as checked so it doesn't loop
+                }
             }
         };
 

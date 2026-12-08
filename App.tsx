@@ -14,10 +14,12 @@ import { AppViews } from './components/app/AppViews';
 import { AppOnboarding } from './components/app/AppOnboarding';
 import { AppBanners } from './components/app/AppBanners';
 import type { CommandAction } from './components/ui/CommandPalette';
+import { exportCurrentBackup } from './services/autoBackup';
 import { calculateWorkoutProgression } from './services/workoutCompletionService';
-import type {
-    GainsLabBackupV1,
-    BackupDomainSummary
+import {
+    validateAndMigrateBackup,
+    type GainsLabBackupV1,
+    type BackupDomainSummary
 } from './services/backupService';
 import { useStore } from './lib/store';
 import { TRANSLATIONS } from './constants/translations';
@@ -223,12 +225,11 @@ const AppContent = () => {
 
     // --- DATA MANAGEMENT ---
     const handleExport = () => {
-        const snapshot = {
+        void exportCurrentBackup({
             program, exercises, logs, activeMeso, activeSession: useStore.getState().activeSession,
             userProfile, ...getNutritionSnapshot(),
             personalTemplates, rpFeedback, config
-        };
-        void import('./services/autoBackup').then(({ exportCurrentBackup }) => exportCurrentBackup(snapshot));
+        });
     };
 
     const handleForceSync = async () => {
@@ -247,10 +248,9 @@ const AppContent = () => {
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = async (ev) => {
+        reader.onload = (ev) => {
             try {
                 const parsed = JSON.parse(ev.target?.result as string);
-                const { validateAndMigrateBackup } = await import('./services/backupService');
                 const result = validateAndMigrateBackup(parsed);
                 if (result.valid === false) {
                     const details = result.errorDetails || '';
