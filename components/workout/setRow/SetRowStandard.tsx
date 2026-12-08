@@ -1,5 +1,5 @@
 // U5: SetRow standard gym / cardio mode, moved verbatim from components/workout/SetRow.tsx.
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Icon } from '../../ui/Icon';
 import { pickLang } from '../../../utils/i18n';
 import { SetRowActionMenu } from './SetRowActionMenu';
@@ -52,6 +52,7 @@ export const SetRowStandard: React.FC<{ state: SetRowState }> = ({ state }) => {
 
     const [menuOpen, setMenuOpen] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const handleCloseMenu = useCallback(() => setMenuOpen(false), []);
 
     return (
         <div
@@ -114,30 +115,32 @@ export const SetRowStandard: React.FC<{ state: SetRowState }> = ({ state }) => {
                         )}
                     </button>
 
-                    <SetRowActionMenu
-                        isOpen={menuOpen}
-                        onClose={() => setMenuOpen(false)}
-                        anchorRef={buttonRef}
-                        set={set}
-                        exInstanceId={exInstanceId}
-                        lang={lang}
-                        onUpdate={onUpdate}
-                        onChangeType={onChangeType}
-                        onAddSetBelow={
-                            onAddSet
-                                ? () => onAddSet(exInstanceId)
-                                : onModifySets
-                                ? () => onModifySets(exInstanceId, 1)
-                                : undefined
-                        }
-                        onDeleteSet={
-                            onDeleteSet
-                                ? () => onDeleteSet(exInstanceId, set.id)
-                                : onModifySets
-                                ? () => onModifySets(exInstanceId, -1)
-                                : undefined
-                        }
-                    />
+                    {menuOpen && (
+                        <SetRowActionMenu
+                            isOpen={true}
+                            onClose={handleCloseMenu}
+                            anchorRef={buttonRef}
+                            set={set}
+                            exInstanceId={exInstanceId}
+                            lang={lang}
+                            onUpdate={onUpdate}
+                            onChangeType={onChangeType}
+                            onAddSetBelow={
+                                onAddSet
+                                    ? () => onAddSet(exInstanceId)
+                                    : onModifySets
+                                    ? () => onModifySets(exInstanceId, 1)
+                                    : undefined
+                            }
+                            onDeleteSet={
+                                onDeleteSet
+                                    ? () => onDeleteSet(exInstanceId, set.id)
+                                    : onModifySets
+                                    ? () => onModifySets(exInstanceId, -1)
+                                    : undefined
+                            }
+                        />
+                    )}
                 </div>
 
                 {/* Weight Input Box */}

@@ -10,7 +10,7 @@ export interface SetRowActionMenuProps {
     set: WorkoutSet;
     exInstanceId: number;
     lang: 'en' | 'es';
-    onUpdate: (exId: number, setId: number, field: string, value: any) => void;
+    onUpdate: (exId: number, setId: number, field: keyof WorkoutSet, value: any) => void;
     onChangeType: (exId: number, setId: number, type: SetType) => void;
     onAddSetBelow?: () => void;
     onDeleteSet?: () => void;

@@ -288,12 +288,12 @@ describe('Full Exercise Edit & Create Parity', () => {
         expect(onOpenDetail).toHaveBeenCalledWith(sessionEx, 'edit');
     });
 
-    it('ExercisesView provides row edit shortcut to Editar tab and Create parity with equipment & bodyweight', () => {
+    it('ExercisesView provides row edit shortcut to Editar tab and Create parity with equipment & bodyweight', async () => {
         render(<ExercisesView onBack={vi.fn()} />);
 
         // Row Pencil button opens ExerciseDetailModal directly on Editar tab
         fireEvent.click(screen.getByTestId('edit-exercise-btn-custom_preacher_curl'));
-        expect(screen.getByTestId('exercise-edit-tab')).toBeTruthy();
+        expect(await screen.findByTestId('exercise-edit-tab')).toBeTruthy();
 
         // Close modal and open Create mode
         fireEvent.click(screen.getByText(TRANSLATIONS.es.close));

@@ -138,7 +138,9 @@ export const useWorkoutViewState = ({ onFinish, onDiscard, onBack, onOpenReorder
     const handleSetTypeChange = useCallback((exId: number, setId: number, type: SetType) => {
         setChangingSetType({ exId, setId, currentType: type });
     }, [setChangingSetType]);
-    const sortableItems = useMemo(() => sessionExercises.map(ex => ex.instanceId), [sessionExercises]);
+    const exerciseOrderKey = sessionExercises.map(ex => ex.instanceId).join(',');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const sortableItems = useMemo(() => sessionExercises.map(ex => ex.instanceId), [exerciseOrderKey]);
 
     const initialResolvedRef = useRef(sessionExercises.length > 0);
 
@@ -315,10 +317,11 @@ export const useWorkoutViewState = ({ onFinish, onDiscard, onBack, onOpenReorder
     }, [setUserProfile, updateSession]);
 
     const handleSwapExerciseOrder = useCallback((fromIdx: number, delta: -1 | 1) => {
+        const count = useStore.getState().activeSession?.exercises?.length ?? 0;
         const toIdx = fromIdx + delta;
-        if (toIdx < 0 || toIdx >= sessionExercises.length) return;
+        if (toIdx < 0 || toIdx >= count) return;
         reorderSessionExercises(fromIdx, toIdx);
-    }, [reorderSessionExercises, sessionExercises.length]);
+    }, [reorderSessionExercises]);
 
     const workoutStats = useMemo(() => {
         return countWorkingSets(sessionExercises);

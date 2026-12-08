@@ -31,8 +31,9 @@ export class SessionBuilder {
 
         const kongBlock = isKong ? getProgramBlockForWeek(KONG_4DAY_V1, activeMeso.week).block : null;
         const localizedKongDay = kongBlock ? getKongDayDisplay(kongBlock.number, dayIdx) : null;
+        const kongLang = pickLang<'es' | 'en'>(lang, { es: 'es', en: 'en' });
         const dayNameSafe = localizedKongDay
-            ? localizedKongDay[(pickLang(lang, { es: 'es', en: 'en' }))]
+            ? localizedKongDay[kongLang]
             : resolvedDay.dayName
                 ? (typeof resolvedDay.dayName === 'object' ? resolvedDay.dayName[lang as 'en'|'es'] : resolvedDay.dayName)
                 : `Day ${dayIdx + 1}`;

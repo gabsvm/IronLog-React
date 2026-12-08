@@ -546,6 +546,17 @@ public class NativeBridgePlugin extends Plugin {
             String safeName = filename.replaceAll("[^A-Za-z0-9._-]", "_");
             java.io.File dir = new java.io.File(getContext().getCacheDir(), "shared");
             if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("no dir");
+            long cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+            java.io.File[] staleFiles = dir.listFiles();
+            if (staleFiles != null) {
+                for (java.io.File stale : staleFiles) {
+                    if (stale.isFile() && stale.lastModified() < cutoff) {
+                        // Best-effort cleanup of expired share cache files.
+                        //noinspection ResultOfMethodCallIgnored
+                        stale.delete();
+                    }
+                }
+            }
             java.io.File file = new java.io.File(dir, safeName);
             byte[] bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
@@ -831,9 +842,17 @@ public class NativeBridgePlugin extends Plugin {
 
     private static void fallbackRestFeedback(Context context) {
         vibrate(context, "success");
-        ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90);
-        tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 450);
-        new Handler(Looper.getMainLooper()).postDelayed(tone::release, 550);
+        try {
+            ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90);
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 450);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    tone.release();
+                } catch (RuntimeException ignored) {
+                }
+            }, 550);
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private static PendingIntent launchContentIntent(Context context) {

@@ -16,7 +16,7 @@ describe('GuidelinesModal & Native RpGuideView', () => {
         plan: [],
     };
 
-    it('renders native interactive RP Periodization guide without screenshot images in Spanish', () => {
+    it('renders native interactive RP Periodization guide without screenshot images in Spanish', async () => {
         const onClose = vi.fn();
         render(
             <GuidelinesModal
@@ -28,7 +28,7 @@ describe('GuidelinesModal & Native RpGuideView', () => {
             />,
         );
 
-        expect(screen.getByText('Guía del Programa')).toBeTruthy();
+        expect(await screen.findByText('Guía del Programa')).toBeTruthy();
         expect(screen.getByText('W2/5')).toBeTruthy();
         expect(screen.queryByLabelText('Volver')).toBeNull();
         expect(screen.queryByRole('img')).toBeNull();
@@ -107,7 +107,7 @@ describe('GuidelinesModal & Native RpGuideView', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('renders full English copy when lang="en"', () => {
+    it('renders full English copy when lang="en"', async () => {
         render(
             <GuidelinesModal
                 isOpen={true}
@@ -118,7 +118,7 @@ describe('GuidelinesModal & Native RpGuideView', () => {
             />,
         );
 
-        expect(screen.getByText('Program Guide')).toBeTruthy();
+        expect(await screen.findByText('Program Guide')).toBeTruthy();
         expect(screen.queryByLabelText('Back')).toBeNull();
         expect(screen.getByText('Basic Hypertrophy 1')).toBeTruthy();
         fireEvent.click(screen.getByTestId('rp-guide-tab-execution'));

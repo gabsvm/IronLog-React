@@ -14,26 +14,41 @@ const writeSections = async (sections: DirtySyncSection[]) => {
     }));
 };
 
+let opChain: Promise<unknown> = Promise.resolve();
+
+const enqueueOp = <T,>(task: () => Promise<T>): Promise<T> => {
+    const next = opChain.then(task, task);
+    opChain = next.then(
+        () => undefined,
+        () => undefined,
+    );
+    return next;
+};
+
 export const dirtySyncState = {
     async list(): Promise<DirtySyncSection[]> {
-        return db.get<DirtySyncSection[]>(DIRTY_SYNC_KEY, []);
+        return enqueueOp(() => db.get<DirtySyncSection[]>(DIRTY_SYNC_KEY, []));
     },
 
     async mark(sections: DirtySyncSection[]) {
         if (sections.length === 0) return;
-        const current = await dirtySyncState.list();
-        await writeSections([...current, ...sections]);
+        return enqueueOp(async () => {
+            const current = await db.get<DirtySyncSection[]>(DIRTY_SYNC_KEY, []);
+            await writeSections([...current, ...sections]);
+        });
     },
 
     async clear(sections?: DirtySyncSection[]) {
-        if (!sections || sections.length === 0) {
-            await writeSections([]);
-            return;
-        }
+        return enqueueOp(async () => {
+            if (!sections || sections.length === 0) {
+                await writeSections([]);
+                return;
+            }
 
-        const current = await dirtySyncState.list();
-        const remove = new Set(sections);
-        await writeSections(current.filter(section => !remove.has(section)));
+            const current = await db.get<DirtySyncSection[]>(DIRTY_SYNC_KEY, []);
+            const remove = new Set(sections);
+            await writeSections(current.filter(section => !remove.has(section)));
+        });
     },
 
     eventName: DIRTY_SYNC_EVENT,

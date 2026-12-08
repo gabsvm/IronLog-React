@@ -36,8 +36,8 @@ self.onmessage = function(e: MessageEvent) {
     const sourceLogs = cachedLogs;
 
     if (type === 'CALCULATE_OVERVIEW') {
-        const { volumeData, exerciseFrequency, weeks } = computeOverview(sourceLogs, activeMesoId ?? null);
-        self.postMessage({ type: 'OVERVIEW_READY', volumeData, exerciseFrequency, weeks, reqId });
+        const { volumeData, exerciseFrequency, setTypeDist, weeks } = computeOverview(sourceLogs, activeMesoId ?? null);
+        self.postMessage({ type: 'OVERVIEW_READY', volumeData, exerciseFrequency, setTypeDist, weeks, reqId });
         return;
     }
 

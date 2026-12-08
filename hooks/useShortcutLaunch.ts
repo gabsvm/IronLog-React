@@ -4,10 +4,11 @@ import { KONG_4DAY_V1 } from '../programs/kong/kong4Day';
 import { resolveProgramDay } from '../programs/engine/ProgramResolver';
 import { useWidgetLaunchAction } from './useWidgetLaunchAction';
 import { TRANSLATIONS } from '../constants/translations';
+import { useStore } from '../lib/store';
 
 interface ShortcutLaunchInput {
     isAppLoading: boolean;
-    activeSession: any;
+    activeSession?: any;
     activeMeso: any;
     logs: any;
     program: any;
@@ -31,7 +32,8 @@ export const useShortcutLaunch = ({
     // Shared start flow for the PWA shortcut and the Android widget (Q17).
     const runStartAction = useCallback(() => {
         // 1. Resume active workout if one exists
-        if (activeSession) {
+        const currentSession = activeSession ?? useStore.getState().activeSession;
+        if (currentSession) {
             setView('workout');
             return;
         }

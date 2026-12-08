@@ -33,7 +33,9 @@ for (const tpl of RP_ALL_TEMPLATES) {
         for (const [sIdx, slot] of day.slots.entries()) {
             totalSlots++;
             assert(slot.exerciseId, `Slot ${sIdx} in day ${day.id} has no exerciseId`);
-            assert(libraryIds.has(slot.exerciseId), `Slot exerciseId '${slot.exerciseId}' in day ${day.id} not found in DEFAULT_LIBRARY`);
+            if (slot.exerciseId) {
+                assert(libraryIds.has(slot.exerciseId), `Slot exerciseId '${slot.exerciseId}' in day ${day.id} not found in DEFAULT_LIBRARY`);
+            }
             assert(slot.muscle, `Slot ${sIdx} in day ${day.id} missing muscle`);
             assert(slot.setTarget > 0, `Slot ${sIdx} in day ${day.id} has invalid setTarget (${slot.setTarget})`);
         }

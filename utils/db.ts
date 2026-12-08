@@ -15,14 +15,15 @@ export const db = {
             }
 
             // 2. Migration: If not in IDB, check LocalStorage
-            const lsItem = window.localStorage.getItem(key);
+            const ls = typeof window !== 'undefined' ? window.localStorage : undefined;
+            const lsItem = ls ? ls.getItem(key) : null;
             if (lsItem !== null) {
                 try {
                     const parsed = JSON.parse(lsItem);
                     // 3. Save to IDB for next time
                     await set(key, parsed);
                     // 4. Remove from LS to complete migration (optional, keeps LS clean)
-                    window.localStorage.removeItem(key);
+                    ls?.removeItem(key);
                     console.log(`Migrated ${key} from LocalStorage to IndexedDB`);
                     return parsed;
                 } catch (e) {

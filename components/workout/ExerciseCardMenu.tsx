@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon';
 import { SessionExercise, CardioType } from '../../types';
 import { TRANSLATIONS } from '../../constants';
 import { pickLang } from '../../utils/i18n';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface Props {
     ex: SessionExercise;
@@ -93,21 +94,18 @@ export const ExerciseCardMenu: React.FC<Props> = ({
         }
     }, [anchorRef]);
 
+    useEscapeKey(isOpen && Boolean(anchorRef), onClose);
+
     useEffect(() => {
         if (!isOpen || !anchorRef) return;
         updatePosition();
         window.addEventListener('scroll', updatePosition, true);
         window.addEventListener('resize', updatePosition);
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
-        };
-        window.addEventListener('keydown', onKeyDown);
         return () => {
             window.removeEventListener('scroll', updatePosition, true);
             window.removeEventListener('resize', updatePosition);
-            window.removeEventListener('keydown', onKeyDown);
         };
-    }, [isOpen, anchorRef, updatePosition, onClose]);
+    }, [isOpen, anchorRef, updatePosition]);
 
     if (!isOpen) return null;
 

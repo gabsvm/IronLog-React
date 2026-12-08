@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const { firebaseFakes, deletionSpies, resetSpy } = vi.hoisted(() => ({
@@ -64,6 +64,10 @@ const Probe: React.FC<{ wipe: boolean }> = ({ wipe }) => {
 };
 
 describe('N3: AuthContext.deleteAccount orchestrates cloud wipe, local cleanup and sign-out', () => {
+    beforeEach(() => {
+        window.localStorage.clear();
+    });
+
     it('wipes local device data only when the checkbox flag is set, then signs out of the UI', async () => {
         deletionSpies.deleteCloudAccount.mockClear();
         deletionSpies.clearLocal.mockClear();

@@ -3,9 +3,11 @@ import React, { Suspense } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
 import { getTranslated } from '../../utils';
-import { ExerciseDetailModal } from '../../components/ui/ExerciseDetailModal';
 import type { ExercisesViewState } from './useExercisesViewState';
 
+const ExerciseDetailModal = React.lazy(() =>
+    import('../../components/ui/ExerciseDetailModal').then(m => ({ default: m.ExerciseDetailModal }))
+);
 const ConfirmModal = React.lazy(() => import('../../components/ui/ConfirmModal').then(m => ({ default: m.ConfirmModal })));
 const ExerciseSelector = React.lazy(() => import('../../components/ui/ExerciseSelector').then(m => ({ default: m.ExerciseSelector })));
 
@@ -15,11 +17,13 @@ export const ExercisesDialogs: React.FC<{ state: ExercisesViewState }> = ({ stat
         <>
             {/* Exercise Detail Modal */}
             {detailEx && (
-                <ExerciseDetailModal
-                    exercise={detailEx}
-                    initialTab={detailInitialTab}
-                    onClose={() => setDetailEx(null)}
-                />
+                <Suspense fallback={null}>
+                    <ExerciseDetailModal
+                        exercise={detailEx}
+                        initialTab={detailInitialTab}
+                        onClose={() => setDetailEx(null)}
+                    />
+                </Suspense>
             )}
 
             {/* Unreferenced Exercise Permanent Delete Confirmation */}

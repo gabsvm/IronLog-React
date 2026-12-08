@@ -61,13 +61,13 @@ describe('Task L5: Clean CSS selectors, Ring size, and Adaptive Effects', () => 
     });
 
     it('verifies tailwind config registers plugins for effects variants', () => {
-        expect(tailwindConfig.plugins).toBeDefined();
-        expect(tailwindConfig.plugins.length).toBeGreaterThan(0);
+        const plugins = tailwindConfig.plugins ?? [];
+        expect(plugins.length).toBeGreaterThan(0);
         let registeredVariants: string[] = [];
         const mockAddVariant = (name: string) => {
             registeredVariants.push(name);
         };
-        tailwindConfig.plugins.forEach((plugin: any) => {
+        plugins.forEach((plugin: any) => {
             if (typeof plugin === 'function') {
                 plugin({ addVariant: mockAddVariant });
             }

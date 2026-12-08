@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import type { MesoCycle, ProgramGuideId } from '../../types';
-import { RpGuideView } from './RpGuideView';
+
+const RpGuideView = React.lazy(() => import('./RpGuideView').then((m) => ({ default: m.RpGuideView })));
 
 interface Props {
     isOpen: boolean;
@@ -51,7 +52,11 @@ export const GuidelinesModal: React.FC<Props> = ({
     if (!isOpen) return null;
 
     if (guideId === 'rp_mpt') {
-        return <RpGuideView onClose={onClose} lang={lang} activeMeso={activeMeso} />;
+        return (
+            <Suspense fallback={null}>
+                <RpGuideView onClose={onClose} lang={lang} activeMeso={activeMeso} />
+            </Suspense>
+        );
     }
 
     if (!images || images.length === 0) return null;

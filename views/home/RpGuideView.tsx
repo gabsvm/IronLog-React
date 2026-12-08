@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { Icon } from '../../components/ui/Icon';
 import {
     RP_GUIDE_DATA,
@@ -47,13 +48,7 @@ export const RpGuideView: React.FC<RpGuideViewProps> = ({ onClose, lang, activeM
     const [openFaqIds, setOpenFaqIds] = useState<Record<string, boolean>>({});
     const scrollRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onClose]);
+    useEscapeKey(true, onClose);
 
     const handleSelectTab = (tabId: RpGuideTabId, buttonEl?: HTMLButtonElement | null) => {
         setActiveTab(tabId);

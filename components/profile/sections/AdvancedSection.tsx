@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useApp, useSyncMeta, useSyncStatus } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { TRANSLATIONS } from '../../../constants';
@@ -6,7 +6,10 @@ import { Icon } from '../../ui/Icon';
 import { ErrorLogCard } from '../ErrorLogCard';
 import { StoragePersistRow } from '../StoragePersistRow';
 import { PhilosophyModal } from '../../ui/PhilosophyModal';
-import { AdminControlPanel } from '../../settings/AdminControlPanel';
+
+const AdminControlPanel = React.lazy(() =>
+    import('../../settings/AdminControlPanel').then(m => ({ default: m.AdminControlPanel }))
+);
 
 interface AdvancedSectionProps {
     syncStatusText: string;
@@ -80,7 +83,11 @@ export const AdvancedSection: React.FC<AdvancedSectionProps> = ({ syncStatusText
                         </button>
                     </div>
 
-                    {isAdmin && <AdminControlPanel adminEmail={user?.email || undefined} />}
+                    {isAdmin && (
+                        <Suspense fallback={null}>
+                            <AdminControlPanel adminEmail={user?.email || undefined} />
+                        </Suspense>
+                    )}
                 </div>
             </details>
 

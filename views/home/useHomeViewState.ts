@@ -9,12 +9,12 @@ import { GlobalTemplate, ProgramGuideId } from '../../types';
 import { triggerHaptic, updateWidgetData } from '../../utils/audio';
 import { scheduleWhenIdle } from '../../lib/idle';
 import { useStore } from '../../lib/store';
-import { KONG_4DAY_V1 } from '../../programs/kong/kong4Day';
-import { resolveProgramWeek } from '../../programs/engine/ProgramResolver';
-import { startProgramRun } from '../../programs/engine/ProgramRunHelpers';
-import { getProgramBlockForWeek } from '../../programs/engine/ProgramResolver';
+import {
+    KONG_4DAY_SYSTEM_ID,
+    getKongBlockSummaryForWeek,
+    isKongSystemId,
+} from '../../programs/kong/constants';
 import { needsTemplateMetadataOnHome } from '../../data/templateMetadata';
-import { buildNextStageTransition, setMesoEditorIntent } from '../../utils/mesoDraft';
 import { pickLang } from '../../utils/i18n';
 import { isRpAutoDeloadWeek } from '../../utils/rpAutoregulation';
 
@@ -36,7 +36,9 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
     const setActiveMeso = useStore(state => state.setActiveMeso);
     const t = TRANSLATIONS[lang] || TRANSLATIONS['en'];
     const h = t.homeView;
-    const kongBlock = activeMeso?.programSystem?.systemId === KONG_4DAY_V1.id ? getProgramBlockForWeek(KONG_4DAY_V1, activeMeso.week) : null;
+    const kongBlock = isKongSystemId(activeMeso?.programSystem?.systemId)
+        ? getKongBlockSummaryForWeek(activeMeso!.week)
+        : null;
 
     const { isPro, checkPro, showPaywall, setShowPaywall, featureAttempted } = usePro();
 
@@ -58,13 +60,16 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
     // --- MESO SETTINGS LOCAL STATE ---
     const [editWeeks, setEditWeeks] = useState(4);
 
+    const activeMesoWeek = activeMeso?.week;
+    const activeMesoProgramSystem = activeMeso?.programSystem;
+
     useEffect(() => {
-        if (activeMeso?.programSystem?.systemId !== KONG_4DAY_V1.id) return;
-        const block = activeMeso.week === 5 ? 2 : activeMeso.week === 9 ? 3 : null;
+        if (!isKongSystemId(activeMesoProgramSystem?.systemId)) return;
+        const block = activeMesoWeek === 5 ? 2 : activeMesoWeek === 9 ? 3 : null;
         if (!block) return;
-        const key = `${KONG_4DAY_V1.id}:block:${block}`;
-        if (!(activeMeso.programSystem.seenBlockIntros || []).includes(key)) setTransitionBlock(block);
-    }, [activeMeso?.week, activeMeso?.programSystem]);
+        const key = `${KONG_4DAY_SYSTEM_ID}:block:${block}`;
+        if (!(activeMesoProgramSystem?.seenBlockIntros || []).includes(key)) setTransitionBlock(block);
+    }, [activeMesoWeek, activeMesoProgramSystem]);
 
     useEffect(() => {
         const cancel = scheduleWhenIdle(() => {
@@ -76,7 +81,7 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
 
     const closeTransition = () => {
         if (!activeMeso || !transitionBlock) return;
-        const key = `${KONG_4DAY_V1.id}:block:${transitionBlock}`;
+        const key = `${KONG_4DAY_SYSTEM_ID}:block:${transitionBlock}`;
         setActiveMeso(prev => prev?.programSystem ? { ...prev, programSystem: { ...prev.programSystem, seenBlockIntros: [...(prev.programSystem.seenBlockIntros || []), key] } } : prev);
         setTransitionBlock(null);
     };
@@ -327,8 +332,9 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         setSkipConfirmationId(null);
     };
     const handleFinishMeso = () => { setActiveMeso(null); setShowCompleteModal(null); };
-    const handleAdvanceToNextStage = () => {
+    const handleAdvanceToNextStage = async () => {
         if (!activeMeso || !activeTemplate) return false;
+        const { buildNextStageTransition } = await import('../../utils/mesoDraft');
         const transition = buildNextStageTransition({
             prevMeso: activeMeso,
             currentTemplate: activeTemplate,
@@ -424,8 +430,13 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         return true;
     };
 
-    const handleSelectProgram = (programId: string) => {
-        if (programId !== KONG_4DAY_V1.id) return;
+    const handleSelectProgram = async (programId: string) => {
+        if (!isKongSystemId(programId)) return;
+        const [{ KONG_4DAY_V1 }, { resolveProgramWeek }, { startProgramRun }] = await Promise.all([
+            import('../../programs/kong/kong4Day'),
+            import('../../programs/engine/ProgramResolver'),
+            import('../../programs/engine/ProgramRunHelpers'),
+        ]);
         const firstWeek = resolveProgramWeek(KONG_4DAY_V1, 1);
         setProgram(firstWeek);
         const plan = firstWeek.map((day) => (day.slots || []).map((slot) => slot.exerciseId || null));
@@ -444,8 +455,9 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         triggerHaptic('success');
     };
 
-    const handleCreateCustom = () => {
+    const handleCreateCustom = async () => {
         // Open ProgramEditView in isolated scratch-draft mode without wiping active meso/program
+        const { setMesoEditorIntent } = await import('../../utils/mesoDraft');
         setMesoEditorIntent('scratch');
         setShowTemplateSelector(false);
         onEditProgram(); // Navigate to Editor

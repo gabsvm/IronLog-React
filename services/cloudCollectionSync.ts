@@ -145,7 +145,7 @@ export const chunked = <T>(items: T[], size: number): T[][] => {
 
 const withoutStamp = (item: object): Record<string, unknown> => {
     const { updatedAt: _drop, ...rest } = item as Record<string, unknown>;
-    return sanitizeDoc(rest);
+    return rest;
 };
 
 export interface UploadPlan {
@@ -277,6 +277,8 @@ export interface MigrateDeps<T extends object> {
     firestore: CloudV2Firestore;
     indexStore: CloudV2IndexStore;
     now: number;
+    /** Optional pre-fetched users/{uid} document data to skip a redundant getDoc read. */
+    userData?: Record<string, unknown>;
 }
 
 /** One-time legacy migration (local > existing V2 > legacy), then the marker. */
@@ -289,8 +291,11 @@ export const ensureMigrated = async <T extends object>(
         return { migrated: false, uploaded: 0 };
     }
     const { db, api } = firestore;
-    const userSnap = await api.getDoc(api.doc(db, 'users', userId));
-    const userData = userSnap.exists() ? (userSnap.data() as Record<string, unknown> | undefined) : undefined;
+    let userData = deps.userData;
+    if (userData === undefined) {
+        const userSnap = await api.getDoc(api.doc(db, 'users', userId));
+        userData = userSnap.exists() ? (userSnap.data() as Record<string, unknown> | undefined) : undefined;
+    }
     if (spec.marker.isMigrated(userData)) {
         await indexStore.setFormatMarker(userId, MIGRATED_FORMAT);
         return { migrated: false, uploaded: 0 };
@@ -346,12 +351,12 @@ export interface UploadStats {
 /** Migration (if needed) + incremental upload. */
 export const uploadCollection = async <T extends object>(
     spec: CollectionSpec<T>,
-    deps: { userId: string; items: T[]; firestore: CloudV2Firestore; indexStore: CloudV2IndexStore; now: number },
+    deps: { userId: string; items: T[]; firestore: CloudV2Firestore; indexStore: CloudV2IndexStore; now: number; userData?: Record<string, unknown> },
 ): Promise<UploadStats> => {
-    const { userId, firestore, indexStore, now } = deps;
+    const { userId, firestore, indexStore, now, userData } = deps;
     const items = Array.isArray(deps.items) ? deps.items : [];
     const { db, api } = firestore;
-    const migration = await ensureMigrated(spec, { userId, localItems: items, firestore, indexStore, now });
+    const migration = await ensureMigrated(spec, { userId, localItems: items, firestore, indexStore, now, userData });
     const plan = planUpload(spec, items, await indexStore.getIndex(userId), now);
     for (const batch of chunked([...plan.upserts, ...plan.tombstones], CLOUD_V2_BATCH_LIMIT)) {
         const writer = api.writeBatch(db);
@@ -376,11 +381,11 @@ export const uploadCollection = async <T extends object>(
 /** Delta pull over the cached snapshot (full pull without cache, with tombstone GC). */
 export const downloadCollection = async <T extends object>(
     spec: CollectionSpec<T>,
-    deps: { userId: string; firestore: CloudV2Firestore; indexStore: CloudV2IndexStore; cachedItems: T[] | undefined; now: number },
+    deps: { userId: string; firestore: CloudV2Firestore; indexStore: CloudV2IndexStore; cachedItems: T[] | undefined; now: number; userData?: Record<string, unknown> },
 ): Promise<T[]> => {
-    const { userId, firestore, indexStore, cachedItems, now } = deps;
+    const { userId, firestore, indexStore, cachedItems, now, userData } = deps;
     const { db, api } = firestore;
-    await ensureMigrated(spec, { userId, localItems: [], firestore, indexStore, now });
+    await ensureMigrated(spec, { userId, localItems: [], firestore, indexStore, now, userData });
     const lastPulled = await indexStore.getLastPulledAt(userId);
     const col = api.collection(db, 'users', userId, spec.collection);
     let remoteDocs: Array<Record<string, unknown>>;

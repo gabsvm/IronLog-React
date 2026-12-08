@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Q5: local error log — cap, truncation, redaction, diagnostics, listeners.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {

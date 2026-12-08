@@ -1,7 +1,7 @@
 {
   "name": "gainslab-pro",
   "private": true,
-  "version": "4.9.0",
+  "version": "4.9.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,7 +22,7 @@
     "test:visual": "npm run build && npx playwright test --config playwright.visual.config.ts",
     "test:visual:update": "npm run build && npx playwright test --config playwright.visual.config.ts --update-snapshots",
     "hooks:install": "git config core.hooksPath .githooks",
-    "lint": "npx eslint \"{components,views,context,hooks,services,utils,data,constants,lib,programs}/**/*.{ts,tsx}\" App.tsx index.tsx",
+    "lint": "npx eslint \"{components,views,context,hooks,services,utils,data,constants,lib,programs}/**/*.{ts,tsx}\" App.tsx index.tsx types.ts utils.ts constants.ts",
     "static-build": "vite build && node scripts/generate-sw-precache.mjs",
     "cap-sync": "npx cap sync",
     "cap-add-android": "npx cap add android",

@@ -166,7 +166,7 @@ export const SetupWizardStep: React.FC<{ state: SetupWizardState }> = ({ state }
             );
             case 4: {
                 if (!recommendation) return null;
-                const recTitle = t.phases[recommendation.mesoType] || 'Plan';
+                const recTitle = (t.phases as Record<string, string>)[recommendation.mesoType] || 'Plan';
                 const recDesc = (t.phaseDesc as any)[recommendation.mesoType] || '';
                 const reasonText = (w.reason as any)[recommendation.reasonKey] || '';
                 return (

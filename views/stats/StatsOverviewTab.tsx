@@ -8,6 +8,14 @@ import { ProLock } from '../../components/pro/ProLock';
 import { Doughnut } from 'react-chartjs-2';
 import type { StatsData } from './useStatsData';
 
+const DOUGHNUT_OPTIONS = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '75%',
+    plugins: { legend: { display: false } },
+    elements: { arc: { borderWidth: 0 } },
+} as const;
+
 export const StatsOverviewTab: React.FC<{ stats: StatsData }> = ({ stats }) => {
     const { lang, t, s, volumeData, rawMuscleCounts, setTypeDist, loadingOverview, totalSets, hasData, doughnutData, intensityPalette, weeklyReport, weekPRs } = stats;
     return (
@@ -46,13 +54,7 @@ export const StatsOverviewTab: React.FC<{ stats: StatsData }> = ({ stats }) => {
                                             <div className="relative h-48 w-48">
                                                 <Doughnut
                                                     data={doughnutData}
-                                                    options={{
-                                                        responsive: true,
-                                                        maintainAspectRatio: false,
-                                                        cutout: '75%',
-                                                        plugins: { legend: { display: false } },
-                                                        elements: { arc: { borderWidth: 0 } }
-                                                    }}
+                                                    options={DOUGHNUT_OPTIONS}
                                                 />
                                                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                                                     <span className="text-3xl font-black tracking-[-0.05em] text-white">{totalSets}</span>

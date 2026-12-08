@@ -63,3 +63,9 @@ export const roundToPlates = (kg: number, unit: WeightUnit): number => {
     const increment = unit === 'lb' ? 5 : 2.5;
     return fromDisplay(Math.round(toDisplay(kg, unit) / increment) * increment, unit);
 };
+
+/** Rounds a weight value to the nearest step (defaults to 2.5 kg), trimmed to 2 decimals. */
+export const roundWeightStep = (kg: number, step: number = 2.5): number => {
+    if (!Number.isFinite(kg) || !Number.isFinite(step) || step <= 0) return 0;
+    return Math.round((Math.round(kg / step) * step) * 100) / 100;
+};

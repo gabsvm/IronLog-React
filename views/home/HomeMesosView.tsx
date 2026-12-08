@@ -16,7 +16,8 @@ import {
     saveMesocycleDraft,
     setMesoEditorIntent,
 } from '../../utils/mesoDraft';
-import type { MesocycleDraft } from '../../types';
+import type { MesocycleDraft, MuscleGroup } from '../../types';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import type { HomeViewState } from './useHomeViewState';
 
 const PlanMesocycleHubSheet = React.lazy(() =>
@@ -48,16 +49,13 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
     const [showPlanHub, setShowPlanHub] = useState(false);
     const [openCopyMenuId, setOpenCopyMenuId] = useState<string | number | null>(null);
 
+    useEscapeKey(openCopyMenuId !== null, () => setOpenCopyMenuId(null));
+
     React.useEffect(() => {
         if (openCopyMenuId === null) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setOpenCopyMenuId(null);
-        };
         const onDocClick = () => setOpenCopyMenuId(null);
-        window.addEventListener('keydown', onKeyDown);
         document.addEventListener('click', onDocClick);
         return () => {
-            window.removeEventListener('keydown', onKeyDown);
             document.removeEventListener('click', onDocClick);
         };
     }, [openCopyMenuId]);
@@ -463,7 +461,7 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                                         <MuscleTag
                                                             label={resolveMuscleLabel(slot.muscle, lang)}
                                                             muscle={slot.muscle}
-                                                            priority={activeMeso.musclePriorities?.[slot.muscle]}
+                                                            priority={(activeMeso.musclePriorities as Record<string, any>)?.[slot.muscle as MuscleGroup]}
                                                         />
                                                         <p className="text-xs font-bold text-white truncate">
                                                             {exName}

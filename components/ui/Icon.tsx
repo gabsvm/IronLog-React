@@ -11,11 +11,11 @@ import {
     Trophy, Pencil, Target, RotateCcw, CirclePlus, Circle, Repeat, Repeat2, Grid3X3,
     BookOpen, AlertCircle, ArrowLeft, ArrowUpDown, Shield, FastForward, Gauge, Smartphone, Palette, Globe, Cloud,
     Bell, Bookmark,
-    Filter, AlignCenter, Archive, ArchiveRestore, ArrowUp, ArrowDown, Award, CloudDownload, Edit3, FilePlus, Flag, Folder, Footprints, History, Loader, Maximize2, MessageSquare, Shuffle, SlidersHorizontal, Sunrise, Tag
+    Filter, AlignCenter, Archive, ArchiveRestore, ArrowUp, ArrowDown, Award, ChevronsDown, CircleDot, CloudDownload, CornerRightDown, Crosshair, Edit3, FilePlus, Flag, Folder, Footprints, History, Loader, Maximize2, MessageSquare, Shuffle, SlidersHorizontal, Sunrise, Tag, Triangle
 } from 'lucide-react';
 
 // Static Map of icons used in the app
-export const ICON_MAP: Record<string, React.ElementType> = {
+export const ICON_MAP = {
     Bot, Cpu, Activity, Star, Square, Pause, Menu, Layout, FileText, BarChart2, BarChart3, Edit, Plus, Check,
     SkipForward, ArrowRight, TrendingUp, TrendingDown, RefreshCw, Settings, DownloadCloud, Minus, Dumbbell,
     ChevronLeft, Eye, Link, Unlink, Sun, Moon, Info, Download, Upload, CloudOff, Clock, Search,
@@ -25,7 +25,7 @@ export const ICON_MAP: Record<string, React.ElementType> = {
     Trophy, Pencil, Target, RotateCcw, Circle, Repeat, Repeat2,
     BookOpen, AlertCircle, ArrowLeft, ArrowUpDown, Shield, FastForward, Gauge, Smartphone, Palette, Globe, Cloud,
     Bell, Bookmark,
-    Filter, AlignCenter, Archive, ArchiveRestore, ArrowUp, ArrowDown, Award, CloudDownload, Edit3, FilePlus, Flag, Folder, Footprints, History, Loader, Maximize2, MessageSquare, Shuffle, SlidersHorizontal, Sunrise, Tag,
+    Filter, AlignCenter, Archive, ArchiveRestore, ArrowUp, ArrowDown, Award, ChevronsDown, CircleDot, CloudDownload, CornerRightDown, Crosshair, Edit3, FilePlus, Flag, Folder, Footprints, History, Loader, Maximize2, MessageSquare, Shuffle, SlidersHorizontal, Sunrise, Tag, Triangle,
     // Renamed in lucide-react v0.376+
     PlusCircle: CirclePlus,
     // Grid3X3 lucide naming vs Grid3x3 usage alias
@@ -34,7 +34,7 @@ export const ICON_MAP: Record<string, React.ElementType> = {
     BrainCircuit: Activity,
     Sparkles: Star,
     Running: Activity
-};
+} satisfies Record<string, React.ElementType>;
 
 export type IconName = keyof typeof ICON_MAP;
 
@@ -50,13 +50,14 @@ export const Icon: React.FC<IconProps> = React.memo(({ name, size = 20, classNam
     
     const LucideIcon = useMemo(() => {
         // Direct lookup is O(1) and safe
-        const icon = ICON_MAP[name];
+        const map: Record<string, React.ElementType> = ICON_MAP;
+        const icon = map[name];
         
         // Fallback for case-insensitive matches (less performant but robust)
         if (!icon) {
             const lowerName = name.toLowerCase();
-            const key = Object.keys(ICON_MAP).find(k => k.toLowerCase() === lowerName);
-            if (key) return ICON_MAP[key];
+            const key = Object.keys(map).find(k => k.toLowerCase() === lowerName);
+            if (key) return map[key];
         }
         
         return icon;

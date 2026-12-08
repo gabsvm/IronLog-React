@@ -298,32 +298,34 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                             <Icon name="MoreVertical" size={18} />
                         </button>
 
-                        <ExerciseCardMenu
-                            ex={ex}
-                            isOpen={openMenuId === ex.instanceId}
-                            onClose={() => setOpenMenuId(null)}
-                            anchorRef={menuBtnRef}
-                            isCardio={isCardio}
-                            cardioMode={cardioMode}
-                            hasSuperset={!!ssStyle}
-                            isLinking={isLinkSource}
-                            onOpenDetail={onOpenDetail}
-                            onNewNote={openNoteModal}
-                            onMoveUp={onMoveUp}
-                            onMoveDown={onMoveDown}
-                            onAddSet={() => onAddSet(ex.instanceId)}
-                            onSkipRemainingSets={handleSkipRemainingSets}
-                            onCardioModeChange={handleCardioModeChange}
-                            onInjectWarmup={handleInjectWarmup}
-                            onOpenWarmup={canWarmup && onOpenWarmup && hasSet1Weight ? () => onOpenWarmup(ex.instanceId) : undefined}
-                            onFillFromPrevious={canFillPrevious ? handleFillFromPrevious : undefined}
-                            onCopyToFollowing={copyFromIndex >= 0 ? handleCopyToFollowing : undefined}
-                            onSupersetAction={handleSupersetAction}
-                            onReplace={onReplace}
-                            onRequestDelete={confirmDelete}
-                            t={t}
-                            lang={lang}
-                        />
+                        {openMenuId === ex.instanceId && (
+                            <ExerciseCardMenu
+                                ex={ex}
+                                isOpen={true}
+                                onClose={() => setOpenMenuId(null)}
+                                anchorRef={menuBtnRef}
+                                isCardio={isCardio}
+                                cardioMode={cardioMode}
+                                hasSuperset={!!ssStyle}
+                                isLinking={isLinkSource}
+                                onOpenDetail={onOpenDetail}
+                                onNewNote={openNoteModal}
+                                onMoveUp={onMoveUp}
+                                onMoveDown={onMoveDown}
+                                onAddSet={() => onAddSet(ex.instanceId)}
+                                onSkipRemainingSets={handleSkipRemainingSets}
+                                onCardioModeChange={handleCardioModeChange}
+                                onInjectWarmup={handleInjectWarmup}
+                                onOpenWarmup={canWarmup && onOpenWarmup && hasSet1Weight ? () => onOpenWarmup(ex.instanceId) : undefined}
+                                onFillFromPrevious={canFillPrevious ? handleFillFromPrevious : undefined}
+                                onCopyToFollowing={copyFromIndex >= 0 ? handleCopyToFollowing : undefined}
+                                onSupersetAction={handleSupersetAction}
+                                onReplace={onReplace}
+                                onRequestDelete={confirmDelete}
+                                t={t}
+                                lang={lang}
+                            />
+                        )}
                     </div>
                 </div>
             </div>

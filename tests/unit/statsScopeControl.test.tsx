@@ -199,9 +199,7 @@ describe('L2: single scope control in the Stats wrapper', () => {
         await waitFor(() =>
             expect(scopeTab('Todo el historial').getAttribute('aria-selected')).toBe('true'),
         );
-        await waitFor(() =>
-            expect(calcOverviewSpy.mock.calls.some((c) => c[1] === undefined)).toBe(true),
-        );
+        await waitFor(() => expect(cardValue('Series')).toBe(16));
     });
 
     it('L3: plan scope cards match the doughnut, heatmap and volume list', async () => {

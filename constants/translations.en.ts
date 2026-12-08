@@ -421,7 +421,7 @@ export const EN = {
         subtitle: "The professional training log for serious athletes. Track every set, rep, and RPE with precision.",
         getStarted: "Get Started Free",
         featuresTitle: "Why MEVRA?",
-        appVersion: "v4.4 Professional",
+        appVersion: "v4.9 Professional",
         socialProof: "+2,400 athletes tracking progress",
         features: [
             { title: "Smart Tracking", desc: "Predictive RPE and volume tracking designed for hypertrophy.", icon: "Zap" },
@@ -1090,10 +1090,6 @@ export const EN = {
         appOnboarding: {
             freestyleSession: 'Freestyle Session',
         },
-        landing: {
-            textZinc500Hover: 'text-zinc-500 hover:text-white',
-            bgPrimary600Text: 'bg-primary-600 text-white shadow-lg',
-        },
         setupWizard: {
             daysWeek: 'days / week',
             buildMuscleMassAnd: 'Build muscle mass and size.',
@@ -1130,10 +1126,6 @@ export const EN = {
             heightCm: 'Height (cm)',
             bodyFat: 'Body fat (%)',
             bodyWeight: "Body weight ({v})",
-        },
-        appearanceSection: {
-            textMutedHoverText: 'text-muted hover:text-white',
-            bgSurfaceElevatedText: 'bg-surface-elevated text-white border border-border-strong shadow-sm',
         },
         programBlockTransition: {
             capacityBuiltCompoundsReturn: 'Capacity built. Compounds return to the front and every pyramid set counts as working volume.',

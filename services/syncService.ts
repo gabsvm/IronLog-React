@@ -98,8 +98,9 @@ const uploadStateNow = async (userId: string, state: Partial<AppState> & { email
 
     if (!useLogsV2 && shouldInclude('logs') && state.logs) {
         const logsRef = firestoreApi.doc(db, "users", userId, "data", "history");
-        let logsData = sanitizeForFirestore({ logs: state.logs });
-        const payloadSize = JSON.stringify(logsData).length;
+        const serializedLogs = JSON.stringify({ logs: state.logs });
+        const payloadSize = serializedLogs.length;
+        const logsData = JSON.parse(serializedLogs) as { logs: unknown[] };
 
         if (payloadSize > 900000) {
             window.dispatchEvent(new CustomEvent('ironlog:sync-truncated', {
@@ -117,8 +118,9 @@ const uploadStateNow = async (userId: string, state: Partial<AppState> & { email
         const v2 = await loadCloudLogsV2();
         const firestore = { db, api: firestoreApi } as unknown as CloudLogsV2Firestore;
         const now = Date.now();
+        const v2Uploads: Array<Promise<unknown>> = [];
         if (shouldInclude('logs') && state.logs) {
-            await v2.uploadSessionLogsV2({ userId, logs: state.logs, firestore, indexStore: v2.cloudLogsIndex, now });
+            v2Uploads.push(v2.uploadSessionLogsV2({ userId, logs: state.logs, firestore, indexStore: v2.cloudLogsIndex, now }));
         }
         // S5/U6: full (uncapped) per-item collections; a section may span
         // several collections (nutrition = meals + days).
@@ -129,8 +131,11 @@ const uploadStateNow = async (userId: string, state: Partial<AppState> & { email
             const split = adapter.split(items);
             for (let i = 0; i < adapter.parts.length; i++) {
                 const spec = adapter.parts[i];
-                await v2.uploadCollection(spec, { userId, items: split[i], firestore, indexStore: v2.cloudSectionIndex(spec.collection), now });
+                v2Uploads.push(v2.uploadCollection(spec, { userId, items: split[i], firestore, indexStore: v2.cloudSectionIndex(spec.collection), now }));
             }
+        }
+        if (v2Uploads.length > 0) {
+            await Promise.all(v2Uploads);
         }
     }
     await dirtySyncState.clear(sections);
@@ -182,34 +187,43 @@ export const syncService = {
         }
     },
 
-    flushQueue: async () => {
-        const queue = await offlineSyncQueue.compact();
-        if (queue.length === 0) return;
+    flushQueue: (() => {
+        let activeFlush: Promise<void> | null = null;
+        return async () => {
+            if (activeFlush) return activeFlush;
+            activeFlush = (async () => {
+                const queue = await offlineSyncQueue.compact();
+                if (queue.length === 0) return;
 
-        emitSyncStatus({ phase: 'flush-start', pending: queue.length });
-        const processedIds: string[] = [];
+                emitSyncStatus({ phase: 'flush-start', pending: queue.length });
+                const processedIds: string[] = [];
 
-        for (const entry of queue) {
-            try {
-                if (entry.type === 'UPLOAD_IDENTITY') {
-                    await uploadUserIdentityNow(entry.userId, entry.payload.email);
-                } else if (entry.type === 'UPLOAD_SESSION_SNAPSHOT') {
-                    await uploadSessionOnlyNow(entry.userId, entry.payload.session, entry.payload.lastUpdated);
-                } else if (entry.type === 'UPLOAD_STATE_SNAPSHOT') {
-                    await uploadStateNow(entry.userId, entry.payload.state, entry.payload.sections);
+                for (const entry of queue) {
+                    try {
+                        if (entry.type === 'UPLOAD_IDENTITY') {
+                            await uploadUserIdentityNow(entry.userId, entry.payload.email);
+                        } else if (entry.type === 'UPLOAD_SESSION_SNAPSHOT') {
+                            await uploadSessionOnlyNow(entry.userId, entry.payload.session, entry.payload.lastUpdated);
+                        } else if (entry.type === 'UPLOAD_STATE_SNAPSHOT') {
+                            await uploadStateNow(entry.userId, entry.payload.state, entry.payload.sections);
+                        }
+
+                        processedIds.push(entry.id);
+                    } catch (error) {
+                        emitSyncStatus({ phase: 'flush-paused', pending: queue.length - processedIds.length, error: String(error) });
+                        console.warn("Queued sync replay paused after failure:", error);
+                        break;
+                    }
                 }
 
-                processedIds.push(entry.id);
-            } catch (error) {
-                emitSyncStatus({ phase: 'flush-paused', pending: queue.length - processedIds.length, error: String(error) });
-                console.warn("Queued sync replay paused after failure:", error);
-                break;
-            }
-        }
-
-        await offlineSyncQueue.remove(processedIds);
-        emitSyncStatus({ phase: 'flush-complete', processed: processedIds.length, pending: Math.max(0, queue.length - processedIds.length) });
-    },
+                await offlineSyncQueue.remove(processedIds);
+                emitSyncStatus({ phase: 'flush-complete', processed: processedIds.length, pending: Math.max(0, queue.length - processedIds.length) });
+            })().finally(() => {
+                activeFlush = null;
+            });
+            return activeFlush;
+        };
+    })(),
 
     uploadUserIdentity: async (userId: string, email: string) => {
         try {
@@ -284,6 +298,7 @@ export const syncService = {
                         indexStore: v2.cloudLogsIndex,
                         cachedLogs: Array.isArray(cached?.logs) ? cached.logs : undefined,
                         now,
+                        userData: data,
                     }),
                     ...v2.CLOUD_SECTIONS_V2.map(async (section) => {
                         const adapter = v2.SECTION_ADAPTERS[section];
@@ -295,6 +310,7 @@ export const syncService = {
                             indexStore: v2.cloudSectionIndex(spec.collection),
                             cachedItems: cachedParts ? cachedParts[i] : undefined,
                             now,
+                            userData: data,
                         })));
                         return adapter.join(parts);
                     }),

@@ -11,7 +11,7 @@ import { predictSetTarget } from '../../../utils/rpAutoregulation';
 export interface SetRowProps {
     set: WorkoutSet;
     exInstanceId: number;
-    onUpdate: (exId: number, setId: number, field: string, value: any) => void;
+    onUpdate: (exId: number, setId: number, field: keyof WorkoutSet, value: any) => void;
     onToggleComplete: (exId: number, setId: number) => void;
     onChangeType: (exId: number, setId: number, type: SetType) => void;
     lang: 'en' | 'es';
@@ -113,8 +113,8 @@ export const useSetRowState = ({
         });
     }, []);
 
-    const commitChange = useCallback((field: string, value: any) => {
-        if (value != set[field as keyof WorkoutSet]) {
+    const commitChange = useCallback((field: keyof WorkoutSet, value: any) => {
+        if (value != set[field]) {
             onUpdate(exInstanceId, set.id, field, value);
         }
     }, [exInstanceId, onUpdate, set]);

@@ -1,5 +1,5 @@
 // S6: initial cloud download on login (apply on empty device / offer newer sections), moved verbatim from context/AppContext.tsx.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, ExerciseDef, ActiveSession, MesoCycle, Log, ProgramDay, GlobalTemplate, UserProfile, NutritionLog, CardioSession, NutritionGoal, MacroGoals, BodyLog, CustomFood, DirtySyncSection, WeightUnit, EquipmentType } from '../../types';
 import { syncService } from '../../services/syncService';
 import { useStore } from '../../lib/store';
@@ -10,7 +10,7 @@ import type { FeedbackEntry } from '../../types';
 import type { User } from 'firebase/auth';
 
 export interface UseInitialCloudDownloadDeps {
-    user: User;
+    user: User | null;
     setShowRIR: (value: boolean | ((val: boolean) => boolean)) => void;
     setRpEnabled: (value: boolean | ((val: boolean) => boolean)) => void;
     setRpTargetRIR: (value: number | ((val: number) => number)) => void;
@@ -41,17 +41,17 @@ export interface UseInitialCloudDownloadDeps {
     localSectionSyncMetaRef: MutableRefObject<Partial<Record<DirtySyncSection, number>>>;
     bodyLogs: BodyLog[];
     setBodyLogs: (value: BodyLog[] | ((val: BodyLog[]) => BodyLog[])) => void;
-    setMacroGoals: (value: MacroGoals | ((val: MacroGoals) => MacroGoals)) => void;
+    setMacroGoals: (value: MacroGoals | null | ((val: MacroGoals | null) => MacroGoals | null)) => void;
     customFoods: CustomFood[];
     setCustomFoods: (value: CustomFood[] | ((val: CustomFood[]) => CustomFood[])) => void;
-    pendingCloudData: Partial<AppState>;
-    setPendingCloudData: Dispatch<SetStateAction<Partial<AppState>>>;
+    pendingCloudData: Partial<AppState> | null;
+    setPendingCloudData: Dispatch<SetStateAction<Partial<AppState> | null>>;
     setPendingCloudSections: Dispatch<SetStateAction<DirtySyncSection[]>>;
     hasCheckedSync: boolean;
     setHasCheckedSync: Dispatch<SetStateAction<boolean>>;
     isOnline: boolean;
-    activeSession?: ActiveSession;
-    activeMeso: MesoCycle;
+    activeSession?: ActiveSession | null;
+    activeMeso: MesoCycle | null;
     isAppLoading: boolean;
     withDirtyTrackingSuppressed: (callback: () => void | Promise<void>) => Promise<void>;
     setRestTimerDisplay?: (value: 'compact' | 'expanded' | ((val: 'compact' | 'expanded') => 'compact' | 'expanded')) => void;
@@ -105,28 +105,61 @@ export const useInitialCloudDownload = ({
     withDirtyTrackingSuppressed,
     setRestTimerDisplay,
 }: UseInitialCloudDownloadDeps) => {
+    const inFlightUidRef = useRef<string | null>(null);
+    const latestLocalStateRef = useRef({
+        activeSession,
+        activeMeso,
+        logs,
+        nutritionLogs,
+        cardioSessions,
+        bodyLogs,
+        customFoods,
+        personalTemplates,
+        exercises,
+        userProfile,
+    });
+    latestLocalStateRef.current = {
+        activeSession,
+        activeMeso,
+        logs,
+        nutritionLogs,
+        cardioSessions,
+        bodyLogs,
+        customFoods,
+        personalTemplates,
+        exercises,
+        userProfile,
+    };
+
     // --- INITIAL CLOUD DOWNLOAD ---
     useEffect(() => {
         if (!user || isAppLoading || !isOnline || pendingCloudData || hasCheckedSync) return;
+        const targetUid = user.uid;
+        if (inFlightUidRef.current === targetUid) return;
+
+        inFlightUidRef.current = targetUid;
+        let cancelled = false;
 
         const checkCloudData = async () => {
             try {
                 // Only trigger if we haven't checked since login or if local is empty
-                const cloudData = await syncService.downloadState(user.uid);
+                const cloudData = await syncService.downloadState(targetUid);
+                if (cancelled) return;
                 if (cloudData && cloudData.lastUpdated) {
                     const cloudSyncMeta = cloudData.syncMeta || {};
-                    const currentActiveSession = activeSession ?? useStore.getState().activeSession;
+                    const snap = latestLocalStateRef.current;
+                    const currentActiveSession = snap.activeSession ?? useStore.getState().activeSession;
                     const isLocalEmpty = isMeaningfullyEmptyLocalState({
                         activeSession: currentActiveSession,
-                        activeMeso,
-                        logs,
-                        nutritionLogs,
-                        cardioSessions,
-                        bodyLogs,
-                        customFoods,
-                        personalTemplates,
-                        exercises,
-                        userProfile,
+                        activeMeso: snap.activeMeso,
+                        logs: snap.logs,
+                        nutritionLogs: snap.nutritionLogs,
+                        cardioSessions: snap.cardioSessions,
+                        bodyLogs: snap.bodyLogs,
+                        customFoods: snap.customFoods,
+                        personalTemplates: snap.personalTemplates,
+                        exercises: snap.exercises,
+                        userProfile: snap.userProfile,
                     });
                     const isCachedSnapshot = cloudData.source === 'cache';
 
@@ -187,17 +220,25 @@ export const useInitialCloudDownload = ({
             } catch (error) {
                 console.error("Initial cloud sync check failed", error);
             } finally {
+                if (inFlightUidRef.current === targetUid) {
+                    inFlightUidRef.current = null;
+                }
                 setHasCheckedSync(true); // Always mark as checked so it doesn't loop
             }
         };
 
-        checkCloudData();
+        void checkCloudData();
+        return () => {
+            cancelled = true;
+            if (inFlightUidRef.current === targetUid) {
+                inFlightUidRef.current = null;
+            }
+        };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- S6: dependency list moved verbatim from AppProvider; the omitted names are useState setters/refs (stable) or the per-render withDirtyTrackingSuppressed, exactly as before.
     }, [
-        user, isOnline, isAppLoading, pendingCloudData, hasCheckedSync, activeMeso, logs, nutritionLogs,
-        cardioSessions, bodyLogs, customFoods, personalTemplates, exercises, userProfile,
+        user, isOnline, isAppLoading, pendingCloudData, hasCheckedSync,
         setProgram, setExercises, setLogs, setRpFeedback, setShowRIR, setRpEnabled, setLocalLastUpdated,
         setHasSeenOnboarding, setBodyLogs, setCustomFoods, setPersonalTemplates, setKeepScreenOn, setWeightUnit, setRestTimerDisplay, setMacroGoals, setNutritionLogs, setLocalSectionSyncMeta,
         setRpTargetRIR, setUserProfile, setCardioSessions, setNutritionGoal
-    ]); // Re-run when dependencies change
+    ]);
 };

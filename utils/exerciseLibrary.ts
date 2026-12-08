@@ -34,14 +34,41 @@ export const matchesExerciseQuery = (def: ExerciseDef, query: string): boolean =
     return exerciseSearchNames(def).some((name) => normalizeExerciseName(name).includes(q));
 };
 
+const exerciseMapCache = new WeakMap<readonly ExerciseDef[], Map<string, ExerciseDef>>();
+const resolvedIdCache = new WeakMap<readonly ExerciseDef[], Map<string, string>>();
+
+/** O(1) ExerciseDef lookup map cached by library array reference. */
+export const getExerciseByIdMap = (exercises: readonly ExerciseDef[]): Map<string, ExerciseDef> => {
+    let byId = exerciseMapCache.get(exercises);
+    if (!byId) {
+        byId = new Map<string, ExerciseDef>();
+        for (const def of exercises) {
+            if (def?.id != null) byId.set(String(def.id), def);
+        }
+        exerciseMapCache.set(exercises, byId);
+    }
+    return byId;
+};
+
 /** Follow mergedInto chains to the canonical id (cycle-safe, unknown → itself). */
 export const resolveExerciseId = (exercises: readonly ExerciseDef[], id: string): string => {
-    const byId = new Map(exercises.map((e) => [e.id, e]));
+    let cache = resolvedIdCache.get(exercises);
+    if (!cache) {
+        cache = new Map<string, string>();
+        resolvedIdCache.set(exercises, cache);
+    }
+    const hit = cache.get(id);
+    if (hit !== undefined) return hit;
+
+    const byId = getExerciseByIdMap(exercises);
     let current = id;
     const seen = new Set<string>([id]);
     for (;;) {
         const next = byId.get(current)?.mergedInto;
-        if (!next || seen.has(next)) return current;
+        if (!next || seen.has(next)) {
+            cache.set(id, current);
+            return current;
+        }
         seen.add(next);
         current = next;
     }

@@ -5,6 +5,7 @@ import { TRANSLATIONS } from '../../constants';
 import { AccountDeletionError, type AccountDeletionErrorCode } from '../../services/accountDeletion';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface DeleteAccountDialogProps {
     open: boolean;
@@ -35,14 +36,7 @@ export const DeleteAccountDialog: React.FC<DeleteAccountDialogProps> = ({ open, 
         }
     }, [open ]);
 
-    useEffect(() => {
-        if (!open) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && !deleting) onClose();
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [open, deleting, onClose]);
+    useEscapeKey(open && !deleting, onClose);
 
     if (!open) return null;
 

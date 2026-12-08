@@ -1,7 +1,8 @@
 import { pickLang } from '../../utils/i18n';
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import type { HomeViewState } from './useHomeViewState';
 
 const TutorialOverlay = React.lazy(() => import('../../components/ui/TutorialOverlay').then(m => ({ default: m.TutorialOverlay })));
@@ -23,14 +24,11 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
         setEditSkipDeloadAccessories?: (val: boolean) => void;
     };
 
-    useEffect(() => {
-        if (!showMesoSettings) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setShowMesoSettings(false);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [showMesoSettings, setShowMesoSettings]);
+    const isKong =
+        state.activeMeso?.programSystem?.systemId === 'kong_4day_v1' ||
+        state.activeMeso?.programSystem?.systemId === 'kong_4day';
+
+    useEscapeKey(showMesoSettings, () => setShowMesoSettings(false));
 
     return (
         <>
@@ -120,7 +118,9 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
                                 </div>
                             )}
 
-                            {/* Target Weeks */}
+                            {/* Target Weeks & Deload Toggle (owned by KONG when active) */}
+                            {!isKong && (
+                            <>
                             <div id="tut-meso-duration">
                                 <label className="text-xs font-semibold uppercase text-muted tracking-wider block mb-2 px-1">{t.targetWeeks}</label>
                                 <div className="flex items-center gap-4 bg-[rgb(var(--surface-elevated))] p-2 rounded-[6px] border border-[rgb(var(--border-subtle))]">
@@ -161,6 +161,8 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
                                     <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-300 ${editDeload ? 'translate-x-6' : 'translate-x-0'}`} />
                                 </button>
                             </div>
+                            </>
+                            )}
 
                             {/* Guardrails RP (Anti-Volume Trap & Deload Accessories) */}
                             <div
@@ -259,6 +261,7 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
                             </div>
 
                             {/* Edit Template Link */}
+                            {!isKong && (
                             <button
                                 id="tut-meso-edit"
                                 onClick={() => { setShowMesoSettings(false); onEditProgram(); }}
@@ -266,6 +269,7 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
                             >
                                 <Icon name="Layout" size={16} /> {t.editTemplate}
                             </button>
+                            )}
 
                             {/* Notes */}
                             <div id="tut-meso-notes">

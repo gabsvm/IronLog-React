@@ -104,15 +104,15 @@ describe('N6: unified sheet signed-in coverage (labels the guest e2e cannot see)
         sheetState.user = null;
     });
 
-    it('shows the Pro plan label and admin items for the admin user', () => {
+    it('shows the Pro plan label and admin items for the admin user', async () => {
         sheetState.user = { email: 'gabsvm@gmail.com', displayName: 'Owner' };
         sheetState.pro = true;
         sheetState.isAdmin = true;
         renderSheet();
 
         expect(screen.getAllByText(/Vitalicio/)).toHaveLength(1);
-        expect(screen.getAllByText('Panel Admin')).toHaveLength(1);
-        expect(screen.getAllByText('Gestionar plantillas')).toHaveLength(1);
+        expect(await screen.findAllByText('Panel Admin')).toHaveLength(1);
+        expect(await screen.findAllByText('Gestionar plantillas')).toHaveLength(1);
         sheetState.user = null;
         sheetState.pro = false;
         sheetState.isAdmin = false;

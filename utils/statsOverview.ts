@@ -4,6 +4,7 @@ import type { Log } from '../types';
 export interface OverviewNumbers {
     volumeData: [string, number][];
     exerciseFrequency: Record<string, number>;
+    setTypeDist: Record<string, number>;
     /** Real weeks with at least one completed log in scope (the divisor). Never below 1. */
     weeks: number;
 }
@@ -32,6 +33,7 @@ export const computeOverview = (logs: Log[], mesoId?: number | null): OverviewNu
     const safeLogs = Array.isArray(logs) ? logs : [];
     const muscleCounts: Record<string, number> = {};
     const exFreq: Record<string, number> = {};
+    const setTypeDist: Record<string, number> = {};
     const weeksFound = new Set<string>();
     MUSCLES.forEach(m => { muscleCounts[m] = 0; });
 
@@ -48,7 +50,11 @@ export const computeOverview = (logs: Log[], mesoId?: number | null): OverviewNu
         for (const ex of (log.exercises || [])) {
             let setsDone = 0;
             for (const set of (ex.sets || [])) {
-                if (set?.completed && !set?.skipped) setsDone += 1;
+                if (set?.completed && !set?.skipped) {
+                    setsDone += 1;
+                    const type = set.type || 'regular';
+                    setTypeDist[type] = (setTypeDist[type] || 0) + 1;
+                }
             }
             if (muscleCounts[ex.muscle] !== undefined) muscleCounts[ex.muscle] += setsDone;
             // Only exercises with completed sets have history worth charting
@@ -67,7 +73,7 @@ export const computeOverview = (logs: Log[], mesoId?: number | null): OverviewNu
     }
 
     const sortedVolume = Object.entries(muscleCounts).sort((a, b) => b[1] - a[1]) as [string, number][];
-    return { volumeData: sortedVolume, exerciseFrequency: exFreq, weeks };
+    return { volumeData: sortedVolume, exerciseFrequency: exFreq, setTypeDist, weeks };
 };
 
 /**

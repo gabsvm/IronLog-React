@@ -8,10 +8,8 @@ import { HomeView } from '../../views/HomeView';
 import { LazyViewBoundary } from '../ui/LazyViewBoundary';
 import { LoadingSpinner, FullScreenLoading } from './AppLoading';
 import { SessionBuilder } from '../../services/SessionBuilder';
-import { KONG_4DAY_V1 } from '../../programs/kong/kong4Day';
-import { resolveProgramDay } from '../../programs/engine/ProgramResolver';
+import { isKongSystemId } from '../../programs/kong/constants';
 import { completeWorkoutPipeline } from '../../services/workoutCompletionService';
-import { maybeCreateAutoBackup } from '../../services/autoBackup';
 import { notifyWorkoutDone } from '../../utils/reminders';
 import { maybeExportWorkoutToHealth } from '../../utils/healthConnect';
 
@@ -28,7 +26,8 @@ const ConfirmModal = React.lazy(() => import('../ui/ConfirmModal').then(m => ({ 
 interface AppViewsProps {
     view: string;
     setView: (view: any, after?: () => void) => void;
-    activeSession: any;
+    activeSession?: any;
+    hasActiveSession?: boolean;
     setActiveSession: (session: any) => void;
     completedWorkoutLog: any;
     setCompletedWorkoutLog: (log: any) => void;
@@ -50,7 +49,7 @@ interface AppViewsProps {
  */
 export const AppViews: React.FC<AppViewsProps> = ({
     view, setView,
-    activeSession, setActiveSession,
+    activeSession, hasActiveSession, setActiveSession,
     completedWorkoutLog, setCompletedWorkoutLog,
     onExport, onForceSync, onImportFile, isSyncing,
     setShowAuthModal, setShowCommandPalette, setShowResetModal,
@@ -68,13 +67,18 @@ export const AppViews: React.FC<AppViewsProps> = ({
     const { setRestTimer } = useTimerActions();
     const [pendingStartDayIdx, setPendingStartDayIdx] = React.useState<number | null>(null);
 
-    const buildAndSetSession = (idx: number) => {
+    const buildAndSetSession = async (idx: number) => {
         if (!activeMeso) { setView('program'); return; }
 
         const safeProgram = Array.isArray(program) ? program : [];
-        const dayDef = activeMeso.programSystem?.systemId === KONG_4DAY_V1.id
-            ? resolveProgramDay(KONG_4DAY_V1, activeMeso.week, idx, activeMeso.programSystem.substitutions)
-            : safeProgram[idx];
+        let dayDef = safeProgram[idx];
+        if (isKongSystemId(activeMeso.programSystem?.systemId)) {
+            const [{ KONG_4DAY_V1 }, { resolveProgramDay }] = await Promise.all([
+                import('../../programs/kong/kong4Day'),
+                import('../../programs/engine/ProgramResolver'),
+            ]);
+            dayDef = resolveProgramDay(KONG_4DAY_V1, activeMeso.week, idx, activeMeso.programSystem?.substitutions);
+        }
         if (!dayDef) return;
 
         const newSession = SessionBuilder.buildFromProgramDay(
@@ -94,26 +98,30 @@ export const AppViews: React.FC<AppViewsProps> = ({
         }
     };
 
+    const isSessionActive = hasActiveSession ?? Boolean(activeSession);
+
     const homeProps = {
         startSession: (idx: number) => {
             if (!activeMeso) { setView('program'); return; }
 
+            const currentSession = activeSession ?? useStore.getState().activeSession;
+
             // If an active session already exists for this exact day/meso, resume it
-            if (activeSession && activeSession.mesoId === activeMeso.id && activeSession.dayIdx === idx) {
+            if (currentSession && currentSession.mesoId === activeMeso.id && currentSession.dayIdx === idx) {
                 setView('workout');
                 return;
             }
 
             // If an active session already exists for another day/meso, prompt confirmation
-            if (activeSession) {
+            if (currentSession) {
                 setPendingStartDayIdx(idx);
                 return;
             }
 
-            buildAndSetSession(idx);
+            void buildAndSetSession(idx);
         },
         onEditProgram: () => {
-            if (activeMeso?.programSystem?.systemId === KONG_4DAY_V1.id) {
+            if (isKongSystemId(activeMeso?.programSystem?.systemId)) {
                 setShowKongConvertModal(true);
                 return;
             }
@@ -154,15 +162,16 @@ export const AppViews: React.FC<AppViewsProps> = ({
                     isSyncing={isSyncing}
                     onOpenCommandPalette={() => setShowCommandPalette(true)}
                 >
-                    {view === 'workout' && activeSession ? (
+                    {view === 'workout' && isSessionActive ? (
                         <LazyViewBoundary lang={lang} resetKey="workout">
                         <Suspense fallback={<LoadingSpinner />}>
                             <WorkoutView
                                 onFinish={() => {
-                                    if (!activeSession) return;
+                                    const currentSession = activeSession ?? useStore.getState().activeSession;
+                                    if (!currentSession) return;
 
                                     const result = completeWorkoutPipeline({
-                                        activeSession,
+                                        activeSession: currentSession,
                                         activeMeso,
                                         program: Array.isArray(program) ? program : [],
                                         logs: Array.isArray(logs) ? logs : [],
@@ -178,14 +187,17 @@ export const AppViews: React.FC<AppViewsProps> = ({
                                     void maybeExportWorkoutToHealth(result.log);
 
                                     // Q6: automatic local snapshot (max 1 per 24 h, last 3 kept).
-                                    void maybeCreateAutoBackup({
+                                    const backupSnapshot = {
                                         program: Array.isArray(program) ? program : [],
                                         exercises: Array.isArray(exercises) ? exercises : [],
                                         logs: result.updatedLogs,
                                         activeMeso: result.updatedMeso ?? activeMeso,
                                         userProfile, ...getNutritionSnapshot(), personalTemplates,
                                         rpFeedback, config,
-                                    });
+                                    };
+                                    void import('../../services/autoBackup').then(({ maybeCreateAutoBackup }) =>
+                                        maybeCreateAutoBackup(backupSnapshot),
+                                    );
 
                                     if (result.isMesoComplete) {
                                         setShowMesoCompleteModal(true);
@@ -214,7 +226,7 @@ export const AppViews: React.FC<AppViewsProps> = ({
                         <HomeView {...homeProps} {...({ initialSubView: 'mesos' } as any)} />
                     ) : view === 'templates' ? (
                         <HomeView {...homeProps} {...({ initialSubView: 'templates' } as any)} />
-                    ) : (view === 'home' || (view === 'workout' && !activeSession)) ? (
+                    ) : (view === 'home' || (view === 'workout' && !isSessionActive)) ? (
                         <HomeView {...homeProps} {...({ initialSubView: 'workout' } as any)} />
                     ) : view === 'history' ? (
                         <Suspense fallback={<LoadingSpinner />}>
@@ -247,7 +259,7 @@ export const AppViews: React.FC<AppViewsProps> = ({
                         onConfirm={() => {
                             const idx = pendingStartDayIdx;
                             setPendingStartDayIdx(null);
-                            buildAndSetSession(idx);
+                            void buildAndSetSession(idx);
                         }}
                         onCancel={() => setPendingStartDayIdx(null)}
                     />

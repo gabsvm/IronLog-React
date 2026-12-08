@@ -123,18 +123,20 @@ const handleShareTarget = async (request) => {
 };
 
 self.addEventListener('activate', (event) => {
-  self.clients.claim();
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME && key !== SHARE_CACHE) {
-            return caches.delete(key);
-          }
-          return Promise.resolve(false);
-        })
-      )
-    )
+    Promise.all([
+      self.clients.claim(),
+      caches.keys().then((keys) =>
+        Promise.all(
+          keys.map((key) => {
+            if (key !== CACHE_NAME && key !== SHARE_CACHE) {
+              return caches.delete(key);
+            }
+            return Promise.resolve(false);
+          })
+        )
+      ),
+    ])
   );
 });
 
@@ -191,6 +193,25 @@ const shellHandler = async (request, event) => {
 
   const fallback = (await cache.match('/offline.html')) || (await cache.match('/index.html'));
   return fallback || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+};
+
+const isImmutableHashedAsset = (pathname) =>
+  /^\/assets\/.+-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?)$/i.test(pathname);
+
+const cacheFirstImmutable = async (request) => {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request, { ignoreVary: true });
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(request);
+    if (shouldCacheResponse(response)) {
+      cache.put(request, response.clone()).then(() => trimCache(cache, MAX_CACHE_ENTRIES));
+    }
+    return response;
+  } catch (_) {
+    return new Response('', { status: 504 });
+  }
 };
 
 const staleWhileRevalidate = async (request, event) => {
@@ -250,7 +271,11 @@ self.addEventListener('fetch', (event) => {
      /\.(png|svg|webp|ico|json|woff2?|css|js)$/i.test(url.pathname));
 
   if (isSameOriginStatic) {
-    event.respondWith(staleWhileRevalidate(request, event));
+    if (isImmutableHashedAsset(url.pathname)) {
+      event.respondWith(cacheFirstImmutable(request));
+    } else {
+      event.respondWith(staleWhileRevalidate(request, event));
+    }
   }
 });
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { SubscriptionTier, UserSubscription } from '../types';
 import { getFirebaseAuthServices, getFirebaseFirestoreServices, isFirebaseConfigured } from '../lib/firebaseLoader';
@@ -28,6 +28,29 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const AUTH_HINT_KEY = 'il_auth_hint';
+type AuthHint = 'signed_in' | 'signed_out';
+
+const readAuthHint = (): AuthHint | null => {
+    try {
+        if (typeof window === 'undefined' || !window.localStorage) return null;
+        const value = window.localStorage.getItem(AUTH_HINT_KEY);
+        return value === 'signed_in' || value === 'signed_out' ? value : null;
+    } catch {
+        return null;
+    }
+};
+
+const writeAuthHint = (hint: AuthHint) => {
+    try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.setItem(AUTH_HINT_KEY, hint);
+        }
+    } catch {
+        // Ignore storage errors (private mode / quota)
+    }
+};
 
 const getAuthErrorMessage = (
     key: 'unavailable' | 'invalid-credential' | 'too-many-requests' | 'demo-unavailable' | 'demo-failed' | 'email-in-use' | 'weak-password' | 'login-failed' | 'register-failed',
@@ -73,44 +96,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [subscription, setSubscription] = useState<UserSubscription>(DEFAULT_FREE_SUBSCRIPTION);
     const [isAdmin, setIsAdmin] = useState(false);
 
-    useEffect(() => {
-        if (!isFirebaseConfigured()) {
-            console.log('Auth not initialized, skipping auth listener.');
-            setLoading(false);
-            return;
-        }
+    const mountedRef = useRef(true);
+    const unsubscribeRef = useRef<() => void>(() => {});
+    const listenerAttachedRef = useRef(false);
+    const listenerPromiseRef = useRef<Promise<boolean> | null>(null);
 
-        let unsubscribe = () => { };
-        let cancelled = false;
+    const attachAuthListener = useCallback(async (): Promise<boolean> => {
+        if (listenerAttachedRef.current) return true;
+        if (listenerPromiseRef.current) return listenerPromiseRef.current;
 
-        const cancelIdle = scheduleWhenIdle(async () => {
+        const run = (async () => {
             const { auth, authApi } = await getFirebaseAuthServices();
-            if (!auth) {
-                if (!cancelled) setLoading(false);
-                return;
+            if (!auth || !mountedRef.current) {
+                if (mountedRef.current) setLoading(false);
+                return false;
             }
 
-            unsubscribe = authApi.onAuthStateChanged(auth, async (currentUser) => {
-                if (cancelled) return;
+            listenerAttachedRef.current = true;
+            unsubscribeRef.current = authApi.onAuthStateChanged(auth, async (currentUser) => {
+                if (!mountedRef.current) return;
 
                 setUser(currentUser);
                 if (currentUser) {
+                    writeAuthHint('signed_in');
                     setIsGuest(false);
                     try {
                         const token = await currentUser.getIdTokenResult();
                         const adminClaim = (token.claims as Record<string, unknown> | undefined)?.admin;
-                        if (!cancelled) {
+                        if (mountedRef.current) {
                             setIsAdmin(isAdminIdentity({ adminClaim, email: currentUser.email, emailVerified: currentUser.emailVerified }));
                         }
                     } catch {
-                        if (!cancelled) setIsAdmin(false);
+                        if (mountedRef.current) setIsAdmin(false);
                     }
                     try {
                         const { db, firestoreApi } = await getFirebaseFirestoreServices();
                         if (db) {
                             const subRef = firestoreApi.doc(db, 'users', currentUser.uid, 'data', 'subscription');
                             const subSnap = await firestoreApi.getDoc(subRef);
-                            if (!cancelled) {
+                            if (mountedRef.current) {
                                 setSubscription(subSnap.exists() ? resolveAuthoritativeSubscription(subSnap.data()) : DEFAULT_FREE_SUBSCRIPTION);
                             }
                         }
@@ -118,23 +142,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         console.error('Error fetching subscription', e);
                     }
                 } else {
+                    writeAuthHint('signed_out');
                     setSubscription(DEFAULT_FREE_SUBSCRIPTION);
                     setIsAdmin(false);
                 }
-                if (!cancelled) setLoading(false);
+                if (mountedRef.current) setLoading(false);
             });
+            return true;
+        })();
+
+        listenerPromiseRef.current = run;
+        try {
+            return await run;
+        } finally {
+            listenerPromiseRef.current = null;
+        }
+    }, []);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        if (!isFirebaseConfigured()) {
+            console.log('Auth not initialized, skipping auth listener.');
+            setLoading(false);
+            return;
+        }
+
+        // Declared guests skip loading the Firebase Auth SDK on cold start;
+        // explicit login/register attaches the listener on demand.
+        if (readAuthHint() === 'signed_out') {
+            setLoading(false);
+            return;
+        }
+
+        const cancelIdle = scheduleWhenIdle(() => {
+            void attachAuthListener();
         }, 1200);
 
         return () => {
-            cancelled = true;
+            mountedRef.current = false;
             cancelIdle();
-            unsubscribe();
+            unsubscribeRef.current();
+            unsubscribeRef.current = () => {};
+            listenerAttachedRef.current = false;
         };
-    }, []);
+    }, [attachAuthListener]);
 
     const login = async (email: string, pass: string) => {
         setError(null);
         setLoading(true);
+        await attachAuthListener();
         const { auth, authApi } = await getFirebaseAuthServices();
         if (!auth) {
             setError(getAuthErrorMessage('unavailable'));
@@ -170,6 +226,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return;
         }
         setLoading(true);
+        await attachAuthListener();
         const [{ auth, authApi }, { db, firestoreApi }] = await Promise.all([
             getFirebaseAuthServices(),
             getFirebaseFirestoreServices(),
@@ -197,6 +254,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const register = async (email: string, pass: string, name?: string) => {
         setError(null);
+        await attachAuthListener();
         const [{ auth, authApi }] = await Promise.all([
             getFirebaseAuthServices(),
             getFirebaseFirestoreServices(),
@@ -230,6 +288,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const logout = async () => {
+        writeAuthHint('signed_out');
         if (typeof window !== 'undefined') {
             delete (window as any)._lastSyncedId;
         }
@@ -244,6 +303,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const continueAsGuest = () => {
+        writeAuthHint('signed_out');
         setIsGuest(true);
         setIsAdmin(false);
         setLoading(false);
@@ -301,6 +361,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch {
             // The user no longer exists server-side; local sign-out is best-effort.
         }
+        writeAuthHint('signed_out');
         setUser(null);
         setIsGuest(false);
         setIsAdmin(false);

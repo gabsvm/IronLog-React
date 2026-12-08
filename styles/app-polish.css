@@ -16,25 +16,6 @@ html.native-shell [data-install-banner] {
   display: none !important;
 }
 
-/* Home has a plan-specific settings button that historically used the same
- * gear affordance as global Settings. Keep its existing behavior but present
- * it as an overflow/menu action so the two concepts are no longer confused.
- */
-.scroll-container #tut-settings-btn > svg {
-  display: none;
-}
-
-.scroll-container #tut-settings-btn::before {
-  content: '•••';
-  display: block;
-  margin-top: -3px;
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: 1.5px;
-  line-height: 1;
-  color: currentColor;
-}
-
 /* ======================================================================
  * Product polish (home / workout / stats)  (was views/product-polish.css)
  * ====================================================================== */
@@ -160,11 +141,6 @@ html.light .product-workout-polish .divide-white\/10 > :not([hidden]) ~ :not([hi
  * ====================================================================== */
 /* Focused polish for the explicit workout reorder mode and History list. */
 
-/* Reordering is now a session-level action. The old per-card drag handle is
-   intentionally hidden so scrolling/editing a workout never starts a card drag. */
-.product-workout-polish .cursor-grab {
-  display: none !important;
-}
 /* Keep all virtualized History rows on one consistent width rail. */
 div[data-item-index] {
   max-width: 100%;
@@ -202,15 +178,6 @@ button[class~="mx-4"][class~="mb-3"][class~="block"] {
 
 .product-home-polish.kong-active .kong-home-header h2 + div > * {
   white-space: nowrap;
-}
-
-/* KONG owns its duration, block progression and deload logic. Keep the legacy
-   mesocycle sheet available for notes/finish, but do not expose controls that
-   can silently break the 12-week program definition. */
-.product-home-polish.kong-active #tut-meso-duration,
-.product-home-polish.kong-active #tut-meso-deload,
-.product-home-polish.kong-active #tut-meso-edit {
-  display: none !important;
 }
 
 .product-home-polish.kong-active #tut-meso-notes {

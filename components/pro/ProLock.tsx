@@ -3,7 +3,7 @@ import React, { useState, Suspense } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
-import { useApp } from '../../context/AppContext';
+import { useAppPreferences } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants/translations';
 
 const PaywallModal = React.lazy(() => import('./PaywallModal').then(m => ({ default: m.PaywallModal })));
@@ -16,7 +16,7 @@ interface ProLockProps {
 
 export const ProLock: React.FC<ProLockProps> = ({ children, featureName, blur = true }) => {
     const { subscription } = useAuth();
-    const { lang } = useApp();
+    const { lang } = useAppPreferences();
     const [showModal, setShowModal] = useState(false);
 
     if (subscription.isPro) {

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MUSCLE_GROUPS, TRANSLATIONS } from '../../constants';
 import { EquipmentType, ExerciseDef, GlobalTemplate, Log, MuscleGroup, ProgramDay, SessionExercise, VolumeCountingMode } from '../../types';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { getTranslated } from '../../utils';
 import { pickLang } from '../../utils/i18n';
 import { ALL_EQUIPMENT_TYPES, getEquipmentLabel, inferExerciseEquipment } from '../../utils/equipment';
@@ -64,7 +64,7 @@ const MUSCLE_COLORS: Record<string, string> = {
     CARDIO: 'from-cyan-900/40 to-zinc-900',
 };
 
-const MUSCLE_ICONS: Record<string, string> = {
+const MUSCLE_ICONS: Record<string, IconName> = {
     CHEST: 'Layers', BACK: 'Layout', SHOULDERS: 'Zap', BICEPS: 'TrendingUp',
     TRICEPS: 'TrendingDown', QUADS: 'ChevronsDown', HAMSTRINGS: 'CornerRightDown',
     GLUTES: 'CircleDot', CALVES: 'ArrowDown', TRAPS: 'Triangle', ABS: 'Crosshair',
@@ -172,9 +172,9 @@ const YouTubeCard: React.FC<{ videoId: string; title: string; youtubeUrl: string
 };
 
 export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exercise, onClose, initialTab }) => {
-    const appCtx = useApp() as any;
+    const appCtx = useApp();
     const { lang, logs, exercises, setExercises, setLogs, setProgram, setPersonalTemplates } = appCtx;
-    const config = appCtx?.config || {};
+    const config = appCtx?.config || ({} as NonNullable<typeof appCtx.config>);
     const t = TRANSLATIONS[lang];
     const [activeTab, setActiveTab] = useState<ExerciseDetailTab>(initialTab || 'guide');
     const [nameDraft, setNameDraft] = useState<string>(() => String(getTranslated(exercise.name, lang) || ''));

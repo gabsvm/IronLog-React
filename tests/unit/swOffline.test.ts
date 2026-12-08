@@ -304,6 +304,21 @@ describe('Service Worker (real public/sw.js in vm)', () => {
         const cache = await sw.cachesMock.open('gainslab-pro-__BUILD_ID__');
         expect((await cache.match(`${ORIGIN}/assets/app.js`)).body).toBe('fresh asset');
     });
+
+    it('serves content-hashed immutable Vite /assets/ bundles Cache-First with 0 network calls', async () => {
+        await sw.primeCache([['/assets/index-Bj3xQXa_.js', makeResponse('cached bundle')]]);
+        let fetchCalls = 0;
+        sw.setFetch(async () => {
+            fetchCalls += 1;
+            return makeResponse('network bundle');
+        });
+
+        const response = await sw.dispatchFetch(`${ORIGIN}/assets/index-Bj3xQXa_.js`, 'no-cors');
+
+        expect(response.body).toBe('cached bundle');
+        expect(sw.lastWaitUntilCalls()).toHaveLength(0);
+        expect(fetchCalls).toBe(0);
+    });
 });
 
 describe('S1: service worker registers only live handlers', () => {

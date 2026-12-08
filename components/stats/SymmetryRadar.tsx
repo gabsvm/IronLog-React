@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Radar } from 'react-chartjs-2';
-import { ChartData, ChartOptions } from 'chart.js/auto';
+import type { ChartData, ChartOptions } from 'chart.js';
 import { useAppPreferences } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants';
 import { MuscleGroup } from '../../types';

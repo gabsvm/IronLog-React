@@ -9,7 +9,7 @@ import type { FeedbackEntry, UserSubscription } from '../../types';
 import type { User } from 'firebase/auth';
 
 export interface UseCloudUploadsDeps {
-    user: User;
+    user: User | null;
     subscription: UserSubscription;
     showRIR: boolean;
     setShowRIR: (value: boolean | ((val: boolean) => boolean)) => void;
@@ -50,18 +50,18 @@ export interface UseCloudUploadsDeps {
     setLocalSectionSyncMeta: (value: Partial<Record<DirtySyncSection, number>> | ((val: Partial<Record<DirtySyncSection, number>>) => Partial<Record<DirtySyncSection, number>>)) => void;
     bodyLogs: BodyLog[];
     setBodyLogs: (value: BodyLog[] | ((val: BodyLog[]) => BodyLog[])) => void;
-    macroGoals: MacroGoals;
-    setMacroGoals: (value: MacroGoals | ((val: MacroGoals) => MacroGoals)) => void;
+    macroGoals: MacroGoals | null;
+    setMacroGoals: (value: MacroGoals | null | ((val: MacroGoals | null) => MacroGoals | null)) => void;
     customFoods: CustomFood[];
     setCustomFoods: (value: CustomFood[] | ((val: CustomFood[]) => CustomFood[])) => void;
-    pendingCloudData: Partial<AppState>;
-    setPendingCloudData: Dispatch<SetStateAction<Partial<AppState>>>;
+    pendingCloudData: Partial<AppState> | null;
+    setPendingCloudData: Dispatch<SetStateAction<Partial<AppState> | null>>;
     pendingCloudSections: DirtySyncSection[];
     setPendingCloudSections: Dispatch<SetStateAction<DirtySyncSection[]>>;
     hasCheckedSync: boolean;
     setIsOnline: Dispatch<SetStateAction<boolean>>;
-    activeSession?: ActiveSession;
-    activeMeso: MesoCycle;
+    activeSession?: ActiveSession | null;
+    activeMeso: MesoCycle | null;
     isAppLoading: boolean;
     withDirtyTrackingSuppressed: (callback: () => void | Promise<void>) => Promise<void>;
     restTimerDisplay?: 'compact' | 'expanded';
@@ -141,14 +141,18 @@ export const useCloudUploads = ({
 
                         const now = Date.now();
                         setLocalLastUpdated(now);
-                        await syncService.uploadState(user.uid, {
-                            program, activeMeso, exercises, logs,
-                            config: { showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit, restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment },
-                            rpFeedback,
-                            userProfile, nutritionLogs, cardioSessions, nutritionGoal, bodyLogs, macroGoals, customFoods, personalTemplates,
-                            email: user.email || null,
-                            lastUpdated: now,
-                        }, dirtySections);
+                        try {
+                            await syncService.uploadState(user.uid, {
+                                program, activeMeso, exercises, logs,
+                                config: { showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit, restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment },
+                                rpFeedback,
+                                userProfile, nutritionLogs, cardioSessions, nutritionGoal, bodyLogs, macroGoals: macroGoals ?? undefined, customFoods, personalTemplates,
+                                email: user.email || null,
+                                lastUpdated: now,
+                            }, dirtySections);
+                        } catch {
+                            // syncService.uploadState already queued this snapshot for retry.
+                        }
                     })();
                 } else {
                     void syncService.flushQueue();
@@ -210,14 +214,18 @@ export const useCloudUploads = ({
                     const now = Date.now();
                     setLocalLastUpdated(now);
                     void syncService.flushQueue();
-                    syncService.uploadState(user.uid, {
-                        program, activeMeso, exercises, logs,
-                        config: { showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit, restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment },
-                        rpFeedback,
-                        userProfile, nutritionLogs, cardioSessions, nutritionGoal, bodyLogs, macroGoals, customFoods, personalTemplates,
-                        email: user.email || null,
-                        lastUpdated: now,
-                    }, dirtySections);
+                    try {
+                        await syncService.uploadState(user.uid, {
+                            program, activeMeso, exercises, logs,
+                            config: { showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit, restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment },
+                            rpFeedback,
+                            userProfile, nutritionLogs, cardioSessions, nutritionGoal, bodyLogs, macroGoals: macroGoals ?? undefined, customFoods, personalTemplates,
+                            email: user.email || null,
+                            lastUpdated: now,
+                        }, dirtySections);
+                    } catch {
+                        // syncService.uploadState already queued this snapshot for retry.
+                    }
                 })();
             } else {
                 syncService.uploadUserIdentity(user.uid, user.email || "");

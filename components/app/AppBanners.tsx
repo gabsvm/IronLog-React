@@ -1,13 +1,14 @@
 import { formatMessage, pickLang } from '../../utils/i18n';
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppPreferences } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants';
 import { Icon } from '../ui/Icon';
+import { useStore } from '../../lib/store';
 
 const ConfirmModal = React.lazy(() => import('../ui/ConfirmModal').then(m => ({ default: m.ConfirmModal })));
 
 interface AppBannersProps {
-    activeSession: any;
+    activeSession?: any;
     skippedSessionToast?: { id: number; name: string; weekSnapshot?: any } | null;
     onUndoSkip?: () => void;
 }
@@ -21,7 +22,7 @@ export const AppBanners: React.FC<AppBannersProps> = ({
     skippedSessionToast,
     onUndoSkip,
 }) => {
-    const { lang } = useApp();
+    const { lang } = useAppPreferences();
     const t = TRANSLATIONS[lang];
 
     const [updateRegistration, setUpdateRegistration] = useState<ServiceWorkerRegistration | null>(null);
@@ -90,7 +91,7 @@ export const AppBanners: React.FC<AppBannersProps> = ({
                         </span>
                         <button
                             onClick={() => {
-                                if (activeSession) {
+                                if (activeSession ?? useStore.getState().activeSession) {
                                     setShowUpdateConfirm(true);
                                     return;
                                 }

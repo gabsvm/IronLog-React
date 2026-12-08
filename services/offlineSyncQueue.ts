@@ -79,60 +79,83 @@ const persistQueue = async (entries: SyncQueueEntry[]) => {
     await writeQueue(entries);
 };
 
+let queueOpChain: Promise<unknown> = Promise.resolve();
+
+const enqueueQueueOp = <T,>(task: () => Promise<T>): Promise<T> => {
+    const next = queueOpChain.then(task, task);
+    queueOpChain = next.then(
+        () => undefined,
+        () => undefined,
+    );
+    return next;
+};
+
 export const offlineSyncQueue = {
     async enqueueIdentity(userId: string, email: string) {
-        const queue = await readQueue();
-        await persistQueue(upsertEntry(queue, makeEntry({
-            type: 'UPLOAD_IDENTITY',
-            userId,
-            payload: { email },
-        })));
+        return enqueueQueueOp(async () => {
+            const queue = await readQueue();
+            await persistQueue(upsertEntry(queue, makeEntry({
+                type: 'UPLOAD_IDENTITY',
+                userId,
+                payload: { email },
+            })));
+        });
     },
 
     async enqueueSessionSnapshot(userId: string, session: AppState['activeSession'] | null, lastUpdated: number) {
-        const queue = await readQueue();
-        await persistQueue(upsertEntry(queue, makeEntry({
-            type: 'UPLOAD_SESSION_SNAPSHOT',
-            userId,
-            payload: { session, lastUpdated },
-        })));
+        return enqueueQueueOp(async () => {
+            const queue = await readQueue();
+            await persistQueue(upsertEntry(queue, makeEntry({
+                type: 'UPLOAD_SESSION_SNAPSHOT',
+                userId,
+                payload: { session, lastUpdated },
+            })));
+        });
     },
 
     async enqueueStateSnapshot(userId: string, state: QueueStateSnapshot, sections?: DirtySyncSection[]) {
-        const queue = await readQueue();
-        await persistQueue(upsertEntry(queue, makeEntry({
-            type: 'UPLOAD_STATE_SNAPSHOT',
-            userId,
-            payload: { state, sections },
-        })));
+        return enqueueQueueOp(async () => {
+            const queue = await readQueue();
+            await persistQueue(upsertEntry(queue, makeEntry({
+                type: 'UPLOAD_STATE_SNAPSHOT',
+                userId,
+                payload: { state, sections },
+            })));
+        });
     },
 
     async list() {
-        return readQueue();
+        return enqueueQueueOp(() => readQueue());
     },
 
     async count() {
-        const queue = await readQueue();
-        return queue.length;
+        return enqueueQueueOp(async () => {
+            const queue = await readQueue();
+            return queue.length;
+        });
     },
 
     async remove(ids: string[]) {
         if (ids.length === 0) return;
-        const queue = await readQueue();
-        await writeQueue(queue.filter(entry => !ids.includes(entry.id)));
+        return enqueueQueueOp(async () => {
+            const queue = await readQueue();
+            await writeQueue(queue.filter(entry => !ids.includes(entry.id)));
+        });
     },
 
     async compact() {
-        const queue = await readQueue();
-        const compacted = compactQueue(queue);
-        if (compacted.length !== queue.length || JSON.stringify(compacted) !== JSON.stringify(queue)) {
-            await writeQueue(compacted);
-        }
-        return compacted;
+        return enqueueQueueOp(async () => {
+            const queue = await readQueue();
+            const compacted = compactQueue(queue);
+            if (compacted.length !== queue.length) {
+                await writeQueue(compacted);
+            }
+            return compacted;
+        });
     },
 
     async clear() {
-        await writeQueue([]);
+        return enqueueQueueOp(() => writeQueue([]));
     },
 
     eventName: SYNC_QUEUE_EVENT,

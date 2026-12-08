@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Line } from 'react-chartjs-2';
-import { ChartOptions, ScriptableContext } from 'chart.js/auto';
+import type { ChartOptions, ScriptableContext } from 'chart.js';
 import { formatDate } from '../../utils';
 import { useAppPreferences } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants';

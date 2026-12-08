@@ -62,7 +62,7 @@ export const StatsExercisePicker: React.FC<{ stats: StatsData }> = ({ stats }) =
                                             {getTranslated(ex.name, lang)}
                                         </div>
                                         <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted">
-                                            {TRANSLATIONS[lang].muscle[ex.muscle]}
+                                            {(TRANSLATIONS[lang].muscle as Record<string, string>)[ex.muscle] || ex.muscle}
                                         </div>
                                     </div>
                                     {selectedExId === String(ex.id) && (

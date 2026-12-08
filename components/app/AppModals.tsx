@@ -6,19 +6,16 @@ import { usePro } from '../../hooks/usePro';
 import { useStore } from '../../lib/store';
 import { TRANSLATIONS } from '../../constants';
 import type { CommandAction } from '../../components/ui/CommandPalette';
-import { KONG_4DAY_ID } from '../../programs/kong/constants';
-import { convertKongToPersonalRoutine } from '../../programs/engine/ProgramConversion';
+import { KONG_4DAY_ID, isKongSystemId } from '../../programs/kong/constants';
 import { dirtySyncState } from '../../services/dirtySyncState';
 import { resetLocalData } from '../../services/localDataReset';
 import { buildSectionSyncMeta } from '../../services/syncHelpers';
 import { syncService } from '../../services/syncService';
 import { db } from '../../utils/db';
-import { buildNextMesocycleCarryOver, saveMesocycleDraft, setMesoEditorIntent } from '../../utils/mesoDraft';
 import { hasJointPainWarning, loadExerciseSfrHistory } from '../../utils/rpAutoregulation';
-import {
-    restoreBackupToStorage,
-    type GainsLabBackupV1,
-    type BackupDomainSummary
+import type {
+    GainsLabBackupV1,
+    BackupDomainSummary
 } from '../../services/backupService';
 
 const ProgramCompletionView = React.lazy(() => import('../../components/programs/ProgramCompletionView').then((module) => ({ default: module.ProgramCompletionView })));
@@ -128,6 +125,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
     const confirmImport = useCallback(async () => {
         if (!validatedBackup) return;
         try {
+            const { restoreBackupToStorage } = await import('../../services/backupService');
             await restoreBackupToStorage(validatedBackup);
             setValidatedBackup(null);
             setBackupSummary(null);
@@ -151,7 +149,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
 
             {/* Standard Modal Overlays (1:1 RP Mesocycle complete! sheet) */}
             {showMesoCompleteModal && (
-                (activeMeso?.programSystem?.systemId === KONG_4DAY_ID || activeMeso?.programSystem?.systemId === 'kong_4day') ? <Suspense fallback={null}><ProgramCompletionView meso={activeMeso} logs={logs} lang={lang} onFinish={() => { setActiveMeso(null); setShowMesoCompleteModal(false); }} onKeep={() => { setActiveMeso(null); setShowMesoCompleteModal(false); }} /></Suspense> :
+                (isKongSystemId(activeMeso?.programSystem?.systemId) || activeMeso?.programSystem?.systemId === KONG_4DAY_ID) ? <Suspense fallback={null}><ProgramCompletionView meso={activeMeso!} logs={logs} lang={lang} onFinish={() => { setActiveMeso(null); setShowMesoCompleteModal(false); }} onKeep={() => { setActiveMeso(null); setShowMesoCompleteModal(false); }} /></Suspense> :
                 <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/80 backdrop-blur-sm p-6 animate-in fade-in" role="dialog" aria-modal="true">
                     <div className="w-full max-w-sm rounded-2xl border border-border-subtle bg-surface-base p-6 text-center shadow-2xl space-y-4">
                         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
@@ -178,20 +176,27 @@ export const AppModals: React.FC<AppModalsProps> = ({
                                         const jointPainIds = Object.keys(sfrHistory).filter((exId) =>
                                             hasJointPainWarning(sfrHistory[exId]),
                                         );
-                                        const carry = buildNextMesocycleCarryOver({
-                                            prevMeso: activeMeso,
-                                            program,
-                                            logs,
-                                            experience: (userProfile?.experience as any) || 'intermediate',
-                                            lang,
-                                            jointPainIds,
-                                            exercises,
+                                        const snapshotMeso = activeMeso;
+                                        void import('../../utils/mesoDraft').then(({
+                                            buildNextMesocycleCarryOver,
+                                            saveMesocycleDraft,
+                                            setMesoEditorIntent,
+                                        }) => {
+                                            const carry = buildNextMesocycleCarryOver({
+                                                prevMeso: snapshotMeso,
+                                                program,
+                                                logs,
+                                                experience: (userProfile?.experience as any) || 'intermediate',
+                                                lang,
+                                                jointPainIds,
+                                                exercises,
+                                            });
+                                            saveMesocycleDraft(carry.draft);
+                                            setMesoEditorIntent('builder');
+                                            setActiveMeso(null);
+                                            setShowMesoCompleteModal(false);
+                                            setView('program');
                                         });
-                                        saveMesocycleDraft(carry.draft);
-                                        setMesoEditorIntent('builder');
-                                        setActiveMeso(null);
-                                        setShowMesoCompleteModal(false);
-                                        setView('program');
                                         return;
                                     }
                                     setActiveMeso(null);
@@ -349,11 +354,14 @@ export const AppModals: React.FC<AppModalsProps> = ({
                         cancelText={t.cancel}
                         onConfirm={() => {
                             if (!activeMeso) return;
-                            const { editableProgram, convertedMeso } = convertKongToPersonalRoutine(activeMeso, lang);
-                            setProgram(editableProgram);
-                            setActiveMeso(convertedMeso);
-                            setShowKongConvertModal(false);
-                            setView('program');
+                            const currentMeso = activeMeso;
+                            void import('../../programs/engine/ProgramConversion').then(({ convertKongToPersonalRoutine }) => {
+                                const { editableProgram, convertedMeso } = convertKongToPersonalRoutine(currentMeso, lang);
+                                setProgram(editableProgram);
+                                setActiveMeso(convertedMeso);
+                                setShowKongConvertModal(false);
+                                setView('program');
+                            });
                         }}
                         onCancel={() => setShowKongConvertModal(false)}
                     />

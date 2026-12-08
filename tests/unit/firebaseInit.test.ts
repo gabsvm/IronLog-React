@@ -75,8 +75,8 @@ describe.skipIf(!existsSync('dist'))('Q4: real build has no firebase in the crit
             allAssets,
         });
         expect(criticalList.length).toBeGreaterThan(0);
-        const criticalFirebase = criticalList.filter((u) => u.includes('vendor-firebase'));
+        const criticalFirebase = criticalList.filter((u: string) => u.includes('vendor-firebase'));
         expect(criticalFirebase).toEqual([]);
-        expect(lazyList.some((u) => u.includes('vendor-firebase-db'))).toBe(true);
+        expect(lazyList.some((u: string) => u.includes('vendor-firebase-db'))).toBe(true);
     });
 });

@@ -44,15 +44,21 @@ const normalizeBodyWeight = (value?: number) => {
 const cacheKeyForBodyWeight = (value?: number) => value == null ? 'bw:none' : `bw:${value}`;
 const createSummary = (): ExerciseHistorySummary => ({ ...EMPTY_SUMMARY });
 
+const mergeSignatureCache = new WeakMap<readonly ExerciseDef[], string>();
+
 /** Merge pointers that affect canonicalization, for the cache key. */
 const mergeSignature = (library?: readonly ExerciseDef[]): string => {
     if (!library) return 'mg:none';
+    const cached = mergeSignatureCache.get(library);
+    if (cached !== undefined) return cached;
     const pairs: string[] = [];
     for (const def of library) {
         if (def?.mergedInto) pairs.push(`${def.id}>${def.mergedInto}`);
     }
     pairs.sort();
-    return `mg:${pairs.join(',')}`;
+    const sig = `mg:${pairs.join(',')}`;
+    mergeSignatureCache.set(library, sig);
+    return sig;
 };
 
 export const buildExerciseHistoryIndex = (

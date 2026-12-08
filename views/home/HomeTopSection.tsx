@@ -116,7 +116,7 @@ export const HomeTopSection: React.FC<{ state: HomeViewState }> = ({ state }) =>
                         aria-label={h.planOptions}
                         title={h.planOptions}
                     >
-                        <Icon name="MoreVertical" size={19} />
+                        <Icon name="MoreHorizontal" size={19} />
                     </button>
                 </div>
             </div>

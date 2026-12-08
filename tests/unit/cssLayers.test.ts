@@ -15,6 +15,7 @@ describe('S9: CSS layers', () => {
         expect(hits.every((line) => line.startsWith('index.tsx:'))).toBe(true);
         const order = hits.map((line) => line.split(':').slice(2).join(':'));
         expect(order).toEqual([
+            "import './styles/inter-latin.css';",
             "import './index.css';",
             "import './native-performance.css';",
             "import './styles/app-polish.css';",
@@ -23,7 +24,7 @@ describe('S9: CSS layers', () => {
 
     it('the consolidated polish file keeps every former layer', () => {
         const css = readFileSync(resolve(process.cwd(), 'styles/app-polish.css'), 'utf8');
-        for (const marker of ['data-install-banner', '.product-home-polish', '.product-workout-polish .cursor-grab', '.kong-active', 'workout-density-pass']) {
+        for (const marker of ['data-install-banner', '.product-home-polish', '.product-workout-polish', '.kong-active', 'workout-density-pass']) {
             expect(css).toContain(marker);
         }
     });

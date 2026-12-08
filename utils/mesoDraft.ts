@@ -159,6 +159,7 @@ export function buildMesoDraftFromProgram(
 }
 
 export function createDefaultMesoBuilderDays(lang: 'en' | 'es'): ProgramDay[] {
+    void lang;
     return [
         {
             id: `mb_1_${Date.now()}`,
@@ -203,7 +204,6 @@ export function createDefaultMesoBuilderDays(lang: 'en' | 'es'): ProgramDay[] {
             ],
         },
     ];
-    void lang;
 }
 
 export interface NextMesoCarryOverResult {

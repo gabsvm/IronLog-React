@@ -1,18 +1,22 @@
 // S6: global data fetch, PWA install, connectivity/sync listeners, effects mode, dirty tracking and installApp, moved verbatim from context/AppContext.tsx.
 import { useDirtySection, type DirtyTrackingContext } from './useDirtySection';
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { EffectsMode, ResolvedEffects, ExerciseDef, MesoCycle, Log, ProgramDay, GlobalTemplate, UserProfile, BeforeInstallPromptEvent, NutritionLog, CardioSession, NutritionGoal, MacroGoals, BodyLog, CustomFood, DirtySyncSection, WeightUnit, EquipmentType } from '../../types';
 import { resolveEffectsMode } from '../../utils/effectsProfile';
 import { syncService } from '../../services/syncService';
 import { getFirebaseFirestoreServices, isFirebaseConfigured } from '../../lib/firebaseLoader';
 import { scheduleWhenIdle } from '../../lib/idle';
 import { offlineSyncQueue } from '../../services/offlineSyncQueue';
+import { db as localDb } from '../../utils/db';
+
+const GLOBAL_EXERCISES_FETCHED_AT_KEY = 'il_global_exercises_fetched_at_v1';
+const GLOBAL_EXERCISES_TTL_MS = 24 * 60 * 60 * 1000;
 import type { DependencyList, Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { FeedbackEntry } from '../../types';
 import type { User } from 'firebase/auth';
 
 export interface UseAppBootstrapEffectsDeps {
-    user: User;
+    user: User | null;
     showRIR: boolean;
     rpEnabled: boolean;
     rpTargetRIR: number;
@@ -35,19 +39,19 @@ export interface UseAppBootstrapEffectsDeps {
     baseTemplates: GlobalTemplate[] | null;
     rpFeedback: Record<string, Record<string, Record<string, FeedbackEntry>>>;
     bodyLogs: BodyLog[];
-    macroGoals: MacroGoals;
+    macroGoals: MacroGoals | null;
     customFoods: CustomFood[];
     hasCheckedSync: boolean;
     isOnline: boolean;
-    syncStatus: { pending: number; isSyncing: boolean; lastSyncedAt: number; };
-    setSyncStatus: Dispatch<SetStateAction<{ pending: number; isSyncing: boolean; lastSyncedAt: number; }>>;
-    deferredPrompt: BeforeInstallPromptEvent;
-    setDeferredPrompt: Dispatch<SetStateAction<BeforeInstallPromptEvent>>;
+    syncStatus: { pending: number; isSyncing: boolean; lastSyncedAt: number | null; };
+    setSyncStatus: Dispatch<SetStateAction<{ pending: number; isSyncing: boolean; lastSyncedAt: number | null; }>>;
+    deferredPrompt: BeforeInstallPromptEvent | null;
+    setDeferredPrompt: Dispatch<SetStateAction<BeforeInstallPromptEvent | null>>;
     setIsStandalone: Dispatch<SetStateAction<boolean>>;
     effectsMode: EffectsMode;
     setResolvedEffects: Dispatch<SetStateAction<ResolvedEffects>>;
     setReducedEffects: Dispatch<SetStateAction<boolean>>;
-    activeMeso: MesoCycle;
+    activeMeso: MesoCycle | null;
     isAppLoading: boolean;
     foregroundFlushRef: MutableRefObject<boolean>;
     dirtyTracking: DirtyTrackingContext;
@@ -95,9 +99,12 @@ export const useAppBootstrapEffects = ({
     foregroundFlushRef,
     dirtyTracking,
 }: UseAppBootstrapEffectsDeps) => {
+    const fetchedGlobalTemplatesRef = useRef(false);
+    const fetchedGlobalExercisesRef = useRef(false);
+
     // --- FETCH GLOBAL TEMPLATES (when template catalog is loaded) ---
     useEffect(() => {
-        if (!isFirebaseConfigured() || !isOnline || !baseTemplates) return;
+        if (!isFirebaseConfigured() || !isOnline || !baseTemplates || fetchedGlobalTemplatesRef.current) return;
         let cancelled = false;
         const fetchTemplates = async () => {
             try {
@@ -132,7 +139,10 @@ export const useAppBootstrapEffects = ({
                 // Sort again to respect 'order' property
                 mergedTemplates.sort((a, b) => a.order - b.order);
 
-                if (!cancelled && mergedTemplates.length > 0) setGlobalTemplates(mergedTemplates);
+                if (!cancelled) {
+                    fetchedGlobalTemplatesRef.current = true;
+                    if (mergedTemplates.length > 0) setGlobalTemplates(mergedTemplates);
+                }
             } catch (e: any) {
                 if (!e.code || e.code !== 'permission-denied') console.error("Global Templates Fetch Error", e);
             }
@@ -144,14 +154,21 @@ export const useAppBootstrapEffects = ({
             cancelIdle();
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- S6: setGlobalTemplates is a stable useState setter.
-    }, [baseTemplates, isOnline, user]);
+    }, [baseTemplates, isOnline]);
 
     // --- FETCH GLOBAL EXERCISES ---
     useEffect(() => {
-        if (!isFirebaseConfigured() || !isOnline || isAppLoading) return;
+        if (!isFirebaseConfigured() || !isOnline || isAppLoading || fetchedGlobalExercisesRef.current) return;
         let cancelled = false;
         const fetchExercises = async () => {
             try {
+                const lastFetchedAt = await localDb.get<number>(GLOBAL_EXERCISES_FETCHED_AT_KEY, 0);
+                if (cancelled) return;
+                if (typeof lastFetchedAt === 'number' && lastFetchedAt > 0 && Date.now() - lastFetchedAt < GLOBAL_EXERCISES_TTL_MS) {
+                    fetchedGlobalExercisesRef.current = true;
+                    return;
+                }
+
                 const { db, firestoreApi } = await getFirebaseFirestoreServices();
                 if (!db || cancelled) return;
 
@@ -160,12 +177,16 @@ export const useAppBootstrapEffects = ({
                 const fetchedExercises: ExerciseDef[] = [];
                 exSnapshot.forEach((doc) => fetchedExercises.push({ id: doc.id, ...doc.data() } as ExerciseDef));
 
-                if (!cancelled && fetchedExercises.length > 0) {
-                    setExercises(prev => {
-                        const currentIds = new Set(prev.map(e => e.id));
-                        const newExs = fetchedExercises.filter(e => !currentIds.has(e.id));
-                        return newExs.length > 0 ? [...prev, ...newExs] : prev;
-                    });
+                if (!cancelled) {
+                    fetchedGlobalExercisesRef.current = true;
+                    void localDb.set(GLOBAL_EXERCISES_FETCHED_AT_KEY, Date.now());
+                    if (fetchedExercises.length > 0) {
+                        setExercises(prev => {
+                            const currentIds = new Set(prev.map(e => e.id));
+                            const newExs = fetchedExercises.filter(e => !currentIds.has(e.id));
+                            return newExs.length > 0 ? [...prev, ...newExs] : prev;
+                        });
+                    }
                 }
             } catch (e: any) {
                 if (!e.code || e.code !== 'permission-denied') console.error("Global Exercises Fetch Error", e);
@@ -177,7 +198,7 @@ export const useAppBootstrapEffects = ({
             cancelled = true;
             cancelIdle();
         };
-    }, [isAppLoading, isOnline, user, setExercises]);
+    }, [isAppLoading, isOnline, setExercises]);
 
     // --- PWA INSTALL HANDLER ---
     useEffect(() => {
@@ -187,7 +208,8 @@ export const useAppBootstrapEffects = ({
         isStandaloneQuery.addEventListener?.('change', handleStandaloneChange);
 
         // Ensure we catch it if it happens after mount
-        const handler = (e: BeforeInstallPromptEvent) => {
+        const handler = (event: Event) => {
+            const e = event as BeforeInstallPromptEvent;
             e.preventDefault();
             window.deferredPrompt = e;
             setDeferredPrompt(e);

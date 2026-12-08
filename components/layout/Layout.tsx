@@ -130,15 +130,6 @@ export const Layout: React.FC<LayoutProps> = ({
     if (showProfile) hasOpenedProfileRef.current = true;
     if (showQuickStart) hasOpenedQuickStartRef.current = true;
 
-    React.useEffect(() => {
-        const cancel = scheduleWhenIdle(() => {
-            void import('../profile/ProfileSheet');
-            void import('../home/QuickStartSheet');
-            void import('../../views/ExercisesView');
-        });
-        return cancel;
-    }, []);
-
     const isKong = activeMeso?.programSystem?.systemId === KONG_4DAY_ID || activeMeso?.programSystem?.systemId === 'kong_4day';
 
     React.useEffect(() => {
@@ -199,7 +190,14 @@ export const Layout: React.FC<LayoutProps> = ({
         setShowProfile(false);
     };
 
-    const isVirtualized = view === 'history';
+    const isVirtualized = view === 'history' || view === 'exercises';
+
+    const handleSelectWorkout = React.useCallback(() => {
+        setView(hasActiveSession ? 'workout' : 'home');
+    }, [hasActiveSession, setView]);
+    const handleSelectMesos = React.useCallback(() => setView('mesos'), [setView]);
+    const handleSelectExercises = React.useCallback(() => setView('exercises'), [setView]);
+    const handleToggleMore = React.useCallback(() => setShowMoreSheet(prev => !prev), []);
 
     const editProgram = () => {
         setShowQuickStart(false);
@@ -256,34 +254,28 @@ export const Layout: React.FC<LayoutProps> = ({
                         label={t.nav?.workout || pickLang(lang, { es: 'Entreno', en: 'Workout' })}
                         icon="Calendar"
                         isActive={view === 'workout' || view === 'home'}
-                        onSelect={() => {
-                            if (hasActiveSession) {
-                                setView('workout');
-                            } else {
-                                setView('home');
-                            }
-                        }}
+                        onSelect={handleSelectWorkout}
                     />
                     <NavBtn
                         id="mesos"
                         label={pickLang(lang, { es: 'Mesociclos', en: 'Mesocycles' })}
                         icon="Folder"
                         isActive={view === 'mesos' || view === 'templates'}
-                        onSelect={() => setView('mesos')}
+                        onSelect={handleSelectMesos}
                     />
                     <NavBtn
                         id="exercises"
                         label={t.nav?.exercises || pickLang(lang, { es: 'Ejercicios', en: 'Exercises' })}
                         icon="Dumbbell"
                         isActive={view === 'exercises'}
-                        onSelect={() => setView('exercises')}
+                        onSelect={handleSelectExercises}
                     />
                     <NavBtn
                         id="more"
                         label={t.nav?.more || pickLang(lang, { es: 'Más', en: 'More' })}
                         icon="MoreHorizontal"
                         isActive={showMoreSheet || ['history', 'stats', 'nutrition'].includes(view)}
-                        onSelect={() => setShowMoreSheet(prev => !prev)}
+                        onSelect={handleToggleMore}
                     />
                 </div>
             </nav>

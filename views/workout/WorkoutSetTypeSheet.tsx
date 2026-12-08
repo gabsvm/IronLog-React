@@ -64,8 +64,8 @@ export const WorkoutSetTypeSheet: React.FC<{ state: WorkoutViewState }> = ({ sta
                                             <Icon name={icons[type] as any || 'Circle'} size={18} />
                                         </span>
                                         <div className="flex-1">
-                                            <div className="text-sm font-bold text-[rgb(var(--text-primary))]">{t.types[type]}</div>
-                                            <div className="text-xs text-muted leading-tight mt-0.5">{t.typeDesc[type]}</div>
+                                            <div className="text-sm font-bold text-[rgb(var(--text-primary))]">{(t.types as Record<string, string>)[type] || type}</div>
+                                            <div className="text-xs text-muted leading-tight mt-0.5">{(t.typeDesc as Record<string, string>)[type] || ''}</div>
                                         </div>
                                         {isSelected && <Icon name="CheckCircle" size={16} className="text-primary-500 shrink-0" />}
                                     </button>
@@ -99,8 +99,8 @@ export const WorkoutSetTypeSheet: React.FC<{ state: WorkoutViewState }> = ({ sta
                                             <Icon name={icons[type] as any || 'Circle'} size={18} />
                                         </span>
                                         <div className="flex-1">
-                                            <div className="text-sm font-bold text-[rgb(var(--text-primary))]">{t.types[type]}</div>
-                                            <div className="text-xs text-muted leading-tight mt-0.5">{t.typeDesc[type]}</div>
+                                            <div className="text-sm font-bold text-[rgb(var(--text-primary))]">{(t.types as Record<string, string>)[type] || type}</div>
+                                            <div className="text-xs text-muted leading-tight mt-0.5">{(t.typeDesc as Record<string, string>)[type] || ''}</div>
                                         </div>
                                         {isSelected && <Icon name="CheckCircle" size={16} className="text-primary-500 shrink-0" />}
                                     </button>

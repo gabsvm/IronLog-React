@@ -14,12 +14,10 @@ import { AppViews } from './components/app/AppViews';
 import { AppOnboarding } from './components/app/AppOnboarding';
 import { AppBanners } from './components/app/AppBanners';
 import type { CommandAction } from './components/ui/CommandPalette';
-import { exportCurrentBackup } from './services/autoBackup';
 import { calculateWorkoutProgression } from './services/workoutCompletionService';
-import {
-    validateAndMigrateBackup,
-    type GainsLabBackupV1,
-    type BackupDomainSummary
+import type {
+    GainsLabBackupV1,
+    BackupDomainSummary
 } from './services/backupService';
 import { useStore } from './lib/store';
 import { TRANSLATIONS } from './constants/translations';
@@ -69,7 +67,8 @@ const AppContent = () => {
         userProfile,
         personalTemplates, getNutritionSnapshot
     } = useApp();
-    const activeSession = useStore(state => state.activeSession);
+    const hasActiveSession = useStore(state => Boolean(state.activeSession));
+    const activeSessionName = useStore(state => state.activeSession?.name ?? null);
     const activeMeso = useStore(state => state.activeMeso);
     const setActiveSession = useStore(state => state.setActiveSession);
     const setActiveMeso = useStore(state => state.setActiveMeso);
@@ -142,11 +141,12 @@ const AppContent = () => {
     // workouts because activeSession/activeMeso changes propagate here).
     const commandActions = useMemo<CommandAction[]>(() => {
         const actions: CommandAction[] = [];
-        if (activeSession) {
+        if (hasActiveSession) {
+            const sessionLabel = activeSessionName || '';
             actions.push({
                 id: 'resume',
                 label: { en: 'Resume active session', es: 'Reanudar sesión activa' },
-                description: { en: activeSession.name, es: activeSession.name },
+                description: { en: sessionLabel, es: sessionLabel },
                 icon: 'Play',
                 accent: 'emerald',
                 badge: TRANSLATIONS[lang].copy.app.live,
@@ -175,7 +175,7 @@ const AppContent = () => {
             keywords: ['routine', 'rutina', 'template', 'plantilla'],
         });
         return actions;
-    }, [activeSession, activeMeso, lang, setView]);
+    }, [hasActiveSession, activeSessionName, activeMeso, lang, setView]);
 
     // Q18: history management lives in hooks/useAppHistory.
     useAppHistory(view, setViewState, targetViewRef);
@@ -217,17 +217,18 @@ const AppContent = () => {
 
     // Q18: shortcut/widget launch flow lives in hooks/useShortcutLaunch.
     useShortcutLaunch({
-        isAppLoading, activeSession, activeMeso, logs, program, exercises,
+        isAppLoading, activeMeso, logs, program, exercises,
         lang, rpFeedback, config, setActiveSession, setView,
     });
 
     // --- DATA MANAGEMENT ---
     const handleExport = () => {
-        void exportCurrentBackup({
-            program, exercises, logs, activeMeso, activeSession,
+        const snapshot = {
+            program, exercises, logs, activeMeso, activeSession: useStore.getState().activeSession,
             userProfile, ...getNutritionSnapshot(),
             personalTemplates, rpFeedback, config
-        });
+        };
+        void import('./services/autoBackup').then(({ exportCurrentBackup }) => exportCurrentBackup(snapshot));
     };
 
     const handleForceSync = async () => {
@@ -246,9 +247,10 @@ const AppContent = () => {
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => {
+        reader.onload = async (ev) => {
             try {
                 const parsed = JSON.parse(ev.target?.result as string);
+                const { validateAndMigrateBackup } = await import('./services/backupService');
                 const result = validateAndMigrateBackup(parsed);
                 if (result.valid === false) {
                     const details = result.errorDetails || '';
@@ -350,7 +352,7 @@ const AppContent = () => {
                 <AppViews
                     view={view}
                     setView={setView}
-                    activeSession={activeSession}
+                    hasActiveSession={hasActiveSession}
                     setActiveSession={setActiveSession}
                     completedWorkoutLog={completedWorkoutLog}
                     setCompletedWorkoutLog={setCompletedWorkoutLog}
@@ -369,7 +371,6 @@ const AppContent = () => {
 
 
             <AppBanners
-                activeSession={activeSession}
                 skippedSessionToast={skippedSessionToast}
                 onUndoSkip={handleUndoSkip}
             />

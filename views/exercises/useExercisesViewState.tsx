@@ -1,6 +1,6 @@
 // T2: ExercisesView state, effects and handlers, moved verbatim from
 // views/ExercisesView.tsx (the view is now an orchestrator).
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useDeferredValue, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useStore } from '../../lib/store';
 import { TRANSLATIONS } from '../../constants';
@@ -9,7 +9,7 @@ import { MuscleGroup, ExerciseDef, VolumeCountingMode, EquipmentType } from '../
 import { getTranslated } from '../../utils';
 import { pickLang } from '../../utils/i18n';
 import { ALL_EQUIPMENT_TYPES, getEquipmentLabel, inferExerciseEquipment } from '../../utils/equipment';
-import { matchesExerciseQuery, mergeExercises, suggestDuplicatePairs, unmergeExercise } from '../../utils/exerciseLibrary';
+import { getExerciseByIdMap, matchesExerciseQuery, mergeExercises, suggestDuplicatePairs, unmergeExercise } from '../../utils/exerciseLibrary';
 import { triggerHaptic } from '../../utils/audio';
 import { statsCache } from '../../services/statsCache';
 import { analyzeExerciseReferences, archiveExercise, unarchiveExercise, deleteCustomExercise, isBuiltInExercise, executeExerciseReplacement, ExerciseReferenceReport } from '../../services/exerciseReferenceService';
@@ -29,6 +29,7 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
 
     const [mode, setMode] = useState<'list' | 'create'>('list');
     const [searchQuery, setSearchQuery] = useState('');
+    const deferredSearchQuery = useDeferredValue(searchQuery);
     const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'ALL'>('ALL');
     const [selectedEquipment, setSelectedEquipment] = useState<EquipmentType | 'ALL'>('ALL');
     const [filterCategory, setFilterCategory] = useState<'all' | 'custom' | 'archived'>('all');
@@ -36,10 +37,10 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
     // Detail Modal State
     const [detailEx, setDetailEx] = useState<ExerciseDef | null>(null);
     const [detailInitialTab, setDetailInitialTab] = useState<'guide' | 'edit' | 'history'>('guide');
-    const openDetail = (ex: ExerciseDef, tab: 'guide' | 'edit' | 'history' = 'guide') => {
+    const openDetail = useCallback((ex: ExerciseDef, tab: 'guide' | 'edit' | 'history' = 'guide') => {
         setDetailInitialTab(tab);
         setDetailEx(ex);
-    };
+    }, []);
 
     // Delete / Archive / Replace Modal State
     const [pendingDeleteReport, setPendingDeleteReport] = useState<ExerciseReferenceReport | null>(null);
@@ -82,7 +83,7 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
         triggerHaptic('success');
     };
 
-    const handleInitiateDelete = (ex: ExerciseDef) => {
+    const handleInitiateDelete = useCallback((ex: ExerciseDef) => {
         if (isBuiltInExercise(ex.id, exercises)) {
             return;
         }
@@ -99,7 +100,7 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
         } else {
             setUnreferencedDeleteId(ex.id);
         }
-    };
+    }, [exercises, program, activeMeso, personalTemplates]);
 
     const handleConfirmPermanentDelete = () => {
         if (!unreferencedDeleteId) return;
@@ -145,15 +146,15 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
         triggerHaptic('success');
     };
 
-    const handleUnarchive = (exId: string) => {
+    const handleUnarchive = useCallback((exId: string) => {
         setExercises(prev => unarchiveExercise(prev, exId));
         triggerHaptic('success');
-    };
+    }, [setExercises]);
 
-    const handleStartMerge = (exId: string) => {
+    const handleStartMerge = useCallback((exId: string) => {
         setMergingExerciseId(exId);
         setMergeCandidate(null);
-    };
+    }, []);
 
     const handleCancelMerge = () => {
         setMergingExerciseId(null);
@@ -169,18 +170,21 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
         triggerHaptic('success');
     };
 
-    const handleUnmerge = (exId: string) => {
+    const handleUnmerge = useCallback((exId: string) => {
         setExercises(prev => unmergeExercise(prev, exId));
         void statsCache.invalidateChartCache();
         triggerHaptic('success');
-    };
+    }, [setExercises]);
 
     const duplicateSuggestions = useMemo(
         () => suggestDuplicatePairs(exercises).slice(0, 3),
         [exercises],
     );
 
+    const exerciseById = useMemo(() => getExerciseByIdMap(exercises), [exercises]);
+
     const filteredExercises = useMemo(() => {
+        const qTrimmed = deferredSearchQuery.trim();
         return exercises
             .filter(ex => {
                 if (filterCategory === 'custom') {
@@ -190,7 +194,7 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
                     return !!ex.archived;
                 }
                 // 'all' includes active exercises (not archived by default, unless searching)
-                if (!searchQuery.trim() && ex.archived) {
+                if (!qTrimmed && ex.archived) {
                     return false;
                 }
                 return true;
@@ -204,21 +208,21 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
                 }
                 // Accent-insensitive search across names in both languages plus
                 // library aliases (Q14).
-                return matchesExerciseQuery(ex, searchQuery);
+                return matchesExerciseQuery(ex, deferredSearchQuery);
             })
             .sort((a, b) => {
                 const na = getTranslated(a.name, lang);
                 const nb = getTranslated(b.name, lang);
                 return na.localeCompare(nb);
             });
-    }, [exercises, filterCategory, selectedMuscle, selectedEquipment, searchQuery, lang]);
+    }, [exercises, filterCategory, selectedMuscle, selectedEquipment, deferredSearchQuery, lang]);
 
-    const Row = (_index: number, ex: ExerciseDef) => {
+    const Row = useCallback((_index: number, ex: ExerciseDef) => {
         const isBuiltIn = isBuiltInExercise(ex.id, exercises);
         const isArchived = !!ex.archived;
         const isMerged = !!ex.mergedInto;
         const mergeTargetName = isMerged
-            ? getTranslated(exercises.find(e => e.id === ex.mergedInto)?.name ?? ex.mergedInto ?? '', lang)
+            ? getTranslated(exerciseById.get(String(ex.mergedInto))?.name ?? ex.mergedInto ?? '', lang)
             : '';
 
         return (
@@ -345,9 +349,10 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
                 </div>
             </div>
         );
-    };
+    }, [exercises, exerciseById, lang, t, ev, openDetail, handleUnarchive, handleInitiateDelete, handleUnmerge, handleStartMerge]);
 
     return {
+        exerciseById,
         onBack,
         exercises,
         setExercises,

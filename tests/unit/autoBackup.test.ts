@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Q6: automatic local backups — throttle, rotation, restore, reminder rule,
 // export share/download, persistent storage.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -5,6 +6,7 @@ import { db } from '../../utils/db';
 import { createBackupEnvelope } from '../../services/backupService';
 import {
     AUTO_BACKUP_KEY,
+    AUTO_BACKUP_LAST_AT_KEY,
     BACKUP_REMINDER_DISMISSED_KEY,
     dismissBackupReminder,
     ensureStoragePersisted,
@@ -28,7 +30,11 @@ describe('Q6: auto-backup throttle and rotation', () => {
 
     it('creates at most one snapshot per 24 h', async () => {
         expect(await maybeCreateAutoBackup(stateWithLogs(['a']))).toEqual({ created: true });
+        const getSpy = vi.spyOn(db, 'get');
         expect(await maybeCreateAutoBackup(stateWithLogs(['b']))).toEqual({ created: false });
+        expect(getSpy).not.toHaveBeenCalledWith(AUTO_BACKUP_KEY, expect.anything());
+        getSpy.mockRestore();
+        expect(await db.get<number | null>(AUTO_BACKUP_LAST_AT_KEY, null)).not.toBeNull();
         expect(await listAutoBackups()).toHaveLength(1);
     });
 

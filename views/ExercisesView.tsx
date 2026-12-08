@@ -13,7 +13,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = (props) => {
     const { t, ev, mode, setMode } = state;
 
     return (
-        <div className="flex flex-col bg-surface-app text-[rgb(var(--text-primary))]">
+        <div className="flex h-full flex-col bg-surface-app text-[rgb(var(--text-primary))]">
             {/* Header */}
             <div className="z-10 flex min-h-14 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-base/95 px-4 backdrop-blur-md">
                 {mode === 'create' ? (

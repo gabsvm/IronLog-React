@@ -16,16 +16,20 @@ interface WorkoutViewProps {
 export const WorkoutView: React.FC<WorkoutViewProps> = ({ onFinish, onDiscard, onBack }) => {
     const { lang } = useAppPreferences();
     const { config } = useAppConfig();
-    const activeSession = useStore(state => state.activeSession);
     const activeMeso = useStore(state => state.activeMeso);
     const setActiveSession = useStore(state => state.setActiveSession);
     const [reorderOpen, setReorderOpen] = useState(false);
+    const reorderExercises = useStore(state => (reorderOpen ? state.activeSession?.exercises ?? null : null));
     const isKong = activeMeso?.programSystem?.systemId === KONG_4DAY_V1.id;
     const w = TRANSLATIONS[lang].workoutView;
 
     const handleFinish = useCallback(() => {
         onFinish();
     }, [onFinish]);
+
+    const handleOpenReorder = useCallback(() => {
+        setReorderOpen(true);
+    }, []);
 
     const commitExerciseOrder = useCallback((ordered: SessionExercise[]) => {
         setActiveSession(prev => prev ? { ...prev, exercises: ordered } : prev);
@@ -39,14 +43,14 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({ onFinish, onDiscard, o
                 onFinish={handleFinish}
                 onDiscard={onDiscard}
                 onBack={onBack}
-                onOpenReorder={() => setReorderOpen(true)}
+                onOpenReorder={handleOpenReorder}
             />
 
-            {activeSession && (
+            {reorderOpen && reorderExercises && (
                 <ReorderExercisesSheet
                     open={reorderOpen}
                     onOpenChange={setReorderOpen}
-                    exercises={activeSession.exercises || []}
+                    exercises={reorderExercises}
                     lang={lang}
                     onCommit={commitExerciseOrder}
                     methodologyWarning={methodologyWarning}

@@ -20,7 +20,7 @@ export interface OnboardingOutcome {
 export type Mode = 'suggested' | 'custom' | 'freestyle';
 
 export const useSetupWizardState = ({ onComplete }: SetupWizardProps) => {
-    const appCtx = useApp() as any;
+    const appCtx = useApp();
     const { lang, setLang, setProgram, userProfile, setUserProfile } = appCtx;
     const setConfig = appCtx?.setConfig;
     const setActiveMeso = useStore(state => state.setActiveMeso);
@@ -59,7 +59,7 @@ export const useSetupWizardState = ({ onComplete }: SetupWizardProps) => {
 
     const handleApply = (mode: Mode) => {
         // Persist onboarding answers into userProfile without losing existing body-profile fields
-        setUserProfile(prev => ({
+        setUserProfile((prev: UserProfile) => ({
             ...prev,
             experience: profile.experience,
             daysPerWeek: profile.daysPerWeek,
@@ -102,7 +102,7 @@ export const useSetupWizardState = ({ onComplete }: SetupWizardProps) => {
         );
         setActiveMeso({
             id: Date.now(),
-            name: String(t.phases[recommendation.mesoType] || 'Recommended Plan'),
+            name: String((t.phases as Record<string, string>)[recommendation.mesoType] || 'Recommended Plan'),
             mesoType: recommendation.mesoType,
             week: 1,
             targetWeeks: 5,

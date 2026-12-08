@@ -1,5 +1,5 @@
 // S6: header + exercise list, upgraded to 1:1 RP Training Day (progress bar, grouped ⋮ menu, muscle priorities & sheets).
-import React, { Suspense, useState, useMemo } from 'react';
+import React, { Suspense, useState, useMemo, useCallback } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { Sheet } from '../../components/ui/Sheet';
 import { Button } from '../../components/ui/Button';
@@ -20,6 +20,7 @@ import {
 import type { MuscleGroup, MusclePriorityLevel, SessionExercise } from '../../types';
 import type { WorkoutViewState } from './useWorkoutViewState';
 import { MuscleGroupStatsMatrix } from '../../components/stats/MuscleGroupStatsMatrix';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 const WorkoutSortableList = React.lazy(() => import('../../components/workout/WorkoutSortableList'));
 const MusclePrioritiesSheet = React.lazy(() =>
@@ -63,7 +64,7 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
     const setActiveSession = useStore(state => state.setActiveSession);
     const program = (state as any).program;
     const [showCalendarDrawer, setShowCalendarDrawer] = useState(false);
-    const [calendarWeek, setCalendarWeek] = useState<number>(activeSession.week || 1);
+    const [calendarWeek, setCalendarWeek] = useState<number>(activeSession?.week || 1);
     const [showSessionMenu, setShowSessionMenu] = useState(false);
     const [showPrioritiesSheet, setShowPrioritiesSheet] = useState(false);
     const [showBadSessionSheet, setShowBadSessionSheet] = useState(false);
@@ -73,18 +74,11 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
 
     React.useEffect(() => {
         if (showCalendarDrawer) {
-            setCalendarWeek(activeSession.week || 1);
+            setCalendarWeek(activeSession?.week || 1);
         }
-    }, [showCalendarDrawer, activeSession.week]);
+    }, [showCalendarDrawer, activeSession?.week]);
 
-    React.useEffect(() => {
-        if (!showSessionMenu) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setShowSessionMenu(false);
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [showSessionMenu]);
+    useEscapeKey(showSessionMenu, () => setShowSessionMenu(false));
 
     const earlyDeloadStatus = useMemo(
         () => detectConsecutiveMissesAndEarlyDeload(logs, activeMeso),
@@ -129,6 +123,30 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
         }
         return counts;
     }, [logs, activeMeso?.id]);
+
+    const handleAnswerMuscleSoreness = useCallback((muscle: MuscleGroup, soreness: number, recovery: boolean) => {
+        const currentUnit = resolveWeightUnit(config);
+        updateSession((prev) => {
+            if (!prev) return prev;
+            const nextCheckins = {
+                ...(prev.sorenessCheckins || {}),
+                [muscle]: { soreness, recoveryMode: recovery, timestamp: Date.now() },
+            };
+            const nextExercises = recovery
+                ? (prev.exercises || []).map((item: SessionExercise) =>
+                      item.muscle === muscle ? applyRecoverySessionToExercise(item, currentUnit) : item
+                  )
+                : prev.exercises;
+            return {
+                ...prev,
+                sorenessCheckins: nextCheckins,
+                recoveryMuscles: recovery
+                    ? Array.from(new Set([...(prev.recoveryMuscles || []), muscle]))
+                    : prev.recoveryMuscles,
+                exercises: nextExercises,
+            };
+        });
+    }, [updateSession, config]);
 
     if (!activeSession) return null;
 
@@ -751,28 +769,6 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                     logsForMuscleCount,
                                     activeSession.sorenessCheckins
                                 );
-                                const handleAnswerSoreness = (soreness: number, recovery: boolean) => {
-                                    updateSession((prev) => {
-                                        if (!prev) return prev;
-                                        const nextCheckins = {
-                                            ...(prev.sorenessCheckins || {}),
-                                            [ex.muscle]: { soreness, recoveryMode: recovery, timestamp: Date.now() },
-                                        };
-                                        const nextExercises = recovery
-                                            ? (prev.exercises || []).map((item: SessionExercise) =>
-                                                  item.muscle === ex.muscle ? applyRecoverySessionToExercise(item, unit) : item
-                                              )
-                                            : prev.exercises;
-                                        return {
-                                            ...prev,
-                                            sorenessCheckins: nextCheckins,
-                                            recoveryMuscles: recovery
-                                                ? Array.from(new Set([...(prev.recoveryMuscles || []), ex.muscle]))
-                                                : prev.recoveryMuscles,
-                                            exercises: nextExercises,
-                                        };
-                                    });
-                                };
 
                                 return (
                                     <SortableExerciseCard
@@ -800,16 +796,18 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                         isLinkingTarget={!!isLinkingTarget}
                                         config={config}
                                         stageConfig={stageConfig}
-                                        dragEnabled={true}
+                                        dragEnabled={false}
                                         logs={logs}
                                         library={exercises}
                                         tutorialId={idx === 0 ? 'tut-set-type' : undefined}
                                         musclePriority={activeMeso?.musclePriorities?.[ex.muscle]}
-                                        onMoveUp={idx > 0 ? () => handleSwapExerciseOrder?.(idx, -1) : undefined}
-                                        onMoveDown={idx < sessionExercises.length - 1 ? () => handleSwapExerciseOrder?.(idx, 1) : undefined}
+                                        exerciseIndex={idx}
+                                        canMoveUp={idx > 0}
+                                        canMoveDown={idx < sessionExercises.length - 1}
+                                        onSwapExerciseOrder={handleSwapExerciseOrder}
                                         onPinNoteToLibrary={handlePinNoteToLibrary}
                                         sorenessDue={sorenessDue}
-                                        onAnswerSoreness={handleAnswerSoreness}
+                                        onAnswerMuscleSoreness={sorenessDue ? handleAnswerMuscleSoreness : undefined}
                                     />
                                 );
                             })}

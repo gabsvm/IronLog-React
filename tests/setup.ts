@@ -1,10 +1,11 @@
-import '@testing-library/jest-dom';
-import { configure } from '@testing-library/react';
-
-// T4: findBy*/waitFor default to 1 s. Under the full parallel suite a Stats
-// render occasionally needed longer (statsMerge flaked once). More time, same
-// assertions. (The single detectPRs flake does not use waitFor; see report 11.)
-configure({ asyncUtilTimeout: 3000 });
+if (typeof document !== 'undefined') {
+  await import('@testing-library/jest-dom/vitest');
+  const { configure } = await import('@testing-library/react');
+  // T4: findBy*/waitFor default to 1 s. Under the full parallel suite a Stats
+  // render occasionally needed longer (statsMerge flaked once). More time, same
+  // assertions. (The single detectPRs flake does not use waitFor; see report 11.)
+  configure({ asyncUtilTimeout: 3000 });
+}
 import 'fake-indexeddb/auto';
 import { loadTranslations } from '../constants/translations';
 
@@ -13,8 +14,12 @@ await Promise.all([loadTranslations('en'), loadTranslations('es')]);
 
 // Node 24+ ships an experimental global `localStorage` accessor that shadows
 // jsdom's Storage with `undefined` unless --localstorage-file is provided.
-// Restore standard in-memory Storage semantics for the test environment.
-if (typeof (globalThis as any).localStorage === 'undefined') {
+// Check the descriptor first where possible and restore standard Storage semantics.
+const storageDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+const needsMemoryStorage =
+  !storageDesc ||
+  (typeof storageDesc.value === 'undefined' && typeof (globalThis as any).localStorage === 'undefined');
+if (needsMemoryStorage) {
   const createMemoryStorage = (): Storage => {
     const store = new Map<string, string>();
     return {

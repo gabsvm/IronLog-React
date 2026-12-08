@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Q9: notification-action commands — apply/epoch/idempotency, consume/subscribe
 // wrappers with a simulated bridge, and the useTimer sync effect.
 import { describe, it, expect, vi, beforeEach } from 'vitest';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { shareFileOrDownload } from '../../utils/shareFile';
 import { buildSessionCardModel, formatSessionDuration } from '../../utils/sessionCard';

@@ -123,6 +123,8 @@ export const useTimer = (lang: Lang) => {
     const timerRef = useRef<TimerState>(timer);
     timerRef.current = timer;
     const workerRef = useRef<Worker | null>(null);
+    const workerBlobUrlRef = useRef<string | null>(null);
+    const workerInitializedRef = useRef(false);
     const langRef = useRef(lang);
     const isNative = Capacitor.isNativePlatform();
     const [nativeReady, setNativeReady] = useState(!isNative);
@@ -138,10 +140,13 @@ export const useTimer = (lang: Lang) => {
     const fallbackIntervalRef = useRef<number | null>(null);
     const handleTickRef = useRef<(suppressFeedback?: boolean) => void>(() => {});
 
-    useEffect(() => {
+    const ensureWorker = useCallback((): Worker | null => {
+        if (workerRef.current) return workerRef.current;
+        if (workerInitializedRef.current) return null;
+        workerInitializedRef.current = true;
         // The countdown is timestamp-based and only renders whole seconds, so a
-        // 1 Hz wakeup is enough. Guard Worker instantiation for strict CSP/WebView environments.
-        let blobUrl: string | null = null;
+        // 1 Hz wakeup is enough. Guard Worker instantiation for strict CSP/WebView environments
+        // and create it lazily only on the first rest timer start.
         try {
             if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function') {
                 const workerCode = `
@@ -159,23 +164,35 @@ export const useTimer = (lang: Lang) => {
                     };
                 `;
                 const blob = new Blob([workerCode], { type: 'application/javascript' });
-                blobUrl = URL.createObjectURL(blob);
+                const blobUrl = URL.createObjectURL(blob);
+                workerBlobUrlRef.current = blobUrl;
                 workerRef.current = new Worker(blobUrl);
+                if (typeof URL.revokeObjectURL === 'function') {
+                    URL.revokeObjectURL(blobUrl);
+                    workerBlobUrlRef.current = null;
+                }
             }
         } catch {
             workerRef.current = null;
         }
+        return workerRef.current;
+    }, []);
 
+    useEffect(() => {
         return () => {
             workerRef.current?.terminate();
             workerRef.current = null;
+            workerInitializedRef.current = false;
             if (fallbackIntervalRef.current !== null) {
                 window.clearInterval(fallbackIntervalRef.current);
                 fallbackIntervalRef.current = null;
             }
-            if (blobUrl) URL.revokeObjectURL(blobUrl);
+            if (workerBlobUrlRef.current && typeof URL?.revokeObjectURL === 'function') {
+                URL.revokeObjectURL(workerBlobUrlRef.current);
+                workerBlobUrlRef.current = null;
+            }
         };
-    }, [isNative]);
+    }, []);
 
 
     // Only explicit JS controls schedule/cancel native alarms. Native actions,
@@ -288,13 +305,14 @@ export const useTimer = (lang: Lang) => {
     handleTickRef.current = handleTick;
 
     useEffect(() => {
-        if (workerRef.current) {
-            workerRef.current.onmessage = () => handleTick(false);
+        const worker = timer.active ? ensureWorker() : workerRef.current;
+        if (worker) {
+            worker.onmessage = () => handleTick(false);
 
             if (timer.active) {
-                workerRef.current.postMessage('start');
+                worker.postMessage('start');
             } else {
-                workerRef.current.postMessage('stop');
+                worker.postMessage('stop');
                 if (!isNative) document.title = 'MEVRA';
             }
             return;
@@ -315,7 +333,7 @@ export const useTimer = (lang: Lang) => {
                 fallbackIntervalRef.current = null;
             }
         };
-    }, [timer.active, handleTick, isNative]);
+    }, [timer.active, handleTick, isNative, ensureWorker]);
 
     // Web/PWA resyncs on resume. Native instead reads the OS snapshot FIRST.
     useEffect(() => {

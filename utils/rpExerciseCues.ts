@@ -218,7 +218,7 @@ export const detectExercisePlateaus = (
         const distinctMesos = new Set(tail.map((t) => t.mesoId)).size;
 
         if (tailMax <= peakPrior * 1.01 && (distinctMesos >= 2 || history.length >= 5)) {
-            const def = (exercises || []).find((e) => e.id === exId);
+            const def = exById.get(exId);
             if (!def) continue;
             alerts.push({
                 exerciseId: exId,

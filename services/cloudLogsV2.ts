@@ -178,6 +178,7 @@ export interface MigrationDeps {
     firestore: CloudLogsV2Firestore;
     indexStore: CloudLogsV2IndexStore;
     now: number;
+    userData?: Record<string, unknown>;
 }
 
 /**
@@ -195,6 +196,7 @@ export interface UploadDeps {
     firestore: CloudLogsV2Firestore;
     indexStore: CloudLogsV2IndexStore;
     now: number;
+    userData?: Record<string, unknown>;
 }
 
 export type UploadStats = EngineUploadStats;
@@ -210,6 +212,7 @@ export interface DownloadDeps {
     /** Last downloaded cloud logs (from the snapshot cache); undefined ⇒ full pull. */
     cachedLogs: Log[] | undefined;
     now: number;
+    userData?: Record<string, unknown>;
 }
 
 /** Delta pull over the cached snapshot (full pull without cache/expiry cleanup included). */

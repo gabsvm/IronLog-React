@@ -37,3 +37,11 @@ export const getSetLoadVolume = (
     if (load <= 0) return 0;
     return load * reps * getVolumeMultiplier(exercise);
 };
+
+/** Filters completed non-skipped, non-warmup sets. */
+export const getCompletedWorkingSets = <T extends Partial<Pick<WorkoutSet, 'completed' | 'skipped' | 'type'>>>(
+    sets: readonly T[] | undefined | null,
+): T[] => {
+    if (!Array.isArray(sets) || sets.length === 0) return [];
+    return sets.filter((set) => Boolean(set.completed) && !set.skipped && set.type !== 'warmup');
+};

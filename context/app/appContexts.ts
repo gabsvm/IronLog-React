@@ -49,6 +49,7 @@ export interface AppContextType extends Omit<
     setConfig: (val: Partial<AppState['config']>) => void;
     setRpFeedback: (val: AppState['rpFeedback'] | ((prev: AppState['rpFeedback']) => AppState['rpFeedback'])) => void;
     setHasSeenOnboarding: (val: boolean) => void;
+    globalTemplates: GlobalTemplate[];
     setGlobalTemplates: (val: GlobalTemplate[] | ((prev: GlobalTemplate[]) => GlobalTemplate[])) => void;
     personalTemplates: GlobalTemplate[];
     setPersonalTemplates: (val: GlobalTemplate[] | ((prev: GlobalTemplate[]) => GlobalTemplate[])) => void;

@@ -13,7 +13,7 @@ const DUR = 24.0;
 const TOTAL_FRAMES = Math.round(DUR * FPS);
 const OUT_FILE = 'public/kinetic-demo/repyntra-kinetic.mp4';
 
-// 1. Static file server for public/kinetic-demo
+// 1. Static file server for tools/kinetic-demo
 const mimeTypes = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -24,7 +24,7 @@ const mimeTypes = {
 
 const server = createServer((req, res) => {
   const cleanUrl = req.url.split('?')[0];
-  const filePath = join('public/kinetic-demo', cleanUrl === '/' ? 'index.html' : cleanUrl);
+  const filePath = join('tools/kinetic-demo', cleanUrl === '/' ? 'index.html' : cleanUrl);
   if (!existsSync(filePath)) {
     res.writeHead(404);
     return res.end();

@@ -28,7 +28,7 @@ interface Props {
     bodyWeightKg?: number;
 
     // Handlers
-    onSetUpdate: (exId: number, setId: number, field: string, value: any) => void;
+    onSetUpdate: (exId: number, setId: number, field: keyof WorkoutSet, value: any) => void;
     onSetComplete: (exId: number, setId: number) => void;
     onSetTypeChange: (exId: number, setId: number, type: SetType) => void;
     onAddSet?: (id: number) => void;

@@ -16,7 +16,7 @@ const log = (partial: Record<string, unknown>): Log =>
         skipped: false,
         exercises: [],
         ...partial,
-    }) as Log;
+    }) as unknown as Log;
 const muscleEx = (muscle: string, setCount: number, completed = true, id = 1) => ({
     id,
     muscle,

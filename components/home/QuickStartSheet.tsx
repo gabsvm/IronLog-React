@@ -41,7 +41,7 @@ const Row = ({ icon, title, description, badge, primary, onClick }: {
     </button>
 );
 
-export const QuickStartSheet: React.FC<Props> = ({ open, onClose, lang, onResume, onToday, onFreestyle, onEditProgram }) => {
+const QuickStartSheetContent: React.FC<Props> = ({ open, onClose, lang, onResume, onToday, onFreestyle, onEditProgram }) => {
     const activeSession = useStore(state => state.activeSession);
     const activeMeso = useStore(state => state.activeMeso);
     const run = (fn: () => void) => { onClose(); window.setTimeout(fn, 300); };
@@ -100,4 +100,9 @@ export const QuickStartSheet: React.FC<Props> = ({ open, onClose, lang, onResume
             </div>
         </Sheet>
     );
+};
+
+export const QuickStartSheet: React.FC<Props> = (props) => {
+    if (!props.open) return null;
+    return <QuickStartSheetContent {...props} />;
 };

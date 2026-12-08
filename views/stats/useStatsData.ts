@@ -164,7 +164,7 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
         const loadOverview = async () => {
             setLoadingOverview(true);
             const cached = await statsCache.readOverview(logsSignature, mesoId);
-            if (cached && !cancelled) {
+            if (cached && cached.setTypeDist && !cancelled) {
                 setVolumeData(cached.volumeData);
                 setRawMuscleCounts(Object.fromEntries(cached.volumeData));
                 setSetTypeDist(cached.setTypeDist);
@@ -172,12 +172,13 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
 
                 setAvailableExercises(exsFromFrequency(cached.exerciseFrequency));
                 setLoadingOverview(false);
+                return;
             }
 
             const result = await calculateOverview(safeLogs, scopeMesoId ?? undefined);
             if (cancelled || !result) return;
 
-            const { volumeData = [], exerciseFrequency = {}, weeks = 1 } = result;
+            const { volumeData = [], exerciseFrequency = {}, weeks = 1, setTypeDist: workerSetTypeDist } = result;
             setVolumeData(volumeData);
             setOverviewWeeks(weeks);
 
@@ -185,19 +186,24 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
             volumeData.forEach(([m, v]) => { counts[m] = v; });
             setRawMuscleCounts(counts);
 
-            const typeCounts: Record<string, number> = {};
-            safeLogs.forEach(log => {
-                if (log.skipped) return;
-                if (scopeMesoId != null && log.mesoId !== scopeMesoId) return;
-                log.exercises?.forEach(ex => {
-                    ex.sets?.forEach(set => {
-                        if (set.completed && !set.skipped) {
-                            const type = set.type || 'regular';
-                            typeCounts[type] = (typeCounts[type] || 0) + 1;
-                        }
+            let typeCounts: Record<string, number>;
+            if (workerSetTypeDist) {
+                typeCounts = workerSetTypeDist;
+            } else {
+                typeCounts = {};
+                safeLogs.forEach(log => {
+                    if (log.skipped) return;
+                    if (scopeMesoId != null && log.mesoId !== scopeMesoId) return;
+                    log.exercises?.forEach(ex => {
+                        ex.sets?.forEach(set => {
+                            if (set.completed && !set.skipped) {
+                                const type = set.type || 'regular';
+                                typeCounts[type] = (typeCounts[type] || 0) + 1;
+                            }
+                        });
                     });
                 });
-            });
+            }
             setSetTypeDist(typeCounts);
 
             setAvailableExercises(exsFromFrequency(exerciseFrequency));
@@ -232,6 +238,7 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
             if (cached && !cancelled) {
                 setChartPoints(cached.dataPoints);
                 setLoadingChart(false);
+                return;
             }
 
             const points = await calculateChartData(safeLogs, groupIds, chartMetric, scopeMesoId);
@@ -259,15 +266,23 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
     const hasData = totalSets > 0;
     const hasExerciseHistory = availableExercises.length > 0;
 
-    const overviewPills = [
-        { label: s.pillSessions, value: countSessionsByScope(safeLogs, scopeMesoId) },
+    const sessionCount = useMemo(
+        () => countSessionsByScope(safeLogs, scopeMesoId),
+        [safeLogs, scopeMesoId],
+    );
+
+    const overviewPills = useMemo(() => [
+        { label: s.pillSessions, value: sessionCount },
         { label: s.pillExercises, value: availableExercises.length },
         { label: s.pillSets, value: totalSets },
         { label: s.pillMuscles, value: trackedMuscles },
-    ];
+    ], [s.pillSessions, s.pillExercises, s.pillSets, s.pillMuscles, sessionCount, availableExercises.length, totalSets, trackedMuscles]);
 
-    const doughnutData = buildDoughnutData(setTypeDist, t.types as Record<string, string>);
-    const intensityPalette = buildIntensityPalette();
+    const doughnutData = useMemo(
+        () => buildDoughnutData(setTypeDist, t.types as Record<string, string>),
+        [setTypeDist, t.types],
+    );
+    const intensityPalette = useMemo(() => buildIntensityPalette(), []);
 
     const prHistory = useMemo(() => {
         const bestMap: Record<string, { e1rm: number; weight: number; reps: number; date: number; name: string; muscle: string }> = {};
@@ -280,7 +295,7 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
                 if (!ex.id || ex.isBodyweight || ex.isIsometric || ex.muscle === 'CARDIO') return;
                 // Merged duplicates share one PR row under the surviving exercise.
                 const canonicalId = resolveExerciseId(exercises, String(ex.id));
-                const canonicalDef = exercises.find(e => String(e.id) === canonicalId) || null;
+                const canonicalDef = exerciseMetaById.get(canonicalId) || null;
                 const eq = canonicalDef?.equipment ?? ex.equipment;
                 const working = (ex.sets || []).filter(set => set.completed && !set.skipped && set.type !== 'warmup' && set.type !== 'avt_hop');
                 working.forEach(set => {
@@ -309,7 +324,7 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
         return Object.entries(bestMap)
             .sort((a, b) => b[1].date - a[1].date)
             .slice(0, 20);
-    }, [safeLogs, lang, scopeMesoId, exercises, userProfile?.bodyWeight]);
+    }, [safeLogs, lang, scopeMesoId, exercises, exerciseMetaById, userProfile?.bodyWeight]);
 
     const [showAllPRs, setShowAllPRs] = useState(false);
     const displayedPRs = showAllPRs ? prHistory : prHistory.slice(0, 6);
@@ -335,29 +350,33 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
         return ['1rm', 'volume'] as ChartMetric[];
     })();
 
+    const isProgressTab = !activeTab || activeTab === 'progress';
+
     const selectedExerciseInsight = useMemo(
-        () => buildSelectedExerciseInsight({ currentEx, exercises, lang, rawMuscleCounts, safeLogs, bodyWeight: userProfile?.bodyWeight, scopeMesoId, unit, weightSuffix, s }),
-        [currentEx, exercises, lang, rawMuscleCounts, safeLogs, userProfile?.bodyWeight, scopeMesoId, unit, weightSuffix, s]
+        () => (isProgressTab
+            ? buildSelectedExerciseInsight({ currentEx, exercises, lang, rawMuscleCounts, safeLogs, bodyWeight: userProfile?.bodyWeight, scopeMesoId, unit, weightSuffix, s })
+            : null),
+        [isProgressTab, currentEx, exercises, lang, rawMuscleCounts, safeLogs, userProfile?.bodyWeight, scopeMesoId, unit, weightSuffix, s]
     );
 
     const repMaxRows = useMemo(() => {
-        if (!currentEx || currentEx.isBodyweight || currentEx.isIsometric || currentEx.muscle === 'CARDIO') return [];
+        if (!isProgressTab || !currentEx || currentEx.isBodyweight || currentEx.isIsometric || currentEx.muscle === 'CARDIO') return [];
         const scopedLogs = filterLogsByScope(safeLogs, scopeMesoId);
         return computeRepMaxTable(scopedLogs, new Set(selectedGroupIds.map(String)), {
             equipment: currentEx.equipment,
             isBodyweight: currentEx.isBodyweight,
             bodyWeight: userProfile?.bodyWeight,
         });
-    }, [currentEx, safeLogs, scopeMesoId, selectedGroupIds, userProfile?.bodyWeight]);
+    }, [isProgressTab, currentEx, safeLogs, scopeMesoId, selectedGroupIds, userProfile?.bodyWeight]);
 
     const exercisePlateaus = useMemo(
-        () => detectExercisePlateaus(safeLogs, exercises, lang),
-        [safeLogs, exercises, lang],
+        () => (isProgressTab ? detectExercisePlateaus(safeLogs, exercises, lang) : []),
+        [isProgressTab, safeLogs, exercises, lang],
     );
 
     const sfrRanking = useMemo(
-        () => getExerciseSfrRanking(loadExerciseSfrHistory(), exercises, lang),
-        [exercises, lang],
+        () => (isProgressTab ? getExerciseSfrRanking(loadExerciseSfrHistory(), exercises, lang) : []),
+        [isProgressTab, exercises, lang],
     );
 
     const statsTutorialSteps = [

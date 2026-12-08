@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppPreferences } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants';
 import { Sheet } from '../ui/Sheet';
 import { AccountSection } from './sections/AccountSection';
@@ -45,7 +45,7 @@ const ProfileSheetContent: React.FC<ProfileSheetProps> = ({
     open, onClose, initialSection, onOpenProgram, onOpenExercises,
     onReset, onExport, onForceSync, onImportFile, onLogin, isSyncing,
 }) => {
-    const { lang } = useApp();
+    const { lang } = useAppPreferences();
     const t = TRANSLATIONS[lang];
     const ty = t.you;
     const syncStatusText = useSyncStatusText();

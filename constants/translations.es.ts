@@ -416,7 +416,7 @@ export const ES: TranslationDict = {
         subtitle: "El diario de entrenamiento profesional para atletas serios. Registra cada serie, rep y RPE con precisión.",
         getStarted: "Empezar Gratis",
         featuresTitle: "¿Por qué MEVRA?",
-        appVersion: "v4.4 Professional",
+        appVersion: "v4.9 Professional",
         socialProof: "+2,400 atletas registrando sus progresos",
         features: [
             { title: "Seguimiento Inteligente", desc: "RPE predictivo y control de volumen diseñado para hipertrofia.", icon: "Zap" },
@@ -1092,10 +1092,6 @@ export const ES: TranslationDict = {
         appOnboarding: {
             freestyleSession: 'Sesión Libre',
         },
-        landing: {
-            textZinc500Hover: 'bg-primary-600 text-white shadow-lg',
-            bgPrimary600Text: 'text-zinc-500 hover:text-white',
-        },
         setupWizard: {
             daysWeek: 'días / semana',
             buildMuscleMassAnd: 'Ganar masa muscular y tamaño.',
@@ -1132,10 +1128,6 @@ export const ES: TranslationDict = {
             heightCm: 'Altura (cm)',
             bodyFat: 'Grasa corporal (%)',
             bodyWeight: "Peso corporal ({v})",
-        },
-        appearanceSection: {
-            textMutedHoverText: 'bg-surface-elevated text-white border border-border-strong shadow-sm',
-            bgSurfaceElevatedText: 'text-muted hover:text-white',
         },
         programBlockTransition: {
             capacityBuiltCompoundsReturn: 'Capacidad construida. Los movimientos compuestos vuelven al frente y todas las series de la pirámide cuentan como trabajo.',

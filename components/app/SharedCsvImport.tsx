@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppPreferences } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants';
 import { CsvImportSheet } from '../profile/CsvImportSheet';
 import { useCsvImportFlow } from '../profile/useCsvImportFlow';
@@ -20,7 +20,7 @@ interface SharedCsvImportProps {
  * Perfil → Datos → Importar CSV (useCsvImportFlow).
  */
 export const SharedCsvImport: React.FC<SharedCsvImportProps> = ({ ready, onImported, nativeLaunch }) => {
-    const { lang } = useApp();
+    const { lang } = useAppPreferences();
     const t = TRANSLATIONS[lang].csv;
     const flow = useCsvImportFlow({ onImported });
     const flowRef = useRef(flow);

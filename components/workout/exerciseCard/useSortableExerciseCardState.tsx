@@ -1,8 +1,8 @@
 // U5: SortableExerciseCard state and handlers, moved verbatim from components/workout/SortableExerciseCardImpl.tsx.
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { SessionExercise, WorkoutSet, CardioType, SetType, MusclePriorityLevel } from '../../../types';
+import { SessionExercise, WorkoutSet, CardioType, SetType, MusclePriorityLevel, MuscleGroup } from '../../../types';
 import { parseTargetReps, roundWeight } from '../../../utils';
 import { getVolumeComparison } from '../../../utils/volumeComparison';
 import { canFillFromPrevious, copySourceIndex, copyToFollowing, fillFromPrevious, restoreSet } from '../../../utils/setConvenience';
@@ -13,7 +13,7 @@ import { TRANSLATIONS } from '../../../constants';
 
 export interface SortableExerciseCardProps {
     exercise: SessionExercise;
-    onSetUpdate: (exId: number, setId: number, field: string, value: any) => void;
+    onSetUpdate: (exId: number, setId: number, field: keyof WorkoutSet, value: any) => void;
     onSetComplete: (exId: number, setId: number) => void;
     onSetTypeChange: (exId: number, setId: number, type: SetType) => void;
     onAddSet: (id: number) => void;
@@ -43,11 +43,16 @@ export interface SortableExerciseCardProps {
     isExpanded?: boolean;
     onToggleExpand?: (id: number) => void;
     musclePriority?: MusclePriorityLevel;
+    exerciseIndex?: number;
+    canMoveUp?: boolean;
+    canMoveDown?: boolean;
+    onSwapExerciseOrder?: (fromIdx: number, delta: -1 | 1) => void;
     onMoveUp?: () => void;
     onMoveDown?: () => void;
     onPinNoteToLibrary?: (exId: string, note: string | undefined) => void;
     sorenessDue?: boolean;
     onAnswerSoreness?: (soreness: number, recovery: boolean) => void;
+    onAnswerMuscleSoreness?: (muscle: MuscleGroup, soreness: number, recovery: boolean) => void;
 }
 
 export const useSortableExerciseCardState = ({
@@ -79,12 +84,42 @@ export const useSortableExerciseCardState = ({
     isExpanded = true,
     onToggleExpand,
     musclePriority,
+    exerciseIndex,
+    canMoveUp,
+    canMoveDown,
+    onSwapExerciseOrder,
     onMoveUp,
     onMoveDown,
     onPinNoteToLibrary,
     sorenessDue,
     onAnswerSoreness,
+    onAnswerMuscleSoreness,
 }: SortableExerciseCardProps) => {
+    const resolvedMoveUp = useMemo(() => {
+        if (onMoveUp) return onMoveUp;
+        if (canMoveUp && onSwapExerciseOrder && typeof exerciseIndex === 'number') {
+            return () => onSwapExerciseOrder(exerciseIndex, -1);
+        }
+        return undefined;
+    }, [onMoveUp, canMoveUp, onSwapExerciseOrder, exerciseIndex]);
+
+    const resolvedMoveDown = useMemo(() => {
+        if (onMoveDown) return onMoveDown;
+        if (canMoveDown && onSwapExerciseOrder && typeof exerciseIndex === 'number') {
+            return () => onSwapExerciseOrder(exerciseIndex, 1);
+        }
+        return undefined;
+    }, [onMoveDown, canMoveDown, onSwapExerciseOrder, exerciseIndex]);
+
+    const handleResolvedAnswerSoreness = useCallback((soreness: number, recovery: boolean) => {
+        if (onAnswerSoreness) {
+            onAnswerSoreness(soreness, recovery);
+            return;
+        }
+        onAnswerMuscleSoreness?.(ex.muscle, soreness, recovery);
+    }, [onAnswerSoreness, onAnswerMuscleSoreness, ex.muscle]);
+
+    const resolvedAnswerSoreness = (onAnswerSoreness || onAnswerMuscleSoreness) ? handleResolvedAnswerSoreness : undefined;
     const [exDoneFlash, setExDoneFlash] = useState(false);
     const [activeEmomMinute, setActiveEmomMinute] = useState(0);
 
@@ -513,11 +548,11 @@ export const useSortableExerciseCardState = ({
         heroMetric,
         isMenuOpen,
         musclePriority,
-        onMoveUp,
-        onMoveDown,
+        onMoveUp: resolvedMoveUp,
+        onMoveDown: resolvedMoveDown,
         onPinNoteToLibrary,
         sorenessDue,
-        onAnswerSoreness,
+        onAnswerSoreness: resolvedAnswerSoreness,
     };
 };
 

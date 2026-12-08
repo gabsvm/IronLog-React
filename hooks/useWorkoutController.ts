@@ -187,7 +187,7 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
 
                     const newSet: WorkoutSet = {
                         id: uid(),
-                        weight: isDropSet ? dropWeight : (lastSet ? lastSet.weight : ''),
+                        weight: (isDropSet ? dropWeight : (lastSet ? lastSet.weight : '')) ?? '',
                         reps: lastSet ? lastSet.reps : '',
                         rpe: '',
                         completed: false,

@@ -8,7 +8,7 @@ export interface UseThemeAndWakeLockDeps {
     theme: Theme;
     colorTheme: ColorTheme;
     keepScreenOn: boolean;
-    wakeLockRef: MutableRefObject<WakeLockSentinel>;
+    wakeLockRef: MutableRefObject<WakeLockSentinel | null>;
 }
 
 /** S6: theme classes, color theme and screen wake lock (moved verbatim from AppProvider; same hook order). */
@@ -38,18 +38,46 @@ export const useThemeAndWakeLock = ({
     }, [lang]);
 
     useEffect(() => {
-        const requestWakeLock = async () => {
-            if (keepScreenOn && 'wakeLock' in navigator) {
-                try { wakeLockRef.current = await navigator.wakeLock.request('screen'); } catch (err) { }
-            } else if (!keepScreenOn && wakeLockRef.current) {
+        let cancelled = false;
+        const releaseWakeLock = () => {
+            if (wakeLockRef.current) {
                 wakeLockRef.current.release().catch(() => { });
                 wakeLockRef.current = null;
             }
         };
-        requestWakeLock();
-        const handleVis = () => { if (document.visibilityState === 'visible' && keepScreenOn) requestWakeLock(); };
+
+        if (!keepScreenOn) {
+            releaseWakeLock();
+            return;
+        }
+
+        const requestWakeLock = async () => {
+            if (cancelled || !('wakeLock' in navigator)) return;
+            if (wakeLockRef.current && !wakeLockRef.current.released) return;
+            try {
+                const sentinel = await navigator.wakeLock.request('screen');
+                if (cancelled) {
+                    sentinel.release().catch(() => { });
+                    return;
+                }
+                wakeLockRef.current = sentinel;
+            } catch {
+                // Best-effort: WebViews / battery-saver modes may deny wake locks.
+            }
+        };
+
+        void requestWakeLock();
+        const handleVis = () => {
+            if (document.visibilityState === 'visible') {
+                void requestWakeLock();
+            }
+        };
         document.addEventListener('visibilitychange', handleVis);
-        return () => { document.removeEventListener('visibilitychange', handleVis); if (wakeLockRef.current) wakeLockRef.current.release().catch(() => { }); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- S6: dependency list moved verbatim from AppProvider; the omitted names are useState setters/refs (stable) or the per-render withDirtyTrackingSuppressed, exactly as before.
+        return () => {
+            cancelled = true;
+            document.removeEventListener('visibilitychange', handleVis);
+            releaseWakeLock();
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- wakeLockRef is a stable ref object.
     }, [keepScreenOn]);
 };

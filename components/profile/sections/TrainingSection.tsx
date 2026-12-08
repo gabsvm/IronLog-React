@@ -10,7 +10,6 @@ import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
 import { ExactAlarmRow } from '../ExactAlarmRow';
 import { ReminderSettingsRow } from '../ReminderSettingsRow';
-import { AdminTemplateManager } from '../../admin/AdminTemplateManager';
 import { triggerHaptic } from '../../../utils/audio';
 import { pickLang } from '../../../utils/i18n';
 import { ALL_EQUIPMENT_IDS, ALL_EQUIPMENT_TYPES } from '../../../utils/equipment';
@@ -23,6 +22,10 @@ import {
     syncReminderSchedule,
     type WorkoutReminderConfig,
 } from '../../../utils/reminders';
+
+const AdminTemplateManager = React.lazy(() =>
+    import('../../admin/AdminTemplateManager').then(m => ({ default: m.AdminTemplateManager }))
+);
 
 const PaywallModal = React.lazy(() => import('../../pro/PaywallModal').then(m => ({ default: m.PaywallModal })));
 
@@ -488,7 +491,9 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
             </Sheet>
 
             {showTemplateManager && (
-                <AdminTemplateManager onClose={() => setShowTemplateManager(false)} />
+                <Suspense fallback={null}>
+                    <AdminTemplateManager onClose={() => setShowTemplateManager(false)} />
+                </Suspense>
             )}
         </div>
     );

@@ -34,6 +34,14 @@ export default [
             'react-hooks/exhaustive-deps': 'error',
             'react-hooks/rules-of-hooks': 'error',
 
+            // ── Core bug-catcher rules ─────────────────────────────────────
+            'no-debugger': 'error',
+            'no-dupe-keys': 'error',
+            'no-duplicate-case': 'error',
+            'no-unreachable': 'error',
+            'no-constant-binary-expression': 'error',
+            'no-self-assign': 'error',
+
             // ── A11y rules (all promoted to error in Fase 5.c — repo is clean) ──
             'jsx-a11y/alt-text': 'error',
             'jsx-a11y/anchor-has-content': 'error',

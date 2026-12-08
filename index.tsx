@@ -2,7 +2,7 @@ import { pickLang, formatMessage } from './utils/i18n';
 import React, { StrictMode, ReactNode, Component } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
-import '@fontsource-variable/inter';
+import './styles/inter-latin.css';
 import './index.css';
 import './native-performance.css';
 import './styles/app-polish.css';

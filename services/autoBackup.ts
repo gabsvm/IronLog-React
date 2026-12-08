@@ -11,6 +11,7 @@ import {
 
 
 export const AUTO_BACKUP_KEY = 'il_auto_backup_v1';
+export const AUTO_BACKUP_LAST_AT_KEY = 'il_auto_backup_last_at_v1';
 export const LAST_BACKUP_AT_KEY = 'il_last_backup_at';
 export const BACKUP_REMINDER_DISMISSED_KEY = 'il_backup_reminder_dismissed_at';
 export const AUTO_BACKUP_KEEP = 3;
@@ -64,13 +65,23 @@ export const maybeCreateAutoBackup = async (
 ): Promise<{ created: boolean }> => {
     try {
         const now = Date.now();
+        const cachedLastAt = await db.get<number | null>(AUTO_BACKUP_LAST_AT_KEY, null);
+        if (
+            typeof cachedLastAt === 'number'
+            && Number.isFinite(cachedLastAt)
+            && now - cachedLastAt < AUTO_BACKUP_MIN_INTERVAL_MS
+        ) {
+            return { created: false };
+        }
         const list = await listAutoBackups();
         const last = list[list.length - 1];
         if (last && now - last.at < AUTO_BACKUP_MIN_INTERVAL_MS) {
+            await db.set(AUTO_BACKUP_LAST_AT_KEY, last.at);
             return { created: false };
         }
         const next = [...list, { at: now, envelope: createBackupEnvelope(state) }].slice(-AUTO_BACKUP_KEEP);
         await db.set(AUTO_BACKUP_KEY, next);
+        await db.set(AUTO_BACKUP_LAST_AT_KEY, now);
         return { created: true };
     } catch {
         return { created: false };
