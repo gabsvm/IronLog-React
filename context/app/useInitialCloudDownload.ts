@@ -4,6 +4,7 @@ import { AppState, ExerciseDef, ActiveSession, MesoCycle, Log, ProgramDay, Globa
 import { syncService } from '../../services/syncService';
 import { useStore } from '../../lib/store';
 import { dirtySyncState } from '../../services/dirtySyncState';
+import { mergeExerciseSfrHistory } from '../../utils/rpAutoregulation';
 import { isMeaningfullyEmptyLocalState } from '../../services/syncHelpers';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { FeedbackEntry } from '../../types';
@@ -188,6 +189,8 @@ export const useInitialCloudDownload = ({
                                 if (setAutoMatchWeight && cloudData.config.autoMatchWeight !== undefined) setAutoMatchWeight(cloudData.config.autoMatchWeight);
                                 if (setUseExerciseTypeFilters && cloudData.config.useExerciseTypeFilters !== undefined) setUseExerciseTypeFilters(cloudData.config.useExerciseTypeFilters);
                                 if (setPreferredEquipment && Array.isArray(cloudData.config.preferredEquipment)) setPreferredEquipment(cloudData.config.preferredEquipment);
+                                const remoteSfr = (cloudData.config as unknown as { exerciseSfrHistory?: Record<string, any> }).exerciseSfrHistory;
+                                if (remoteSfr) mergeExerciseSfrHistory(remoteSfr);
                             }
 
                             if (cloudData.userProfile) setUserProfile(cloudData.userProfile);

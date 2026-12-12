@@ -20,6 +20,7 @@ import { startProgramRun } from '../../programs/engine/ProgramRunHelpers';
 import { needsTemplateMetadataOnHome } from '../../data/templateMetadata';
 import { pickLang } from '../../utils/i18n';
 import { isRpAutoDeloadWeek } from '../../utils/rpAutoregulation';
+import { getDayProjectedSetSummary } from '../../utils/rpFeedbackEngine';
 
 export interface HomeViewProps {
     startSession: (dayIdx: number) => void;
@@ -30,7 +31,7 @@ export interface HomeViewProps {
 }
 
 export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, onStartFreeSession, initialSubView }: HomeViewProps) => {
-    const { program, logs, isAppLoading, setProgram, globalTemplates, personalTemplates, userProfile, exercises, ensureGlobalTemplatesLoaded } = useApp();
+    const { program, logs, rpFeedback, isAppLoading, setProgram, globalTemplates, personalTemplates, userProfile, exercises, ensureGlobalTemplatesLoaded } = useApp();
     const { lang } = useAppPreferences();
     const { tutorialProgress, markTutorialSeen } = useTutorial();
     const { config } = useAppConfig();
@@ -468,6 +469,22 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         { targetId: 'tut-meso-notes', title: t.tutorial.mesoSettings[3].title, text: t.tutorial.mesoSettings[3].text, position: 'top' as const }
     ];
 
+    const daySetSummaries = useMemo(() => {
+        const weekNum = activeMeso?.week ?? 1;
+        return (safeProgram || []).map((day, idx) =>
+            getDayProjectedSetSummary({
+                day,
+                dayIdx: idx,
+                week: weekNum,
+                meso: activeMeso,
+                logs: safeLogs,
+                rpFeedback,
+                library: Array.isArray(exercises) ? exercises : [],
+                rpEnabled: Boolean(config?.rpEnabled),
+            }),
+        );
+    }, [safeProgram, activeMeso, safeLogs, rpFeedback, exercises, config?.rpEnabled]);
+
     const homeTutorialSteps = [
         { targetId: 'tut-up-next', title: t.tutorial.home[0].title, text: t.tutorial.home[0].text, position: 'bottom' as const },
         ...(hasGuidelines ? [{ targetId: 'tut-guidelines', title: t.tutorial.home[1].title, text: t.tutorial.home[1].text, position: 'bottom' as const }] : []),
@@ -551,6 +568,7 @@ export const useHomeViewState = ({ startSession, onEditProgram, onSkipSession, o
         hasGuidelines,
         handleSaveSettings,
         safeProgram,
+        daySetSummaries,
         safeLogs,
         selectedDayIdx,
         setSelectedDayIdx,

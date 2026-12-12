@@ -16,6 +16,7 @@ interface ShortcutLaunchInput {
     lang: 'es' | 'en';
     rpFeedback: any;
     config: any;
+    bodyWeightKg?: number;
     setActiveSession: (session: any) => void;
     setView: (view: any) => void;
 }
@@ -27,7 +28,7 @@ interface ShortcutLaunchInput {
  */
 export const useShortcutLaunch = ({
     isAppLoading, activeSession, activeMeso, logs, program, exercises,
-    lang, rpFeedback, config, setActiveSession, setView,
+    lang, rpFeedback, config, bodyWeightKg, setActiveSession, setView,
 }: ShortcutLaunchInput) => {
     // Shared start flow for the PWA shortcut and the Android widget (Q17).
     const runStartAction = useCallback(() => {
@@ -70,7 +71,7 @@ export const useShortcutLaunch = ({
                     Array.isArray(logs) ? logs : [],
                     lang,
                     rpFeedback,
-                    config
+                    { ...(config || {}), bodyWeightKg },
                 );
                 if (newSession) {
                     setActiveSession(newSession);
@@ -93,7 +94,7 @@ export const useShortcutLaunch = ({
         };
         setActiveSession(quickSession);
         setView('workout');
-    }, [activeSession, activeMeso, logs, program, exercises, lang, rpFeedback, config, setActiveSession, setView]);
+    }, [activeSession, activeMeso, logs, program, exercises, lang, rpFeedback, config, bodyWeightKg, setActiveSession, setView]);
 
     // Handle PWA shortcut actions (e.g. /?action=start&source=shortcut)
     useEffect(() => {

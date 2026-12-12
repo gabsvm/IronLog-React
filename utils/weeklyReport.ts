@@ -1,4 +1,5 @@
-import type { Log, MesoCycle } from '../types';
+import type { FeedbackEntry, Log, MesoCycle } from '../types';
+import { getWeekMuscleEntries } from './rpFeedbackEngine';
 
 export type VolumeZoneLabel = 'MV' | 'MEV' | 'MAV' | 'MRV';
 
@@ -37,7 +38,7 @@ export interface WeeklyReport {
 
 export type RpFeedbackMap = Record<
     string,
-    Record<string, Record<string, { soreness: number; performance: number; adjustment: number }>>
+    Record<string, Record<string, FeedbackEntry>>
 >;
 
 const countMuscleSets = (logs: Log[]): Record<string, number> => {
@@ -93,13 +94,13 @@ export const buildWeeklyReport = (input: {
     const fbForMeso = input.rpFeedback?.[meso.id] ?? input.rpFeedback?.[String(meso.id)];
     const fbWeek = fbForMeso?.[meso.week] ?? fbForMeso?.[String(meso.week)]
         ?? fbForMeso?.[meso.week - 1] ?? fbForMeso?.[String(meso.week - 1)];
-    const fbEntries = fbWeek ? Object.values(fbWeek) : [];
+    const fbEntries = getWeekMuscleEntries(fbWeek).map((m) => m.entry);
     const negativeCount = fbEntries.filter((e) => (e?.adjustment ?? 0) < 0).length;
-    const avgPerformance = fbEntries.length > 0
-        ? fbEntries.reduce((n, e) => n + (Number(e?.performance) || 0), 0) / fbEntries.length
-        : null;
+    const highFatigueCount = fbEntries.filter(
+        (e) => (Number(e?.soreness) || 0) >= 3 || (Number(e?.workload ?? e?.performance) || 0) >= 3,
+    ).length;
     const unfavorableTrend = fbEntries.length > 0
-        && (negativeCount >= 2 || (avgPerformance != null && avgPerformance <= 2));
+        && (negativeCount >= 2 || highFatigueCount >= 2);
 
     const planWeeks = meso.targetWeeks ?? meso.duration;
     const isFinalWeek = typeof planWeeks === 'number' && planWeeks > 0 && meso.week >= planWeeks;

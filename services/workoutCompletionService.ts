@@ -1,6 +1,8 @@
-import { ActiveSession, Log, MesoCycle, ProgramDay, UserProfile } from '../types';
+import { ActiveSession, FeedbackEntry, Log, MesoCycle, ProgramDay, UserProfile } from '../types';
 import { KONG_4DAY_V1 } from '../programs/kong/kong4Day';
 import { getProgramBlockForWeek } from '../programs/engine/ProgramResolver';
+import { isRpAutoDeloadWeek } from '../utils/rpAutoregulation';
+import { getSessionFeedbackSnapshot } from '../utils/rpFeedbackEngine';
 
 export interface CompleteWorkoutInput {
   activeSession: ActiveSession;
@@ -47,6 +49,36 @@ export const buildWorkoutLog = (
     ? getProgramBlockForWeek(KONG_4DAY_V1, activeMeso.week)
     : null;
 
+  const snapshot = getSessionFeedbackSnapshot(activeSession);
+  const muscleEntries = Object.entries(snapshot.byMuscle);
+  const sessionFeedbackSummary: Record<string, FeedbackEntry> | undefined =
+    !isDetached && muscleEntries.length > 0
+      ? Object.fromEntries(
+          muscleEntries.map(([muscle, fb]) => {
+            const exerciseJointPain: Record<string, number> = {};
+            Object.values(snapshot.byExercise).forEach((exFb) => {
+              if (exFb.muscle === fb.muscle) {
+                exerciseJointPain[String(exFb.instanceId)] = exFb.jointPain;
+              }
+            });
+            return [
+              muscle,
+              {
+                soreness: fb.soreness ?? 0,
+                performance: fb.workload ?? 1,
+                adjustment: fb.manualOverride ?? fb.adjustment ?? 0,
+                pump: fb.pump,
+                workload: fb.workload,
+                jointPain: fb.jointPain,
+                dayIdx: activeSession.dayIdx,
+                ...(Object.keys(exerciseJointPain).length > 0 ? { exerciseJointPain } : {}),
+                updatedAt: fb.updatedAt || endTime,
+              },
+            ];
+          }),
+        )
+      : undefined;
+
   return {
     id: activeSession.id || endTime,
     dayIdx: activeSession.dayIdx ?? -1,
@@ -63,6 +95,7 @@ export const buildWorkoutLog = (
     })),
     note: activeSession.note,
     discipline: (activeSession as any).discipline,
+    ...(sessionFeedbackSummary ? { sessionFeedback: sessionFeedbackSummary } : {}),
     ...(kongResolution && activeMeso?.programSystem
       ? {
           programSystem: {
@@ -136,7 +169,7 @@ export const calculateWorkoutProgression = (
   const updatedMeso: MesoCycle = {
     ...activeMeso,
     week: nextWeek,
-    isDeload: !isKong && totalWeeks >= 4 && nextWeek === totalWeeks,
+    isDeload: !isKong && isRpAutoDeloadWeek(nextWeek, totalWeeks, activeMeso.rpPhase),
   };
 
   return { updatedMeso, isWeekComplete: true, isMesoComplete: false };

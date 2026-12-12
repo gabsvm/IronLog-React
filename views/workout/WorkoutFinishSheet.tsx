@@ -3,6 +3,7 @@ import React from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { Sheet } from '../../components/ui/Sheet';
 import { formatSeconds } from '../../utils';
+import { pickLang } from '../../utils/i18n';
 import { isTemplateUpdateEligible } from '../../utils/workoutProgress';
 import type { WorkoutViewState } from './useWorkoutViewState';
 
@@ -83,7 +84,12 @@ export const WorkoutFinishSheet: React.FC<{ state: WorkoutViewState }> = ({ stat
 
                             {/* Feedback por musculo: paso final antes del resumen (mismo guardado de hoy) */}
                             <p data-testid="finish-feedback-step" className="px-0.5 text-xs text-muted">
-                                {t.copy.feedbackModal.postWorkoutCheckIn}
+                                {state.isRpEligible && (state.pendingFeedbackMuscles?.length ?? 1) === 0
+                                    ? pickLang(state.lang, {
+                                          es: 'Feedback RP completo · listo para guardar.',
+                                          en: 'RP feedback complete · ready to finish.',
+                                      })
+                                    : t.copy.feedbackModal.postWorkoutCheckIn}
                             </p>
 
                             {/* Primary & Secondary Actions */}

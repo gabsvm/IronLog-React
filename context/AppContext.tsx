@@ -38,6 +38,21 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
     const [showRIR, setShowRIR] = useLocalStorage('il_cfg_rir', false);
     const [rpEnabled, setRpEnabled] = useLocalStorage('il_cfg_rp', true);
 
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        try {
+            const migratedKey = 'il_rp_enabled_migrated_v1';
+            if (!window.localStorage.getItem(migratedKey)) {
+                window.localStorage.setItem(migratedKey, '1');
+                if (!rpEnabled) {
+                    setRpEnabled(true);
+                }
+            }
+        } catch {
+            // ignore storage access issues
+        }
+    }, [rpEnabled, setRpEnabled]);
+
     const [rpTargetRIR, setRpTargetRIR] = useLocalStorage('il_cfg_rp_rir', 2);
     const [keepScreenOn, setKeepScreenOn] = useLocalStorage('il_cfg_screen', false);
     const [weightUnit, setWeightUnit] = useLocalStorage<WeightUnit>('il_cfg_weight_unit', 'kg');

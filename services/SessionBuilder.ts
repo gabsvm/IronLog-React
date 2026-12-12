@@ -5,6 +5,7 @@ import { KONG_4DAY_V1 } from '../programs/kong/kong4Day';
 import { getProgramBlockForWeek, resolveProgramDay } from '../programs/engine/ProgramResolver';
 import { getKongDayDisplay } from '../programs/kong/kongDisplay';
 import { getTargetRirForWeek, predictSetTarget, DELOAD_ACCESSORY_MUSCLES } from '../utils/rpAutoregulation';
+import { resolveDaySlotTargets } from '../utils/rpFeedbackEngine';
 import { recommendProgression } from '../utils/progressionEngine';
 import { fromDisplay } from '../utils/units';
 
@@ -50,18 +51,33 @@ export class SessionBuilder {
             ? (dayIdx < Math.ceil(totalPlannedDays / 2) ? 'first' : 'second')
             : undefined;
 
-        const sessionExs = (resolvedDay.slots || [])
-            .filter((slotDef) => {
-                if (!slotDef) return false;
-                if (isDeload && activeMeso.rpPhase === 'metabolite' && slotDef.supersetRole === 'partner') {
-                    return false;
-                }
-                if (isDeload && activeMeso.skipDeloadAccessories && !isKong && DELOAD_ACCESSORY_MUSCLES.has(slotDef.muscle)) {
-                    return false;
-                }
-                return true;
-            })
-            .map((slotDef, sIdx) => {
+        const activeSlots = (resolvedDay.slots || []).filter((slotDef) => {
+            if (!slotDef) return false;
+            if (isDeload && activeMeso.rpPhase === 'metabolite' && slotDef.supersetRole === 'partner') {
+                return false;
+            }
+            if (isDeload && activeMeso.skipDeloadAccessories && !isKong && DELOAD_ACCESSORY_MUSCLES.has(slotDef.muscle)) {
+                return false;
+            }
+            return true;
+        });
+
+        const slotTargets = resolveDaySlotTargets({
+            slots: activeSlots.map((slotDef, idx) => ({
+                ...slotDef,
+                exerciseId: slotDef.exerciseId || dayPlan[idx] || '',
+            })),
+            dayIdx,
+            week: activeMeso.week,
+            meso: activeMeso,
+            logs: safeLogs,
+            rpFeedback,
+            library: safeExercises,
+            isDeload,
+            rpEnabled: Boolean(config.rpEnabled),
+        });
+
+        const sessionExs = activeSlots.map((slotDef, sIdx) => {
             if (!slotDef) return null;
             const exId = slotDef.exerciseId || dayPlan[sIdx];
             // Priority: exact ID match → same-muscle fallback → typed placeholder (never random index 0)
@@ -69,28 +85,19 @@ export class SessionBuilder {
             if (!exDef) exDef = safeExercises.find(e => e.muscle === slotDef.muscle) ?? null;
             if (!exDef) exDef = { id: `placeholder_${slotDef.muscle}_${sIdx}`, name: slotDef.muscle || 'Unknown', muscle: slotDef.muscle || 'CHEST' };
 
+            const resolvedSlot = slotTargets[sIdx];
+            const baseSetsForSlot = resolvedSlot?.baseSets ?? (slotDef.setTarget || 3);
             let setTarget = slotDef.setTarget || 3;
             const musclePriority = activeMeso.musclePriorities?.[slotDef.muscle];
             const totalWeeks = activeMeso.targetWeeks || activeMeso.duration || 5;
             const weekTargetRir = getTargetRirForWeek(activeMeso.week, totalWeeks, isDeload, activeMeso.rpPhase);
 
-            // RP Feedback adjustments applied once per muscle group per session (not multiplied ×N slots) + MV lock
-            if (!slotDef.prescription && config.rpEnabled && activeMeso && activeMeso.week > 1 && !appliedMuscleDelta.has(slotDef.muscle)) {
-                appliedMuscleDelta.add(slotDef.muscle);
-                let accumulatedAdjustment = 0;
-                const fbForMeso = rpFeedback[activeMeso.id];
-                if (fbForMeso) {
-                    for (let w = 1; w < activeMeso.week; w++) {
-                        const weekFb = fbForMeso[w] || fbForMeso[String(w)];
-                        if (weekFb && weekFb[slotDef.muscle]) {
-                            accumulatedAdjustment += weekFb[slotDef.muscle].adjustment || 0;
-                        }
-                    }
+            // RP Smarter Set Programming: day-scoped delta balanced across muscle exercises + MV lock
+            if (!slotDef.prescription && resolvedSlot) {
+                setTarget = resolvedSlot.targetSets;
+                if (musclePriority === 'maintain' && resolvedSlot.rpDelta > 0) {
+                    setTarget = baseSetsForSlot;
                 }
-                if (musclePriority === 'maintain' && accumulatedAdjustment > 0) {
-                    accumulatedAdjustment = 0;
-                }
-                setTarget = Math.max(1, setTarget + accumulatedAdjustment);
             }
             if (!slotDef.prescription && musclePriority === 'maintain') {
                 setTarget = Math.min(3, Math.max(1, setTarget));
@@ -98,9 +105,13 @@ export class SessionBuilder {
             if (!slotDef.prescription && activeMeso.maxSetsPerExercise && activeMeso.maxSetsPerExercise > 0) {
                 setTarget = Math.min(setTarget, activeMeso.maxSetsPerExercise);
             }
-            if (!slotDef.prescription && isDeload && !activeMeso.condensedDeload) {
+            if (!slotDef.prescription && !resolvedSlot && isDeload && !activeMeso.condensedDeload) {
                 setTarget = activeMeso.rpPhase ? 2 : Math.max(1, Math.ceil(setTarget / 2));
             }
+
+            const effectiveRpDelta = (!slotDef.prescription && !isDeload)
+                ? (setTarget - baseSetsForSlot)
+                : 0;
 
             const lastSets = getLastLogForExercise(exDef.id, safeLogs, safeExercises);
             const fallbackLastSet = lastSets && lastSets.length > 0 ? lastSets[lastSets.length - 1] : undefined;
@@ -174,6 +185,9 @@ export class SessionBuilder {
                     hintReps: prediction && prevR ? prediction.targetReps : prevR,
                     prevWeight: prevW,
                     prevReps: prevR,
+                    ...(effectiveRpDelta > 0 && !slotDef.prescription && !isDeload && i >= baseSetsForSlot
+                        ? { isAddedRpSet: true }
+                        : {}),
                 };
             });
 
@@ -190,6 +204,7 @@ export class SessionBuilder {
                 substitutionGroup: slotDef.substitutionGroup,
                 programSourceName: slotDef.programSourceName,
                 targetMuscle: slotDef.targetMuscle,
+                ...(effectiveRpDelta !== 0 ? { rpSetDelta: effectiveRpDelta } : {}),
                 sets: initialSets as any
             };
         }).filter(Boolean);

@@ -590,6 +590,31 @@ export const loadExerciseSfrHistory = (): Record<string, ExerciseFeedbackRecord>
     }
 };
 
+export const mergeExerciseSfrHistory = (
+    remote: Record<string, ExerciseFeedbackRecord> | null | undefined,
+): Record<string, ExerciseFeedbackRecord> => {
+    const local = loadExerciseSfrHistory();
+    if (!remote || typeof remote !== 'object') return local;
+    const merged: Record<string, ExerciseFeedbackRecord> = { ...local };
+    let changed = false;
+    for (const [id, entry] of Object.entries(remote)) {
+        if (!entry || typeof entry !== 'object') continue;
+        const existing = merged[id];
+        if (!existing || (entry.updatedAt || 0) > (existing.updatedAt || 0)) {
+            merged[id] = entry;
+            changed = true;
+        }
+    }
+    if (changed && typeof window !== 'undefined') {
+        try {
+            window.localStorage.setItem(EXERCISE_SFR_STORAGE_KEY, JSON.stringify(merged));
+        } catch {
+            // ignore quota errors
+        }
+    }
+    return merged;
+};
+
 export const recordExerciseSfrFeedback = (
     exerciseId: string,
     feedback: { jointPain: number; pump?: number; soreness?: number },

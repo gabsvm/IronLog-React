@@ -12,12 +12,12 @@ import { resolveMuscleLabel } from '../../utils/muscle';
 import { fromDisplay, resolveWeightUnit, toDisplay, unitLabel } from '../../utils/units';
 import { countWorkingSets } from '../../utils/workoutProgress';
 import {
-    applyRecoverySessionToExercise,
     detectConsecutiveMissesAndEarlyDeload,
     getTargetRirForWeek,
-    isRetrospectiveSorenessDue,
+    isRpAutoDeloadWeek,
 } from '../../utils/rpAutoregulation';
-import type { MuscleGroup, MusclePriorityLevel, SessionExercise } from '../../types';
+import { getSessionFeedbackSnapshot } from '../../utils/rpFeedbackEngine';
+import type { MuscleGroup, MusclePriorityLevel } from '../../types';
 import type { WorkoutViewState } from './useWorkoutViewState';
 import { MuscleGroupStatsMatrix } from '../../components/stats/MuscleGroupStatsMatrix';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
@@ -108,46 +108,6 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
         return { sessions: mesoLogs.length, totalSets };
     }, [logs, activeMeso]);
 
-    const muscleMesoLogCounts = useMemo(() => {
-        const counts = new Map<string, number>();
-        if (!activeMeso?.id) return counts;
-        for (const l of logs || []) {
-            if (l.skipped || l.mesoId !== activeMeso.id) continue;
-            const seenInLog = new Set<string>();
-            for (const le of l.exercises || []) {
-                if (le?.muscle && !seenInLog.has(le.muscle)) {
-                    seenInLog.add(le.muscle);
-                    counts.set(le.muscle, (counts.get(le.muscle) || 0) + 1);
-                }
-            }
-        }
-        return counts;
-    }, [logs, activeMeso?.id]);
-
-    const handleAnswerMuscleSoreness = useCallback((muscle: MuscleGroup, soreness: number, recovery: boolean) => {
-        const currentUnit = resolveWeightUnit(config);
-        updateSession((prev) => {
-            if (!prev) return prev;
-            const nextCheckins = {
-                ...(prev.sorenessCheckins || {}),
-                [muscle]: { soreness, recoveryMode: recovery, timestamp: Date.now() },
-            };
-            const nextExercises = recovery
-                ? (prev.exercises || []).map((item: SessionExercise) =>
-                      item.muscle === muscle ? applyRecoverySessionToExercise(item, currentUnit) : item
-                  )
-                : prev.exercises;
-            return {
-                ...prev,
-                sorenessCheckins: nextCheckins,
-                recoveryMuscles: recovery
-                    ? Array.from(new Set([...(prev.recoveryMuscles || []), muscle]))
-                    : prev.recoveryMuscles,
-                exercises: nextExercises,
-            };
-        });
-    }, [updateSession, config]);
-
     if (!activeSession) return null;
 
     const dayName = isCalisthenicsSession
@@ -161,6 +121,13 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
     const calendarAria = pickLang(lang, { es: 'Semanas y días', en: 'Weeks and days' });
     const unit = resolveWeightUnit(config);
     const unitLbl = unitLabel(unit);
+    const weekTargetRir = getTargetRirForWeek(
+        activeSession.week,
+        totalWeeks,
+        Boolean(activeMeso?.isDeload),
+        activeMeso?.rpPhase,
+    );
+    const feedbackSnapshot = getSessionFeedbackSnapshot(activeSession);
 
     const openSubSheet = (type: SubSheetType, initial = '') => {
         setShowSessionMenu(false);
@@ -450,8 +417,8 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                     <h3 className="text-base font-bold text-white">{activeMeso.name || 'Mesocycle'}</h3>
                                     <p className="text-xs text-muted">
                                         {pickLang(lang, {
-                                            es: `Semana ${calendarWeek} de ${totalWeeks}${!activeMeso.programSystem && totalWeeks >= 4 && calendarWeek === totalWeeks ? ' · Deload' : ''}`,
-                                            en: `Week ${calendarWeek} of ${totalWeeks}${!activeMeso.programSystem && totalWeeks >= 4 && calendarWeek === totalWeeks ? ' · Deload' : ''}`,
+                                            es: `Semana ${calendarWeek} de ${totalWeeks}${!activeMeso.programSystem && isRpAutoDeloadWeek(calendarWeek, totalWeeks, activeMeso.rpPhase) ? ' · Deload' : ''}`,
+                                            en: `Week ${calendarWeek} of ${totalWeeks}${!activeMeso.programSystem && isRpAutoDeloadWeek(calendarWeek, totalWeeks, activeMeso.rpPhase) ? ' · Deload' : ''}`,
                                         })}
                                     </p>
                                 </div>
@@ -470,7 +437,7 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                 </p>
                                 <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                                     {Array.from({ length: totalWeeks }, (_, i) => i + 1).map((wNum) => {
-                                        const isDeloadWk = !activeMeso.programSystem && totalWeeks >= 4 && wNum === totalWeeks;
+                                        const isDeloadWk = !activeMeso.programSystem && isRpAutoDeloadWeek(wNum, totalWeeks, activeMeso.rpPhase);
                                         const wkLogs = (logs || []).filter(l => l.mesoId === activeMeso.id && l.week === wNum && !l.skipped);
                                         const wkDone = plannedDays.length > 0 && new Set(wkLogs.map(l => l.dayIdx)).size >= plannedDays.length;
                                         const isSelected = wNum === calendarWeek;
@@ -761,15 +728,6 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                             {sessionExercises.map((ex, idx) => {
                                 const supersetColorIndex = ex.supersetId ? supersetColorIndexes[ex.supersetId] : undefined;
                                 const isLinkingTarget = !!linkingId && linkingId !== ex.instanceId;
-                                const isFirstForMuscle = sessionExercises.findIndex((item) => item.muscle === ex.muscle) === idx;
-                                const logsForMuscleCount = muscleMesoLogCounts.get(ex.muscle) || 0;
-                                const sorenessDue = isFirstForMuscle && isRetrospectiveSorenessDue(
-                                    ex.muscle,
-                                    activeSession.week,
-                                    logsForMuscleCount,
-                                    activeSession.sorenessCheckins
-                                );
-
                                 return (
                                     <SortableExerciseCard
                                         key={ex.instanceId}
@@ -806,8 +764,11 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                         canMoveDown={idx < sessionExercises.length - 1}
                                         onSwapExerciseOrder={handleSwapExerciseOrder}
                                         onPinNoteToLibrary={handlePinNoteToLibrary}
-                                        sorenessDue={sorenessDue}
-                                        onAnswerMuscleSoreness={sorenessDue ? handleAnswerMuscleSoreness : undefined}
+                                        weekTargetRir={weekTargetRir}
+                                        isRpEligible={state.isRpEligible}
+                                        isFeedbackDone={Boolean(feedbackSnapshot.byExercise[ex.instanceId])}
+                                        onOpenFeedbackSheet={state.setFeedbackSheetExerciseId}
+                                        onSkipRemainingSetsFeedback={state.handleSkipExerciseSetsFinished}
                                     />
                                 );
                             })}

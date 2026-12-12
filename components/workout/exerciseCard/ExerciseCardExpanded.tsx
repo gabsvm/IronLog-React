@@ -90,17 +90,16 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
         onMoveUp,
         onMoveDown,
         onPinNoteToLibrary,
-        sorenessDue,
-        onAnswerSoreness,
+        weekTargetRir,
+        isRpEligible,
+        isFeedbackDone,
+        onOpenFeedbackSheet,
+        onSkipRemainingSetsFeedback,
     } = state;
 
     const [noteModalOpen, setNoteModalOpen] = useState(false);
     const [noteDraft, setNoteDraft] = useState('');
     const [pinToExercise, setPinToExercise] = useState(true);
-    const [pendingRecoveryPrompt, setPendingRecoveryPrompt] = useState(false);
-    const sessionInlinePain = useStore(state => state.activeSession?.inlineJointPain?.[ex.id]);
-    const [localInlinePain, setLocalInlinePain] = useState<number | null>(null);
-    const effectiveInlinePain = typeof sessionInlinePain === 'number' ? sessionInlinePain : localInlinePain;
     const sfrRecord = React.useMemo(() => loadExerciseSfrHistory()[ex.id], [ex.id]);
     const jointPainFlagged = hasJointPainWarning(sfrRecord);
 
@@ -146,7 +145,8 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 }),
             };
         });
-    }, [ex.instanceId, onUpdateSession]);
+        onSkipRemainingSetsFeedback?.(ex.instanceId);
+    }, [ex.instanceId, onUpdateSession, onSkipRemainingSetsFeedback]);
 
     const isDeload = useStore(s => Boolean(s?.activeMeso?.isDeload));
     const sessionWeek = useStore(s => s?.activeSession?.week || 1);
@@ -219,6 +219,42 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                         muscle={ex.muscle || ex.slotLabel}
                         priority={musclePriority}
                     />
+
+                    {typeof ex.rpSetDelta === 'number' && ex.rpSetDelta !== 0 && !isCardio && (
+                        <span
+                            data-testid="ex-rp-delta-chip"
+                            className={`inline-flex items-center rounded-[4px] border px-1.5 py-0.5 text-[10px] font-extrabold tracking-tight ${
+                                ex.rpSetDelta > 0
+                                    ? 'border-primary-500/35 bg-primary-500/15 text-primary-300'
+                                    : 'border-amber-500/35 bg-amber-500/15 text-amber-300'
+                            }`}
+                        >
+                            {ex.rpSetDelta > 0 ? `+${ex.rpSetDelta} RP` : `${ex.rpSetDelta} RP`}
+                        </span>
+                    )}
+
+                    {isRpEligible && !isCardio && onOpenFeedbackSheet && (
+                        <button
+                            type="button"
+                            data-testid="ex-feedback-badge"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenFeedbackSheet(ex.instanceId);
+                            }}
+                            aria-label={pickLang(lang, {
+                                es: isFeedbackDone ? 'Editar feedback RP' : 'Responder feedback RP',
+                                en: isFeedbackDone ? 'Edit RP feedback' : 'Rate RP feedback',
+                            })}
+                            className={`inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] font-extrabold transition-colors ${
+                                isFeedbackDone
+                                    ? 'border-primary-500/40 bg-primary-500/15 text-primary-300 hover:bg-primary-500/25'
+                                    : 'border-border-subtle bg-surface-raised text-zinc-400 hover:border-primary-500/40 hover:text-zinc-200'
+                            }`}
+                        >
+                            <span>{isFeedbackDone ? '✓' : '●'}</span>
+                            <span>{pickLang(lang, { es: 'RP', en: 'RP' })}</span>
+                        </button>
+                    )}
 
                     {isCardio ? (
                         <span className="inline-flex items-center rounded-[4px] border border-cyan-500/20 bg-cyan-500/10 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-cyan-300">
@@ -362,80 +398,6 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 )}
             </div>
 
-            {/* Pre-Set Retrospective Soreness Check-in (RP 1:1) */}
-            {sorenessDue && onAnswerSoreness && !isCardio && (
-                <div
-                    data-testid="pre-set-soreness-checkin"
-                    className="mx-3 mb-2 rounded-[6px] border border-primary-500/30 bg-primary-500/10 p-2.5 space-y-2"
-                >
-                    <div className="text-[12px] font-bold text-white leading-snug">
-                        {pickLang(lang, {
-                            es: `¿Qué tan adolorido quedaste de ${resolveMuscleLabel(ex.muscle, lang).toLowerCase()} la sesión pasada?`,
-                            en: `How sore did your ${resolveMuscleLabel(ex.muscle, lang).toLowerCase()} get after last session?`,
-                        })}
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                        {[
-                            { val: 0, label: pickLang(lang, { es: 'Nada', en: 'Never' }) },
-                            { val: 1, label: pickLang(lang, { es: 'Leve', en: 'Mild' }) },
-                            { val: 2, label: pickLang(lang, { es: 'A tiempo', en: 'On time' }) },
-                            { val: 3, label: pickLang(lang, { es: '¡Sigo igual!', en: 'Still sore!' }) },
-                        ].map((opt) => (
-                            <button
-                                key={opt.val}
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (opt.val === 3) {
-                                        setPendingRecoveryPrompt(true);
-                                    } else {
-                                        onAnswerSoreness(opt.val, false);
-                                    }
-                                }}
-                                className="min-h-8 rounded-[4px] border border-border-subtle bg-surface-raised px-1.5 py-1 text-[12px] font-semibold text-zinc-200 hover:border-primary-500 hover:text-white transition-colors"
-                            >
-                                {opt.label}
-                            </button>
-                        ))}
-                    </div>
-                    {pendingRecoveryPrompt && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-2">
-                            <span className="text-[12px] font-medium text-emerald-200">
-                                {pickLang(lang, {
-                                    es: '¿Activar Recovery Session hoy (2 series livianas al 50%)?',
-                                    en: 'Run Recovery Session today (2 light 50% flush sets)?',
-                                })}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setPendingRecoveryPrompt(false);
-                                        onAnswerSoreness(3, false);
-                                    }}
-                                    className="rounded px-2 py-1 text-[12px] font-semibold text-zinc-300 hover:text-white"
-                                >
-                                    {pickLang(lang, { es: 'Normal (-1 próx)', en: 'Normal (-1 next)' })}
-                                </button>
-                                <button
-                                    type="button"
-                                    data-testid="recovery-session-confirm-btn"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setPendingRecoveryPrompt(false);
-                                        onAnswerSoreness(3, true);
-                                    }}
-                                    className="rounded-[4px] bg-emerald-500 px-2.5 py-1 text-[12px] font-bold text-zinc-950 hover:brightness-110"
-                                >
-                                    {pickLang(lang, { es: 'Recovery Session', en: 'Recovery Session' })}
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
-
             {/* Unified Note / Target Rep Range Banner */}
             <div className="mx-3 mb-1.5 flex items-center justify-between gap-2 rounded-[4px] bg-amber-500/15 border border-amber-500/30 px-2.5 py-1.5 text-[12px] font-medium text-amber-900 dark:text-amber-200/90">
                 <button
@@ -528,6 +490,7 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 isDeload={isDeload}
                 sessionWeek={sessionWeek}
                 bodyWeightKg={bodyWeightKg}
+                weekTargetRir={weekTargetRir}
                 onSetUpdate={onSetUpdate}
                 onSetComplete={onSetComplete}
                 onSetTypeChange={onSetTypeChange}
@@ -540,64 +503,6 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 lang={lang}
                 tutorialId={tutorialId}
             />
-
-            {!isCardio && regularSets.length > 0 && regularSets.every(s => s.completed || s.skipped) && (
-                <div
-                    data-testid="inline-joint-pain-bar"
-                    className="mx-3 mb-2 mt-1 rounded-[6px] border border-border-subtle/80 bg-surface-base/75 px-3 py-2 space-y-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-zinc-300">
-                            {pickLang(lang, { es: 'Dolor articular rápido (opcional)', en: 'Quick joint check (optional)' })}
-                        </span>
-                        {typeof effectiveInlinePain === 'number' && (
-                            <span className={`text-xs font-bold ${effectiveInlinePain >= 2 ? 'text-amber-300' : 'text-emerald-300'}`}>
-                                {pickLang(lang, { es: 'Guardado', en: 'Saved' })}
-                            </span>
-                        )}
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                        {[
-                            { val: 0, label: pickLang(lang, { es: 'Ninguno', en: 'None' }) },
-                            { val: 1, label: pickLang(lang, { es: 'Bajo', en: 'Low' }) },
-                            { val: 2, label: pickLang(lang, { es: 'Mod', en: 'Mod' }) },
-                            { val: 3, label: pickLang(lang, { es: 'Mucho', en: 'High' }) },
-                        ].map((opt) => {
-                            const active = effectiveInlinePain === opt.val;
-                            return (
-                                <button
-                                    key={opt.val}
-                                    type="button"
-                                    aria-pressed={active}
-                                    onClick={() => {
-                                        setLocalInlinePain(opt.val);
-                                        onUpdateSession?.((prev: any) =>
-                                            prev
-                                                ? {
-                                                      ...prev,
-                                                      inlineJointPain: {
-                                                          ...(prev.inlineJointPain || {}),
-                                                          [ex.id]: opt.val,
-                                                      },
-                                                  }
-                                                : prev,
-                                        );
-                                    }}
-                                    className={`min-h-8 rounded-[4px] border px-1.5 py-1 text-xs font-bold transition-colors ${
-                                        active
-                                            ? opt.val >= 2
-                                                ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                                                : 'border-primary-500 bg-primary-500 text-zinc-950'
-                                            : 'border-border-subtle bg-surface-raised text-zinc-300 hover:text-white'
-                                    }`}
-                                >
-                                    {opt.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
 
             {/* Completion flash */}
             {exDoneFlash && (

@@ -361,13 +361,15 @@ export const useSetRowState = ({
 
     const repsPlaceholder = predictiveTarget
         ? (predictiveTarget.mode === 'rir' ? `${predictiveTarget.targetRir} RIR` : String(predictiveTarget.targetReps))
-        : setType === 'myorep_match' && myorepMatchTargetReps && myorepMatchTargetReps > 0
-            ? `Match ${myorepMatchTargetReps}`
-            : set.hintReps
-                ? String(set.hintReps)
-                : typeof set.prescribedReps === 'number'
-                    ? String(set.prescribedReps)
-                    : `${set.targetRpe ?? targetRir ?? 3} RIR`;
+        : (set.isAddedRpSet && !isDone)
+            ? `${set.targetRpe ?? targetRir ?? 2} RIR`
+            : setType === 'myorep_match' && myorepMatchTargetReps && myorepMatchTargetReps > 0
+                ? `Match ${myorepMatchTargetReps}`
+                : set.hintReps
+                    ? String(set.hintReps)
+                    : typeof set.prescribedReps === 'number'
+                        ? String(set.prescribedReps)
+                        : `${set.targetRpe ?? targetRir ?? 3} RIR`;
     // Target (before the actual inputs) from fields the state already exposes: hintWeight x prescribedReps/hintReps, plus targetRpe as RIR when present.
     const targetWeightText = set.hintWeight !== undefined && set.hintWeight !== '' ? `${shownWeight(set.hintWeight)}${weightSuffix}` : null; const targetRirText = set.targetRpe !== undefined ? `RIR ${set.targetRpe}` : null; const targetRepsValue = set.prescribedReps ?? set.hintReps; const prescriptionHint = set.prescribedReps === 'FAILURE' ? [t.targetFailure, targetWeightText, targetRirText].filter(Boolean).join(' - ') : (targetWeightText || targetRepsValue !== undefined || targetRirText) ? `OBJ: ${[targetWeightText && targetRepsValue !== undefined ? `${targetWeightText} x ${targetRepsValue}` : targetWeightText ?? (targetRepsValue !== undefined ? `${targetRepsValue}` : null), targetRirText].filter(Boolean).join(' - ')}` : null;
 

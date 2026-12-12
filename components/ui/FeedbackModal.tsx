@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useAppPreferences } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants';
-import { MuscleGroup, SorenessCheckin } from '../../types';
+import { FeedbackEntry, MuscleGroup, SessionFeedbackState, SorenessCheckin } from '../../types';
 import { useStore } from '../../lib/store';
 import { Icon } from './Icon';
 import { pickLang } from '../../utils/i18n';
@@ -14,13 +14,17 @@ import {
 
 interface FeedbackModalProps {
     muscles: (MuscleGroup | string)[];
+    pendingMuscles?: MuscleGroup[];
     exerciseIdsByMuscle?: Record<string, string[]>;
     exercisesByMuscle?: Record<string, { id: string; name: string }[]>;
     sessionWeek?: number;
     trainedMusclesInMeso?: string[];
     prefilledSoreness?: Record<string, SorenessCheckin>;
     prefilledJointPain?: Record<string, number>;
+    prefilledSessionFeedback?: SessionFeedbackState;
+    requireAllExercisesJointPain?: boolean;
     onConfirm: (feedback: Record<string, { soreness: number; performance: number; adjustment: number }>) => void;
+    onSaveDetailed?: (details: Record<string, FeedbackEntry>) => void;
     onCancel: () => void;
 }
 
@@ -70,13 +74,17 @@ const HELP_COPY: Record<HelpSectionKey, { es: string; en: string }> = {
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     muscles,
+    pendingMuscles,
     exerciseIdsByMuscle,
     exercisesByMuscle,
     sessionWeek,
     trainedMusclesInMeso,
     prefilledSoreness,
     prefilledJointPain,
+    prefilledSessionFeedback,
+    requireAllExercisesJointPain = false,
     onConfirm,
+    onSaveDetailed,
     onCancel,
 }) => {
     const { lang } = useAppPreferences();
@@ -86,33 +94,52 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     const ratingClamp = getRpRatingClamp(activeMeso);
 
     const uniqueMuscles = useMemo(() => {
-        return Array.from(new Set((muscles || []).filter(m => m && (m as string) !== 'CARDIO'))) as MuscleGroup[];
-    }, [muscles]);
+        const source = pendingMuscles && pendingMuscles.length > 0 ? pendingMuscles : muscles;
+        return Array.from(new Set((source || []).filter(m => m && (m as string) !== 'CARDIO'))) as MuscleGroup[];
+    }, [muscles, pendingMuscles]);
 
     const [step, setStep] = useState(0);
     const [openHelp, setOpenHelp] = useState<HelpSectionKey | null>(null);
     const [expandedSorenessMuscles, setExpandedSorenessMuscles] = useState<Record<string, boolean>>({});
     const [manualOverrides, setManualOverrides] = useState<Record<string, number>>({});
 
-    const [jointPainByEx, setJointPainByEx] = useState<Record<string, number>>(() => ({
-        ...(prefilledJointPain || {}),
-    }));
+    const [jointPainByEx, setJointPainByEx] = useState<Record<string, number>>(() => {
+        const fromSession: Record<string, number> = {};
+        Object.values(prefilledSessionFeedback?.byExercise || {}).forEach(entry => {
+            if (entry?.exerciseId && typeof entry.jointPain === 'number') {
+                fromSession[entry.exerciseId] = entry.jointPain;
+            }
+        });
+        return {
+            ...fromSession,
+            ...(prefilledJointPain || {}),
+        };
+    });
 
     const trainedSet = useMemo(() => new Set(trainedMusclesInMeso || []), [trainedMusclesInMeso]);
 
     const [feedbackState, setFeedbackState] = useState<FeedbackState>(() => {
         const initial: FeedbackState = {};
+        const prefilledByExId: Record<string, number> = {};
+        Object.values(prefilledSessionFeedback?.byExercise || {}).forEach(entry => {
+            if (entry?.exerciseId && typeof entry.jointPain === 'number') {
+                prefilledByExId[entry.exerciseId] = entry.jointPain;
+            }
+        });
         uniqueMuscles.forEach(m => {
             const mKey = m as string;
             const exList = exercisesByMuscle?.[mKey] || [];
             const seededPain = exList
-                .map(ex => prefilledJointPain?.[ex.id])
+                .map(ex => prefilledJointPain?.[ex.id] ?? prefilledByExId[ex.id])
                 .filter((v): v is number => typeof v === 'number');
+            const sessionMuscleFb = prefilledSessionFeedback?.byMuscle?.[mKey];
             const initialPain = seededPain.length === exList.length && exList.length > 0
                 ? Math.max(...seededPain)
-                : undefined;
+                : typeof sessionMuscleFb?.jointPain === 'number' && !requireAllExercisesJointPain
+                    ? sessionMuscleFb.jointPain
+                    : undefined;
 
-            const preSore = prefilledSoreness?.[mKey]?.soreness;
+            const preSore = prefilledSoreness?.[mKey]?.soreness ?? sessionMuscleFb?.soreness;
             const firstExposureWeek1 = sessionWeek === 1 && !trainedSet.has(mKey);
             const initialSoreness = typeof preSore === 'number'
                 ? preSore
@@ -123,6 +150,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             initial[mKey] = {
                 ...(typeof initialPain === 'number' ? { jointPain: initialPain } : {}),
                 ...(typeof initialSoreness === 'number' ? { soreness: initialSoreness } : {}),
+                ...(typeof sessionMuscleFb?.pump === 'number' ? { pump: sessionMuscleFb.pump } : {}),
+                ...(typeof sessionMuscleFb?.workload === 'number' ? { volume: sessionMuscleFb.workload } : {}),
             };
         });
         return initial;
@@ -163,8 +192,25 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         ? feedbackState[activeMuscle]
         : {};
 
-    const isCurrentAnswered = isMuscleAnswered(currentData);
-    const isAllAnswered = uniqueMuscles.every(m => isMuscleAnswered(feedbackState[m as string]));
+    const isMuscleCompleteForKey = (mKey?: string) => {
+        if (!mKey || !isMuscleAnswered(feedbackState[mKey])) return false;
+        if (requireAllExercisesJointPain) {
+            const rawEx = exercisesByMuscle?.[mKey] || [];
+            const seen = new Set<string>();
+            const exList = rawEx.filter(item => {
+                if (!item?.id || seen.has(item.id)) return false;
+                seen.add(item.id);
+                return true;
+            });
+            if (exList.length > 0 && !exList.every(item => typeof jointPainByEx[item.id] === 'number')) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    const isCurrentAnswered = isMuscleCompleteForKey(activeMuscle);
+    const isAllAnswered = uniqueMuscles.every(m => isMuscleCompleteForKey(m as string));
 
     const handleSelectOption = (field: keyof MuscleFeedbackData, value: number) => {
         if (!activeMuscle) return;
@@ -189,8 +235,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         handleSelectOption('jointPain', worstPain);
     };
 
-    const buildResult = () => {
+    const buildResults = () => {
         const result: Record<string, { soreness: number; performance: number; adjustment: number }> = {};
+        const detailed: Record<string, FeedbackEntry> = {};
         uniqueMuscles.forEach(m => {
             const mKey = m as string;
             const raw = feedbackState[mKey];
@@ -208,6 +255,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 ratingClamp,
             });
             const effectiveAdj = typeof manualOverrides[mKey] === 'number' ? manualOverrides[mKey] : autoAdj;
+            const exerciseJointPain: Record<string, number> = {};
 
             const detailedEx = exercisesByMuscle?.[mKey] || [];
             if (detailedEx.length > 0) {
@@ -216,6 +264,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     const hasExplicitPain = typeof jointPainByEx[exItem.id] === 'number';
                     if (!hasExplicitPain && !singleExFallback) return;
                     const exPain = hasExplicitPain ? jointPainByEx[exItem.id] : d.jointPain;
+                    exerciseJointPain[exItem.id] = exPain;
                     recordExerciseSfrFeedback(exItem.id, {
                         jointPain: exPain,
                         pump: d.pump,
@@ -226,6 +275,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 const exIds = exerciseIdsByMuscle?.[mKey] || [];
                 const singleExFallback = exIds.length === 1;
                 if (singleExFallback) {
+                    exerciseJointPain[exIds[0]] = d.jointPain;
                     recordExerciseSfrFeedback(exIds[0], {
                         jointPain: d.jointPain,
                         pump: d.pump,
@@ -239,13 +289,25 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 performance: perf,
                 adjustment: effectiveAdj,
             };
+            detailed[mKey] = {
+                soreness: d.soreness,
+                performance: perf,
+                adjustment: effectiveAdj,
+                pump: d.pump,
+                workload: d.volume,
+                jointPain: d.jointPain,
+                ...(Object.keys(exerciseJointPain).length > 0 ? { exerciseJointPain } : {}),
+                updatedAt: Date.now(),
+            };
         });
-        return result;
+        return { result, detailed };
     };
 
     const handleSave = () => {
         if (!isAllAnswered) return;
-        onConfirm(buildResult());
+        const { result, detailed } = buildResults();
+        onSaveDetailed?.(detailed);
+        onConfirm(result);
     };
 
     const skipAndFinish = () => {

@@ -4,6 +4,7 @@ import { AppState, ExerciseDef, ActiveSession, MesoCycle, Log, ProgramDay, Globa
 import { syncService } from '../../services/syncService';
 import { useStore } from '../../lib/store';
 import { dirtySyncState } from '../../services/dirtySyncState';
+import { mergeExerciseSfrHistory } from '../../utils/rpAutoregulation';
 import type { Dispatch, SetStateAction } from 'react';
 import type { FeedbackEntry, UserSubscription } from '../../types';
 import type { User } from 'firebase/auth';
@@ -248,7 +249,11 @@ export const useCloudUploads = ({
                 setLogs(pendingCloudData.logs);
                 if (user) await syncService.adoptCloudLogs(user.uid, pendingCloudData.logs);
             }
-            if (pendingCloudSections.includes('rpFeedback') && pendingCloudData.rpFeedback) setRpFeedback(pendingCloudData.rpFeedback);
+            if (pendingCloudSections.includes('rpFeedback') && pendingCloudData.rpFeedback) {
+                setRpFeedback(pendingCloudData.rpFeedback);
+                const remoteSfr = (pendingCloudData.config as unknown as { exerciseSfrHistory?: Record<string, any> } | undefined)?.exerciseSfrHistory;
+                if (remoteSfr) mergeExerciseSfrHistory(remoteSfr);
+            }
 
             if (pendingCloudSections.includes('config') && pendingCloudData.config) {
                 if (pendingCloudData.config.showRIR !== undefined) setShowRIR(pendingCloudData.config.showRIR);
@@ -262,6 +267,8 @@ export const useCloudUploads = ({
                 if (setAutoMatchWeight && pendingCloudData.config.autoMatchWeight !== undefined) setAutoMatchWeight(pendingCloudData.config.autoMatchWeight);
                 if (setUseExerciseTypeFilters && pendingCloudData.config.useExerciseTypeFilters !== undefined) setUseExerciseTypeFilters(pendingCloudData.config.useExerciseTypeFilters);
                 if (setPreferredEquipment && Array.isArray(pendingCloudData.config.preferredEquipment)) setPreferredEquipment(pendingCloudData.config.preferredEquipment);
+                const remoteSfr = (pendingCloudData.config as unknown as { exerciseSfrHistory?: Record<string, any> }).exerciseSfrHistory;
+                if (remoteSfr) mergeExerciseSfrHistory(remoteSfr);
             }
 
             if (pendingCloudSections.includes('userProfile') && pendingCloudData.userProfile) setUserProfile(pendingCloudData.userProfile);

@@ -1,14 +1,25 @@
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { useTimerActions } from '../context/TimerContext';
-import { SessionExercise, ExerciseDef, SetType, Log, WorkoutSet } from '../types';
+import { SessionExercise, ExerciseDef, SetType, Log, WorkoutSet, FeedbackEntry, MuscleGroup } from '../types';
 import { triggerHaptic } from '../utils/audio';
 import { getLastLogForExercise, uid, estimate1RM } from '../utils';
 import { useStatsWorker } from './useStatsWorker';
 import { getEffectiveSetLoad } from '../utils/trainingMetrics';
 import { isTemplateUpdateEligible } from '../utils/workoutProgress';
-import { getRpRatingClamp } from '../utils/rpAutoregulation';
+import { computePriorityAwareSetDelta, getRpRatingClamp, recordExerciseSfrFeedback } from '../utils/rpAutoregulation';
+import {
+    applySessionFeedbackToMap,
+    findMostRecentPreviousDayForMuscle,
+    getPendingFeedbackMuscles,
+    getSessionFeedbackSnapshot,
+    hasPreviousMuscleExposure,
+    isExerciseFinished,
+    isRpFeedbackEligible,
+    resolvePrimaryMuscle,
+} from '../utils/rpFeedbackEngine';
+import type { RpInlineFeedbackPayload } from '../components/workout/RpFeedbackSheet';
 
 import { useStore } from '../lib/store';
 
@@ -53,6 +64,8 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
     const [openMenuId, setOpenMenuId] = useState<number | null>(null);
     const [showFinishModal, setShowFinishModal] = useState(false);
     const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+    const [feedbackSheetExerciseId, setFeedbackSheetExerciseId] = useState<number | null>(null);
+    const latestFeedbackDetailsRef = useRef<Record<string, FeedbackEntry>>({});
     const [replacingExId, setReplacingExId] = useState<number | null>(null);
     const [replaceFilter, setReplaceFilter] = useState<{ muscle?: import('../types').MuscleGroup; source?: 'nilsson_bw' } | null>(null);
     const [addingExercise, setAddingExercise] = useState(false);
@@ -74,11 +87,30 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         (activeSession?.exercises || []).filter((e): e is SessionExercise => !!e),
         [activeSession?.exercises]);
 
+    const activeMeso = useStore(s => s.activeMeso);
+    const isRpEligible = useMemo(
+        () => Boolean(config?.rpEnabled) && isRpFeedbackEligible(activeSession, activeMeso),
+        [config?.rpEnabled, activeSession, activeMeso],
+    );
+    const pendingFeedbackMuscles = useMemo(
+        () =>
+            isRpEligible
+                ? getPendingFeedbackMuscles({
+                      session: activeSession,
+                      meso: activeMeso,
+                      logs: Array.isArray(logs) ? logs : [],
+                      library: Array.isArray(exercises) ? exercises : [],
+                  })
+                : [],
+        [isRpEligible, activeSession, activeMeso, logs, exercises],
+    );
+
     const normalizedTemplateSlots = useMemo(() => sessionExercises.map(ex => {
         const workingSetCount = ex.sets.filter(set => set.type !== 'warmup').length;
+        const rawCount = workingSetCount || ex.sets.length || 1;
         return {
             muscle: ex.muscle,
-            setTarget: Math.max(1, workingSetCount || ex.sets.length || 1),
+            setTarget: Math.max(1, rawCount - (ex.rpSetDelta || 0)),
             exerciseId: ex.id,
             reps: ex.targetReps,
             setType: normalizeTemplateSetType(ex.sets),
@@ -265,9 +297,21 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
             let startTime = prev.startTime;
             if (completing && !startTime) startTime = Date.now();
 
+            let nextSessionFeedback = prev.sessionFeedback;
+            if (!completing && nextSessionFeedback) {
+                const nextByExercise = { ...(nextSessionFeedback.byExercise || {}) };
+                delete nextByExercise[exInstanceId];
+                nextSessionFeedback = {
+                    ...nextSessionFeedback,
+                    byExercise: nextByExercise,
+                    dismissedExerciseIds: (nextSessionFeedback.dismissedExerciseIds || []).filter(id => id !== exInstanceId),
+                };
+            }
+
             return {
                 ...prev,
                 startTime,
+                ...(nextSessionFeedback !== prev.sessionFeedback ? { sessionFeedback: nextSessionFeedback } : {}),
                 exercises: (prev.exercises || []).map(e => e.instanceId === exInstanceId ? {
                     ...e,
                     sets: (e.sets || []).map(s => {
@@ -292,6 +336,16 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         });
 
         if (willComplete) {
+            if (ex && config?.rpEnabled && isRpFeedbackEligible(currentSession, currentMeso)) {
+                const updatedSets = (ex.sets || []).map(s => (s.id === setId ? { ...s, completed: true } : s));
+                if (isExerciseFinished({ sets: updatedSets })) {
+                    const snapshot = getSessionFeedbackSnapshot(currentSession);
+                    const isDismissed = (snapshot.dismissedExerciseIds || []).includes(exInstanceId);
+                    if (!snapshot.byExercise[exInstanceId] && !isDismissed) {
+                        setFeedbackSheetExerciseId(exInstanceId);
+                    }
+                }
+            }
             triggerHaptic('success');
             const isMetabolite = currentMeso?.mesoType === 'metabolite';
             let dur = isMetabolite ? 60 : 120;
@@ -366,7 +420,182 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
             });
         }
 
-    }, [setActiveSession, setRestTimer]);
+    }, [config?.rpEnabled, setActiveSession, setRestTimer]);
+
+    const handleSkipExerciseSetsFinished = useCallback((exInstanceId: number) => {
+        const state = useStore.getState();
+        const session = state.activeSession;
+        const meso = state.activeMeso;
+        if (!session || !meso || !config?.rpEnabled) return;
+        if (!isRpFeedbackEligible(session, meso)) return;
+        const ex = (session.exercises || []).find(e => e.instanceId === exInstanceId);
+        if (!ex || !isExerciseFinished(ex)) return;
+        const snapshot = getSessionFeedbackSnapshot(session);
+        if (snapshot.byExercise[exInstanceId]) return;
+        if ((snapshot.dismissedExerciseIds || []).includes(exInstanceId)) return;
+        setFeedbackSheetExerciseId(exInstanceId);
+    }, [config?.rpEnabled]);
+
+    const handleSaveInlineFeedback = useCallback((payload: RpInlineFeedbackPayload) => {
+        const state = useStore.getState();
+        const session = state.activeSession;
+        const meso = state.activeMeso;
+        if (!session) return;
+
+        const now = Date.now();
+        const snapshot = getSessionFeedbackSnapshot(session);
+        const nextByExercise = {
+            ...snapshot.byExercise,
+            [payload.exerciseInstanceId]: {
+                exerciseId: payload.exerciseId,
+                instanceId: payload.exerciseInstanceId,
+                muscle: payload.muscle,
+                jointPain: payload.jointPain,
+                updatedAt: now,
+            },
+        };
+
+        const painValuesForMuscle = Object.values(nextByExercise)
+            .filter(item => item.muscle === payload.muscle)
+            .map(item => item.jointPain);
+        const worstPain = painValuesForMuscle.length > 0
+            ? Math.max(...painValuesForMuscle)
+            : payload.jointPain;
+
+        const prevMuscle = snapshot.byMuscle[payload.muscle];
+        const soreness = typeof payload.soreness === 'number' ? payload.soreness : prevMuscle?.soreness;
+        const pump = typeof payload.pump === 'number' ? payload.pump : prevMuscle?.pump;
+        const workload = typeof payload.workload === 'number' ? payload.workload : prevMuscle?.workload;
+        const manualOverride = payload.manualOverride !== undefined ? payload.manualOverride : prevMuscle?.manualOverride;
+
+        const autoDelta =
+            typeof pump === 'number' && typeof workload === 'number'
+                ? computePriorityAwareSetDelta({
+                      jointPain: worstPain,
+                      soreness: soreness ?? 0,
+                      pump,
+                      workload,
+                      priority: meso?.musclePriorities?.[payload.muscle],
+                      volumeProfile: meso?.volumeProfile,
+                      rpPhase: meso?.rpPhase,
+                      ratingClamp: getRpRatingClamp(meso),
+                  })
+                : prevMuscle?.adjustment;
+
+        const adjustment = typeof manualOverride === 'number' ? manualOverride : autoDelta;
+        const nextDismissed = (snapshot.dismissedExerciseIds || []).filter(
+            id => id !== payload.exerciseInstanceId,
+        );
+
+        const nextByMuscle = {
+            ...snapshot.byMuscle,
+            [payload.muscle]: {
+                muscle: payload.muscle,
+                ...(typeof soreness === 'number' ? { soreness } : {}),
+                ...(typeof pump === 'number' ? { pump } : {}),
+                ...(typeof workload === 'number' ? { workload } : {}),
+                jointPain: worstPain,
+                ...(typeof adjustment === 'number' ? { adjustment } : {}),
+                ...(typeof manualOverride === 'number' ? { manualOverride } : {}),
+                updatedAt: now,
+            },
+        };
+
+        setActiveSession(prev =>
+            prev
+                ? {
+                      ...prev,
+                      sessionFeedback: {
+                          byExercise: nextByExercise,
+                          byMuscle: nextByMuscle,
+                          dismissedExerciseIds: nextDismissed,
+                      },
+                  }
+                : prev,
+        );
+
+        recordExerciseSfrFeedback(payload.exerciseId, {
+            jointPain: payload.jointPain,
+            ...(typeof pump === 'number' ? { pump } : {}),
+            ...(typeof soreness === 'number' ? { soreness } : {}),
+        });
+
+        if (meso && isRpFeedbackEligible(session, meso)) {
+            const safeLogs = Array.isArray(logs) ? logs : [];
+            const safeLib = Array.isArray(exercises) ? exercises : [];
+            const priorLoc =
+                typeof payload.soreness === 'number'
+                    ? findMostRecentPreviousDayForMuscle({
+                          muscle: payload.muscle,
+                          mesoId: meso.id,
+                          logs: safeLogs,
+                          library: safeLib,
+                          meso,
+                          excludeWeek: session.week || meso.week,
+                          excludeDayIdx: session.dayIdx,
+                      })
+                    : null;
+
+            const retrospectiveUpdates =
+                priorLoc && typeof payload.soreness === 'number'
+                    ? [{ week: priorLoc.week, dayIdx: priorLoc.dayIdx, muscle: payload.muscle, soreness: payload.soreness }]
+                    : undefined;
+
+            const entriesByMuscle: Record<string, FeedbackEntry> = {};
+            if (typeof pump === 'number' && typeof workload === 'number' && typeof adjustment === 'number') {
+                const exerciseJointPain: Record<string, number> = {};
+                Object.values(nextByExercise).forEach(entry => {
+                    if (entry.muscle === payload.muscle) {
+                        exerciseJointPain[String(entry.instanceId)] = entry.jointPain;
+                    }
+                });
+                entriesByMuscle[payload.muscle] = {
+                    soreness: soreness ?? 0,
+                    performance: worstPain === 3 ? 3 : workload,
+                    adjustment,
+                    pump,
+                    workload,
+                    jointPain: worstPain,
+                    dayIdx: session.dayIdx,
+                    exerciseJointPain,
+                    updatedAt: now,
+                };
+            }
+
+            if (Object.keys(entriesByMuscle).length > 0 || (retrospectiveUpdates && retrospectiveUpdates.length > 0)) {
+                setRpFeedback(prev =>
+                    applySessionFeedbackToMap({
+                        prevMap: prev,
+                        meso,
+                        week: session.week || meso.week,
+                        dayIdx: session.dayIdx,
+                        entriesByMuscle,
+                        retrospectiveUpdates,
+                    }),
+                );
+            }
+        }
+
+        triggerHaptic('success');
+        setFeedbackSheetExerciseId(null);
+    }, [exercises, logs, setActiveSession, setRpFeedback]);
+
+    const handleDismissInlineFeedback = useCallback((exInstanceId: number) => {
+        setActiveSession(prev => {
+            if (!prev) return prev;
+            const snapshot = getSessionFeedbackSnapshot(prev);
+            const dismissed = snapshot.dismissedExerciseIds || [];
+            if (dismissed.includes(exInstanceId)) return prev;
+            return {
+                ...prev,
+                sessionFeedback: {
+                    ...snapshot,
+                    dismissedExerciseIds: [...dismissed, exInstanceId],
+                },
+            };
+        });
+        setFeedbackSheetExerciseId(null);
+    }, [setActiveSession]);
 
     const detectPRs = useCallback((): boolean => {
         if (!historicalReady) return false;
@@ -443,7 +672,17 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         const isPR = detectPRs();
         setHasNewPR(isPR);
 
-        if (config?.rpEnabled && !currentActiveMeso?.isDeload) {
+        const eligible = Boolean(config?.rpEnabled) && isRpFeedbackEligible(currentActiveSession, currentActiveMeso);
+        const pendingMuscles = eligible
+            ? getPendingFeedbackMuscles({
+                  session: currentActiveSession,
+                  meso: currentActiveMeso,
+                  logs: Array.isArray(logs) ? logs : [],
+                  library: Array.isArray(exercises) ? exercises : [],
+              })
+            : [];
+
+        if (eligible && pendingMuscles.length > 0) {
             setShowFeedbackModal(true);
         } else {
             if (isPR) {
@@ -453,7 +692,7 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
                 onFinishCallback();
             }
         }
-    }, [onFinishCallback, config, detectPRs, fireConfetti, updateTemplate, normalizedTemplateSlots, normalizedTemplatePlan, setProgram, setActiveMeso, setRestTimer]);
+    }, [onFinishCallback, config, detectPRs, fireConfetti, updateTemplate, normalizedTemplateSlots, normalizedTemplatePlan, setProgram, setActiveMeso, setRestTimer, logs, exercises]);
 
     // --- NEW: Handle Discard/Reset Session ---
     const handleDiscardSession = useCallback(() => {
@@ -469,6 +708,10 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         onDiscardCallback();
     }, [setRestTimer, onDiscardCallback]);
 
+    const handleSaveFeedbackDetails = useCallback((details: Record<string, FeedbackEntry>) => {
+        latestFeedbackDetailsRef.current = details || {};
+    }, []);
+
     const handleSaveFeedback = useCallback((feedbackData: Record<string, any>) => {
         const session = useStore.getState().activeSession;
         if (!session) return;
@@ -479,34 +722,127 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         const { mesoId, week } = session;
         const activeMesoForClamp = useStore.getState().activeMeso;
         const maxClamp = getRpRatingClamp(activeMesoForClamp);
-        setRpFeedback(prev => {
-            const newFb = { ...prev };
-            const prevMesoFb = newFb[mesoId] ? { ...newFb[mesoId] } : {};
-            const prevWeekFb = prevMesoFb[week] ? { ...prevMesoFb[week] } : {};
-            Object.keys(feedbackData).forEach(m => {
-                const incoming = feedbackData[m];
-                const existing = prevWeekFb[m];
-                if (existing && incoming) {
-                    const mergedAdj = Math.max(-maxClamp, Math.min(maxClamp, (existing.adjustment || 0) + (incoming.adjustment || 0)));
-                    prevWeekFb[m] = {
-                        soreness: Math.max(existing.soreness ?? 0, incoming.soreness ?? 0),
-                        performance: Math.round(((existing.performance ?? 1) + (incoming.performance ?? 1)) / 2),
-                        adjustment: mergedAdj,
-                    };
-                } else {
-                    prevWeekFb[m] = incoming
-                        ? {
-                              ...incoming,
-                              adjustment: Math.max(-maxClamp, Math.min(maxClamp, incoming.adjustment || 0)),
-                          }
-                        : incoming;
+        const detailMap = latestFeedbackDetailsRef.current || {};
+        const now = Date.now();
+        const safeLogs = Array.isArray(logs) ? logs : [];
+        const safeLib = Array.isArray(exercises) ? exercises : [];
+
+        // Build full day-scoped feedback entries by merging modal payload + inline ratings
+        const entriesByMuscle: Record<string, FeedbackEntry> = {};
+        const retrospectiveUpdates: Array<{ week: number; dayIdx: number; muscle: MuscleGroup; soreness: number }> = [];
+
+        Object.keys(feedbackData || {}).forEach(m => {
+            const incoming = feedbackData[m];
+            if (!incoming) return;
+            const detail = detailMap[m];
+            const adj = Math.max(-maxClamp, Math.min(maxClamp, Number(incoming.adjustment) || 0));
+            entriesByMuscle[m] = {
+                soreness: incoming.soreness ?? detail?.soreness ?? 0,
+                performance: incoming.performance ?? detail?.performance ?? 1,
+                adjustment: adj,
+                pump: detail?.pump,
+                workload: detail?.workload,
+                jointPain: detail?.jointPain,
+                dayIdx: session.dayIdx,
+                exerciseJointPain: detail?.exerciseJointPain,
+                updatedAt: now,
+            };
+
+            if (activeMesoForClamp && typeof incoming.soreness === 'number') {
+                const priorLoc = findMostRecentPreviousDayForMuscle({
+                    muscle: m as MuscleGroup,
+                    mesoId: activeMesoForClamp.id,
+                    logs: safeLogs,
+                    library: safeLib,
+                    meso: activeMesoForClamp,
+                    excludeWeek: week,
+                    excludeDayIdx: session.dayIdx,
+                });
+                if (priorLoc) {
+                    retrospectiveUpdates.push({
+                        week: priorLoc.week,
+                        dayIdx: priorLoc.dayIdx,
+                        muscle: m as MuscleGroup,
+                        soreness: incoming.soreness,
+                    });
                 }
-            });
-            prevMesoFb[week] = prevWeekFb;
-            newFb[mesoId] = prevMesoFb;
-            return newFb;
+            }
         });
 
+        // Synchronize activeSession.sessionFeedback synchronously before onFinishCallback reads it (Bug #10)
+        if (Object.keys(entriesByMuscle).length > 0) {
+            const prevSnapshot = getSessionFeedbackSnapshot(session);
+            const nextByMuscle = { ...prevSnapshot.byMuscle };
+            const nextByExercise = { ...prevSnapshot.byExercise };
+            const exByInstance = new Map((session.exercises || []).map(e => [String(e.instanceId), e]));
+            const exById = new Map((session.exercises || []).map(e => [String(e.id), e]));
+
+            Object.entries(entriesByMuscle).forEach(([m, entry]) => {
+                const muscle = m as MuscleGroup;
+                const prevM = nextByMuscle[m];
+                nextByMuscle[m] = {
+                    muscle,
+                    soreness: entry.soreness,
+                    pump: entry.pump ?? prevM?.pump,
+                    workload: entry.workload ?? entry.performance ?? prevM?.workload,
+                    jointPain: entry.jointPain ?? prevM?.jointPain,
+                    adjustment: entry.adjustment,
+                    updatedAt: now,
+                };
+                if (entry.exerciseJointPain) {
+                    Object.entries(entry.exerciseJointPain).forEach(([exKey, pain]) => {
+                        const matchedEx = exByInstance.get(exKey) ?? exById.get(exKey);
+                        if (matchedEx) {
+                            nextByExercise[matchedEx.instanceId] = {
+                                exerciseId: String(matchedEx.id),
+                                instanceId: matchedEx.instanceId,
+                                muscle: resolvePrimaryMuscle(matchedEx, safeLib),
+                                jointPain: pain,
+                                updatedAt: now,
+                            };
+                        }
+                    });
+                }
+            });
+
+            useStore.getState().setActiveSession({
+                ...session,
+                sessionFeedback: {
+                    ...prevSnapshot,
+                    byExercise: nextByExercise,
+                    byMuscle: nextByMuscle,
+                },
+            });
+        }
+
+        if (activeMesoForClamp && isRpFeedbackEligible(session, activeMesoForClamp)) {
+            if (Object.keys(entriesByMuscle).length > 0 || retrospectiveUpdates.length > 0) {
+                setRpFeedback(prev =>
+                    applySessionFeedbackToMap({
+                        prevMap: prev,
+                        meso: activeMesoForClamp,
+                        week: week || activeMesoForClamp.week,
+                        dayIdx: session.dayIdx,
+                        entriesByMuscle,
+                        retrospectiveUpdates,
+                    }),
+                );
+            }
+        } else if (Object.keys(entriesByMuscle).length > 0) {
+            setRpFeedback(prev => {
+                const newFb = { ...prev };
+                const prevMesoFb = newFb[mesoId] ? { ...newFb[mesoId] } : {};
+                const prevWeekFb = prevMesoFb[week] ? { ...prevMesoFb[week] } : {};
+                Object.entries(entriesByMuscle).forEach(([m, incoming]) => {
+                    prevWeekFb[m] = incoming;
+                });
+                prevMesoFb[week] = prevWeekFb;
+                newFb[mesoId] = prevMesoFb;
+                return newFb;
+            });
+        }
+
+        latestFeedbackDetailsRef.current = {};
         setShowFeedbackModal(false);
 
         if (hasNewPR) {
@@ -515,7 +851,7 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         } else {
             onFinishCallback();
         }
-    }, [setRpFeedback, onFinishCallback, hasNewPR, fireConfetti, setRestTimer]);
+    }, [exercises, logs, setRpFeedback, onFinishCallback, hasNewPR, fireConfetti, setRestTimer]);
 
     const dismissPRSuccess = useCallback(() => {
         setRestTimer({ active: false, timeLeft: 0, duration: 0, endAt: 0 }); // Extra failsafe
@@ -556,6 +892,13 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         openMenuId, setOpenMenuId,
         showFinishModal, setShowFinishModal,
         showFeedbackModal, setShowFeedbackModal,
+        feedbackSheetExerciseId, setFeedbackSheetExerciseId,
+        isRpEligible,
+        pendingFeedbackMuscles,
+        handleSkipExerciseSetsFinished,
+        handleSaveInlineFeedback,
+        handleDismissInlineFeedback,
+        handleSaveFeedbackDetails,
         replacingExId, setReplacingExId,
         replaceFilter, setReplaceFilter,
         addingExercise, setAddingExercise,
@@ -587,6 +930,13 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         openMenuId,
         showFinishModal,
         showFeedbackModal,
+        feedbackSheetExerciseId,
+        isRpEligible,
+        pendingFeedbackMuscles,
+        handleSkipExerciseSetsFinished,
+        handleSaveInlineFeedback,
+        handleDismissInlineFeedback,
+        handleSaveFeedbackDetails,
         replacingExId,
         replaceFilter,
         addingExercise,

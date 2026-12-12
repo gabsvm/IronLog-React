@@ -53,6 +53,11 @@ export interface SortableExerciseCardProps {
     sorenessDue?: boolean;
     onAnswerSoreness?: (soreness: number, recovery: boolean) => void;
     onAnswerMuscleSoreness?: (muscle: MuscleGroup, soreness: number, recovery: boolean) => void;
+    weekTargetRir?: number;
+    isRpEligible?: boolean;
+    isFeedbackDone?: boolean;
+    onOpenFeedbackSheet?: (exInstanceId: number) => void;
+    onSkipRemainingSetsFeedback?: (exInstanceId: number) => void;
 }
 
 export const useSortableExerciseCardState = ({
@@ -94,6 +99,11 @@ export const useSortableExerciseCardState = ({
     sorenessDue,
     onAnswerSoreness,
     onAnswerMuscleSoreness,
+    weekTargetRir,
+    isRpEligible,
+    isFeedbackDone,
+    onOpenFeedbackSheet,
+    onSkipRemainingSetsFeedback,
 }: SortableExerciseCardProps) => {
     const resolvedMoveUp = useMemo(() => {
         if (onMoveUp) return onMoveUp;
@@ -253,14 +263,16 @@ export const useSortableExerciseCardState = ({
             return recommendProgression({
                 sets: working,
                 range: parseTargetReps(ex.targetReps),
-                rirTarget: typeof config?.rpTargetRIR === 'number' ? config.rpTargetRIR : 2,
+                rirTarget: typeof weekTargetRir === 'number'
+                    ? weekTargetRir
+                    : (typeof config?.rpTargetRIR === 'number' ? config.rpTargetRIR : 2),
                 unit,
                 equipment: ex.equipment,
                 isBodyweight: ex.isBodyweight,
             });
         }
         return null;
-    }, [logs, ex.id, ex.targetReps, ex.equipment, isCardio, ex.isBodyweight, ex.isIsometric, unit, config?.rpTargetRIR]);
+    }, [logs, ex.id, ex.targetReps, ex.equipment, isCardio, ex.isBodyweight, ex.isIsometric, unit, weekTargetRir, config?.rpTargetRIR]);
 
 
 
@@ -553,6 +565,11 @@ export const useSortableExerciseCardState = ({
         onPinNoteToLibrary,
         sorenessDue,
         onAnswerSoreness: resolvedAnswerSoreness,
+        weekTargetRir,
+        isRpEligible,
+        isFeedbackDone,
+        onOpenFeedbackSheet,
+        onSkipRemainingSetsFeedback,
     };
 };
 

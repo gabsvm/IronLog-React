@@ -71,8 +71,15 @@ export const getLastLogForExercise = (exerciseId: string, logs: Log[], library?:
         const exercises = log.exercises;
         if (!Array.isArray(exercises)) continue;
         const ex = exercises.find(e => e && (groupIds ? groupIds.has(String(e.id)) : e.id === exerciseId));
-        if (ex && ex.sets && Array.isArray(ex.sets) && ex.sets.some(s => s && s.completed)) {
-            return ex.sets;
+        if (ex && ex.sets && Array.isArray(ex.sets)) {
+            const completedWorking = ex.sets.filter(s => s && s.completed && s.type !== 'warmup');
+            if (completedWorking.length > 0) {
+                return completedWorking;
+            }
+            const completedAny = ex.sets.filter(s => s && s.completed);
+            if (completedAny.length > 0) {
+                return completedAny;
+            }
         }
     }
     return null;

@@ -125,6 +125,8 @@ export interface WorkoutSet {
   avtRoundId?: number;  // ID compartido entre todos los hops de un mismo round AVT
   isLastHop?: boolean;  // true en el hop donde se llegó al fallo
   limitingSide?: UnilateralSide;
+  /** True when this row was auto-added by RP set progression (shows target RIR in REPS slot). */
+  isAddedRpSet?: boolean;
 }
 
 export type WeightUnit = 'kg' | 'lb';
@@ -144,6 +146,8 @@ export interface SessionExercise extends ExerciseDef {
   substitutionGroup?: string;
   programSourceName?: string;
   targetMuscle?: MuscleGroup;
+  /** Net RP feedback set delta applied to this slot vs base template. */
+  rpSetDelta?: number;
 }
 
 export interface ActiveSession {
@@ -162,6 +166,7 @@ export interface ActiveSession {
   recoveryMuscles?: string[];
   deloadCondensed?: boolean;
   inlineJointPain?: Record<string, number>;
+  sessionFeedback?: SessionFeedbackState;
 }
 
 export interface ProgramSlot {
@@ -299,12 +304,45 @@ export interface Log {
    * older logs; readers fall back to endTime. Never required locally.
    */
   updatedAt?: number;
+  /** RP 1:1 session feedback snapshot persisted locally on the workout log. */
+  sessionFeedback?: Record<string, FeedbackEntry>;
 }
 
 export interface FeedbackEntry {
-  soreness: number;
-  performance: number;
-  adjustment: number;
+  soreness: number;      // 0..3 (0=Never, 1=Healed a while ago, 2=Healed just on time, 3=Still sore!)
+  performance: number;   // 0..3 (workload/pain scale: 0=Not enough, 1=Just right, 2=Pushed my limits, 3=Too much)
+  adjustment: number;    // -2..+2
+  pump?: number;         // 0..2 (0=Low pump, 1=Moderate pump, 2=Amazing pump)
+  workload?: number;     // 0..3 (0=Not enough, 1=Just right, 2=Pushed my limits, 3=Too much)
+  jointPain?: number;    // 0..3
+  dayIdx?: number;
+  exerciseJointPain?: Record<string, number>;
+  updatedAt?: number;
+}
+
+export interface ExerciseFeedbackEntry {
+  exerciseId: string;
+  instanceId: number;
+  muscle: MuscleGroup;
+  jointPain: number; // 0..3
+  updatedAt: number;
+}
+
+export interface MuscleSessionFeedback {
+  muscle: MuscleGroup;
+  soreness?: number;     // 0..3
+  pump?: number;         // 0..2
+  workload?: number;     // 0..3
+  jointPain?: number;    // 0..3
+  adjustment?: number;
+  manualOverride?: number;
+  updatedAt: number;
+}
+
+export interface SessionFeedbackState {
+  byExercise: Record<number, ExerciseFeedbackEntry>;
+  byMuscle: Record<string, MuscleSessionFeedback>;
+  dismissedExerciseIds?: number[];
 }
 
 export interface TutorialState {

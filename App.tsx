@@ -220,7 +220,7 @@ const AppContent = () => {
     // Q18: shortcut/widget launch flow lives in hooks/useShortcutLaunch.
     useShortcutLaunch({
         isAppLoading, activeMeso, logs, program, exercises,
-        lang, rpFeedback, config, setActiveSession, setView,
+        lang, rpFeedback, config, bodyWeightKg: userProfile?.bodyWeight, setActiveSession, setView,
     });
 
     // --- DATA MANAGEMENT ---

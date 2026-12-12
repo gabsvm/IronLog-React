@@ -7,7 +7,8 @@ import { Icon } from '../../components/ui/Icon';
 import { formatDate, formatDurationShort, getTranslated } from '../../utils';
 import { toDisplay, unitLabel } from '../../utils/units';
 import { TRANSLATIONS } from '../../constants/translations';
-import { formatInteger } from '../../utils/i18n';
+import { formatInteger, pickLang } from '../../utils/i18n';
+import { getLogRpFeedbackEntries } from '../../utils/rpFeedbackEngine';
 import { AppContext } from '../../context/app/appContexts';
 import { getLogBodyWeight, getSetLoadVolume } from '../../utils/trainingMetrics';
 
@@ -34,6 +35,15 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
     const app = useContext(AppContext);
     const userProfile = app?.userProfile;
     const h = TRANSLATIONS[lang].copy.historyDetail;
+    const rpFeedback = app?.rpFeedback;
+    const rpFeedbackItems = useMemo(() => {
+        const labels = TRANSLATIONS[lang].muscle as Record<string, string>;
+        return getLogRpFeedbackEntries(log, rpFeedback).map(({ muscle, entry }) => ({
+            muscle,
+            label: labels[muscle] || muscle,
+            entry,
+        }));
+    }, [lang, log, rpFeedback]);
     const [draft, setDraft] = useState<Log | null>(null);
     const [errors, setErrors] = useState<EditErrors>({});
     const [emptyError, setEmptyError] = useState(false);
@@ -144,6 +154,36 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                     <SummaryCell icon="CheckCircle" label={TRANSLATIONS[lang].copy.historyDetail.sets} value={String(summary.sets)} />
                     <SummaryCell icon="TrendingUp" label={TRANSLATIONS[lang].copy.historyDetail.volume} value={summary.volume > 0 ? `${formatInteger(toDisplay(summary.volume, unit), lang)} ${weightSuffix}` : '—'} />
                 </section>
+                {!editing && rpFeedbackItems.length > 0 && (
+                    <section data-testid="history-rp-feedback" className="mt-4 rounded-[8px] border border-border-subtle bg-surface-raised p-3.5">
+                        <div className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-primary-400">
+                            {pickLang(lang, { es: 'Feedback RP', en: 'RP Feedback' })}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {rpFeedbackItems.map(({ muscle, label, entry }) => {
+                                const adj = Number(entry.adjustment) || 0;
+                                const adjLabel = adj > 0 ? `+${adj}` : adj < 0 ? String(adj) : '0';
+                                return (
+                                    <span
+                                        key={muscle}
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] border border-border-subtle bg-surface-base px-2.5 py-1 text-xs font-semibold text-zinc-200"
+                                    >
+                                        <span>{label}</span>
+                                        <span className={`font-black ${
+                                            adj > 0
+                                                ? 'text-primary-400'
+                                                : adj < 0
+                                                    ? 'text-amber-400'
+                                                    : 'text-zinc-400'
+                                        }`}>
+                                            {adjLabel} {pickLang(lang, { es: 'series', en: 'sets' })}
+                                        </span>
+                                    </span>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
 
                 {confirmDiscard && (
                     <div role="alertdialog" aria-label={h.discardTitle} className="mb-4 rounded-[8px] border border-amber-500/40 bg-amber-500/10 p-4">

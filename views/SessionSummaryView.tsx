@@ -13,6 +13,7 @@ import { TRANSLATIONS } from '../constants/translations';
 import { getTranslated, formatDurationShort } from '../utils';
 import { shareFileOrDownload } from '../utils/shareFile';
 import { pickLang, formatInteger } from '../utils/i18n';
+import { getLogRpFeedbackEntries } from '../utils/rpFeedbackEngine';
 
 interface SessionSummaryViewProps {
     log: Log;
@@ -20,7 +21,7 @@ interface SessionSummaryViewProps {
 }
 
 export const SessionSummaryView: React.FC<SessionSummaryViewProps> = ({ log, onClose }) => {
-    const { lang, userProfile, config } = useApp();
+    const { lang, userProfile, config, rpFeedback } = useApp();
     const unit = resolveWeightUnit(config);
 
     const isDetached = log.mesoId < 0 || log.dayIdx < 0 || log.week < 0;
@@ -45,6 +46,16 @@ export const SessionSummaryView: React.FC<SessionSummaryViewProps> = ({ log, onC
         const labels = TRANSLATIONS[lang].muscle as Record<string, string>;
         return { volume, sets, muscles: Array.from(muscles).map(m => labels[m] || m) };
     }, [log, userProfile?.bodyWeight, lang]);
+
+    const rpFeedbackItems = useMemo(() => {
+        if (isDetached) return [];
+        const labels = TRANSLATIONS[lang].muscle as Record<string, string>;
+        return getLogRpFeedbackEntries(log, rpFeedback).map(({ muscle, entry }) => ({
+            muscle,
+            label: labels[muscle] || muscle,
+            entry,
+        }));
+    }, [isDetached, lang, log, rpFeedback]);
 
     type PreparedImage = { blob: Blob; filename: string; title: string; mime: string };
     const [showShareSheet, setShowShareSheet] = useState(false);
@@ -246,6 +257,57 @@ export const SessionSummaryView: React.FC<SessionSummaryViewProps> = ({ log, onC
                                     {m}
                                 </span>
                             ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* RP Feedback & Next Week Adaptation */}
+                {rpFeedbackItems.length > 0 && (
+                    <div data-testid="summary-rp-feedback" className="mx-auto mt-5 w-full max-w-sm rounded-[8px] border border-[rgb(var(--border-subtle))] bg-[rgb(var(--surface-raised))] p-3.5">
+                        <div className="mb-2.5 flex items-center justify-between">
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-primary-400">
+                                {pickLang(lang, { es: 'Adaptación RP · Próxima exposición', en: 'RP Adaptation · Next exposure' })}
+                            </span>
+                        </div>
+                        <div className="space-y-2">
+                            {rpFeedbackItems.map(({ muscle, label, entry }) => {
+                                const adj = Number(entry.adjustment) || 0;
+                                const adjLabel = adj > 0
+                                    ? `+${adj} ${pickLang(lang, { es: adj === 1 ? 'serie' : 'series', en: adj === 1 ? 'set' : 'sets' })}`
+                                    : adj < 0
+                                        ? `${adj} ${pickLang(lang, { es: Math.abs(adj) === 1 ? 'serie' : 'series', en: Math.abs(adj) === 1 ? 'set' : 'sets' })}`
+                                        : pickLang(lang, { es: 'Mantener', en: 'Keep' });
+                                const volVal = entry.workload ?? entry.performance;
+                                return (
+                                    <div key={muscle} className="flex items-center justify-between gap-2 rounded-[6px] border border-[rgb(var(--border-subtle)/0.6)] bg-[rgb(var(--surface-base))] px-3 py-2">
+                                        <div className="min-w-0">
+                                            <div className="truncate text-xs font-bold text-[rgb(var(--text-primary))]">{label}</div>
+                                            <div className="mt-0.5 text-[11px] text-muted">
+                                                {typeof entry.pump === 'number' && (
+                                                    <span>
+                                                        {pickLang(lang, { es: 'Bombeo', en: 'Pump' })}: {entry.pump === 2 ? pickLang(lang, { es: 'Brutal', en: 'Amazing' }) : entry.pump === 1 ? pickLang(lang, { es: 'Mod', en: 'Mod' }) : pickLang(lang, { es: 'Bajo', en: 'Low' })}
+                                                    </span>
+                                                )}
+                                                {typeof volVal === 'number' && (
+                                                    <span>
+                                                        {typeof entry.pump === 'number' ? ' · ' : ''}
+                                                        {pickLang(lang, { es: 'Volumen', en: 'Vol' })}: {volVal === 0 ? pickLang(lang, { es: 'Poco', en: 'Low' }) : volVal === 1 ? pickLang(lang, { es: 'Óptimo', en: 'Right' }) : volVal === 2 ? pickLang(lang, { es: 'Límite', en: 'Hard' }) : pickLang(lang, { es: 'Exceso', en: 'Too much' })}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <span className={`shrink-0 rounded-[4px] px-2 py-0.5 text-[11px] font-black ${
+                                            adj > 0
+                                                ? 'bg-primary-500/20 text-primary-300'
+                                                : adj < 0
+                                                    ? 'bg-amber-500/20 text-amber-300'
+                                                    : 'bg-zinc-500/15 text-zinc-300'
+                                        }`}>
+                                            {adjLabel}
+                                        </span>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                 )}

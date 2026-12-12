@@ -26,6 +26,7 @@ interface Props {
     isDeload?: boolean;
     sessionWeek?: number;
     bodyWeightKg?: number;
+    weekTargetRir?: number;
 
     // Handlers
     onSetUpdate: (exId: number, setId: number, field: keyof WorkoutSet, value: any) => void;
@@ -65,6 +66,7 @@ export const ExerciseCardSets: React.FC<Props> = React.memo(({
     isDeload,
     sessionWeek,
     bodyWeightKg,
+    weekTargetRir,
     onSetUpdate,
     onSetComplete,
     onSetTypeChange,
@@ -82,7 +84,9 @@ export const ExerciseCardSets: React.FC<Props> = React.memo(({
     const firstLoggedReps = Number(regularSets[0]?.reps || 0);
     const myorepMatchTargetReps = firstLoggedReps > 0 ? firstLoggedReps : undefined;
     const isStartingWeight = completedCount === 0;
-    const targetRirValue = typeof config?.rpTargetRIR === 'number' ? config.rpTargetRIR : 3;
+    const targetRirValue = typeof weekTargetRir === 'number'
+        ? weekTargetRir
+        : (typeof config?.rpTargetRIR === 'number' ? config.rpTargetRIR : 3);
 
     return (
     <>
@@ -220,7 +224,7 @@ export const ExerciseCardSets: React.FC<Props> = React.memo(({
                     isActiveProtocolSet={isEMOM && activeEmomMinute === idx + 1}
                     isNextSet={nextSetIdx === idx}
                     showRIR={Boolean(config?.showRIR)}
-                    targetRir={typeof config?.rpTargetRIR === 'number' ? config.rpTargetRIR : 3}
+                    targetRir={targetRirValue}
                     unit={unit}
                 />
             ))}

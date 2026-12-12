@@ -13,7 +13,7 @@ const STATUS_COPY = {
 };
 
 export const HomeWeekDayList: React.FC<{ state: HomeViewState }> = ({ state }) => {
-    const { safeProgram, selectedDayIdx, setSelectedDayIdx, uniqueDaysDone, nextWorkoutIdx, lang, h, t, tm } = state;
+    const { safeProgram, daySetSummaries, selectedDayIdx, setSelectedDayIdx, uniqueDaysDone, nextWorkoutIdx, lang, h, t, tm } = state;
     const ui = pickLang(lang, STATUS_COPY);
 
     if (safeProgram.length === 0) return null;
@@ -25,7 +25,9 @@ export const HomeWeekDayList: React.FC<{ state: HomeViewState }> = ({ state }) =
                 const isToday = idx === nextWorkoutIdx;
                 const isSelected = idx === selectedDayIdx;
                 const slots = day.slots || [];
-                const totalSets = slots.reduce((sum: number, slot: any) => sum + (slot.setTarget || 3), 0);
+                const projected = daySetSummaries?.[idx];
+                const totalSets = projected?.projectedTotal ?? slots.reduce((sum: number, slot: any) => sum + (slot.setTarget || 3), 0);
+                const netDelta = projected?.netDelta ?? 0;
                 const muscles = [...new Set(slots.map((slot: any) => tm(slot.muscle)).filter(Boolean))];
                 const dayName = String(getTranslated(day.dayName, lang));
                 const status = isDone ? t.completed : isToday ? h.today : ui.pending;
@@ -65,7 +67,21 @@ export const HomeWeekDayList: React.FC<{ state: HomeViewState }> = ({ state }) =
                         </span>
                         <span className="shrink-0 text-right">
                             <span className={`block text-[11px] font-bold uppercase tracking-wider ${isToday && !isDone ? 'text-primary-400' : 'text-muted'}`}>{status}</span>
-                            <span className="block text-xs text-muted tabular-nums">{totalSets} {h.setsLower}</span>
+                            <span className="inline-flex items-center justify-end gap-1.5 text-xs text-muted tabular-nums">
+                                <span>{totalSets} {h.setsLower}</span>
+                                {netDelta !== 0 && (
+                                    <span
+                                        data-testid="home-day-rp-delta"
+                                        className={`rounded-[3px] px-1 py-0.5 text-[10px] font-extrabold leading-none ${
+                                            netDelta > 0
+                                                ? 'bg-primary-500/15 text-primary-300'
+                                                : 'bg-amber-500/15 text-amber-300'
+                                        }`}
+                                    >
+                                        {netDelta > 0 ? `+${netDelta} RP` : `${netDelta} RP`}
+                                    </span>
+                                )}
+                            </span>
                         </span>
                     </button>
                 );

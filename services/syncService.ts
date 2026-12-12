@@ -6,6 +6,7 @@ import { cloudSyncCache } from "./cloudSyncCache";
 import { isCloudLogsV2Enabled } from "./cloudLogsV2Flag";
 import type { CloudLogsV2Firestore } from "./cloudLogsV2";
 import { capBodyLogs, capCardioSessions, capCustomFoods, capNutritionLogs } from "./syncCaps";
+import { loadExerciseSfrHistory } from "../utils/rpAutoregulation";
 
 // Q21: V2 is loaded on demand so the flag-OFF build keeps it off the entry chunk.
 const loadCloudLogsV2 = async () => {
@@ -68,7 +69,13 @@ const uploadStateNow = async (userId: string, state: Partial<AppState> & { email
     if (shouldInclude('program')) rawMainData.program = state.program || [];
     if (shouldInclude('activeMeso')) rawMainData.activeMeso = serializeMeso(state.activeMeso) || null;
     if (state.activeSession !== undefined) rawMainData.activeSession = state.activeSession || null;
-    if (shouldInclude('config')) rawMainData.config = state.config || {};
+    if (shouldInclude('config') || (shouldInclude('rpFeedback') && state.config)) {
+        const sfrHistory = loadExerciseSfrHistory();
+        const baseConfig = state.config || {};
+        rawMainData.config = Object.keys(sfrHistory).length > 0
+            ? { ...baseConfig, exerciseSfrHistory: sfrHistory }
+            : baseConfig;
+    }
     if (shouldInclude('exercises')) rawMainData.exercises = state.exercises || [];
     if (shouldInclude('rpFeedback')) rawMainData.rpFeedback = state.rpFeedback || {};
     // S5: caps keep the NEWEST items by date (bodyLogs/cardio/foods are stored
