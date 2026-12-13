@@ -14,8 +14,6 @@ import {
     findMostRecentPreviousDayForMuscle,
     getPendingFeedbackMuscles,
     getSessionFeedbackSnapshot,
-    hasPreviousMuscleExposure,
-    isExerciseFinished,
     isRpFeedbackEligible,
     resolvePrimaryMuscle,
 } from '../utils/rpFeedbackEngine';
@@ -336,16 +334,6 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         });
 
         if (willComplete) {
-            if (ex && config?.rpEnabled && isRpFeedbackEligible(currentSession, currentMeso)) {
-                const updatedSets = (ex.sets || []).map(s => (s.id === setId ? { ...s, completed: true } : s));
-                if (isExerciseFinished({ sets: updatedSets })) {
-                    const snapshot = getSessionFeedbackSnapshot(currentSession);
-                    const isDismissed = (snapshot.dismissedExerciseIds || []).includes(exInstanceId);
-                    if (!snapshot.byExercise[exInstanceId] && !isDismissed) {
-                        setFeedbackSheetExerciseId(exInstanceId);
-                    }
-                }
-            }
             triggerHaptic('success');
             const isMetabolite = currentMeso?.mesoType === 'metabolite';
             let dur = isMetabolite ? 60 : 120;
@@ -420,21 +408,11 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
             });
         }
 
-    }, [config?.rpEnabled, setActiveSession, setRestTimer]);
+    }, [setActiveSession, setRestTimer]);
 
-    const handleSkipExerciseSetsFinished = useCallback((exInstanceId: number) => {
-        const state = useStore.getState();
-        const session = state.activeSession;
-        const meso = state.activeMeso;
-        if (!session || !meso || !config?.rpEnabled) return;
-        if (!isRpFeedbackEligible(session, meso)) return;
-        const ex = (session.exercises || []).find(e => e.instanceId === exInstanceId);
-        if (!ex || !isExerciseFinished(ex)) return;
-        const snapshot = getSessionFeedbackSnapshot(session);
-        if (snapshot.byExercise[exInstanceId]) return;
-        if ((snapshot.dismissedExerciseIds || []).includes(exInstanceId)) return;
-        setFeedbackSheetExerciseId(exInstanceId);
-    }, [config?.rpEnabled]);
+    const handleSkipExerciseSetsFinished = useCallback((_exInstanceId: number) => {
+        // Consolidated RP feedback now runs once at the end of the session via FeedbackModal.
+    }, []);
 
     const handleSaveInlineFeedback = useCallback((payload: RpInlineFeedbackPayload) => {
         const state = useStore.getState();

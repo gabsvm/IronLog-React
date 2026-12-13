@@ -28,8 +28,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Keep this above the previously published GainsLab APK (413) so
         // testers can update it in place without uninstalling first.
-        versionCode 4100
-        versionName "4.10.0"
+        versionCode 4101
+        versionName "4.10.1"
         resourceConfigurations += ["en", "es"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

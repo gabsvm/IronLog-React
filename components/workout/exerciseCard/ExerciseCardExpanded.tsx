@@ -91,9 +91,6 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
         onMoveDown,
         onPinNoteToLibrary,
         weekTargetRir,
-        isRpEligible,
-        isFeedbackDone,
-        onOpenFeedbackSheet,
         onSkipRemainingSetsFeedback,
     } = state;
 
@@ -231,29 +228,6 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                         >
                             {ex.rpSetDelta > 0 ? `+${ex.rpSetDelta} RP` : `${ex.rpSetDelta} RP`}
                         </span>
-                    )}
-
-                    {isRpEligible && !isCardio && onOpenFeedbackSheet && (
-                        <button
-                            type="button"
-                            data-testid="ex-feedback-badge"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenFeedbackSheet(ex.instanceId);
-                            }}
-                            aria-label={pickLang(lang, {
-                                es: isFeedbackDone ? 'Editar feedback RP' : 'Responder feedback RP',
-                                en: isFeedbackDone ? 'Edit RP feedback' : 'Rate RP feedback',
-                            })}
-                            className={`inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] font-extrabold transition-colors ${
-                                isFeedbackDone
-                                    ? 'border-primary-500/40 bg-primary-500/15 text-primary-300 hover:bg-primary-500/25'
-                                    : 'border-border-subtle bg-surface-raised text-zinc-400 hover:border-primary-500/40 hover:text-zinc-200'
-                            }`}
-                        >
-                            <span>{isFeedbackDone ? '✓' : '●'}</span>
-                            <span>{pickLang(lang, { es: 'RP', en: 'RP' })}</span>
-                        </button>
                     )}
 
                     {isCardio ? (

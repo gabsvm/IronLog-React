@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { FeedbackModal } from '../../components/ui/FeedbackModal';
+import * as AppContext from '../../context/AppContext';
+import { useStore } from '../../lib/store';
 import { RpFeedbackSheet } from '../../components/workout/RpFeedbackSheet';
 import { SessionBuilder } from '../../services/SessionBuilder';
 import { getLastLogForExercise } from '../../utils';
@@ -399,5 +404,61 @@ describe('RP 1:1 Daily Feedback & Autoregulation', () => {
         const workingCount = session.exercises[0].sets.filter(s => s.type !== 'warmup').length;
         const preservedTemplateTarget = Math.max(1, workingCount - (session.exercises[0].rpSetDelta || 0));
         expect(preservedTemplateTarget).toBe(3);
+    });
+
+    it('renders FeedbackModal via document.body portal (z-[90]), active tab accent, single contextual CTA, and removes mid-workout auto-popup', () => {
+        useStore.setState({ activeMeso: null } as any);
+        vi.spyOn(AppContext, 'useAppPreferences').mockReturnValue({ lang: 'es' } as any);
+
+        const ctrlSrc = readFileSync(resolve(process.cwd(), 'hooks/useWorkoutController.ts'), 'utf8');
+        const toggleBlock = ctrlSrc.slice(
+            ctrlSrc.indexOf('const toggleSetComplete'),
+            ctrlSrc.indexOf('const handleSkipExerciseSetsFinished'),
+        );
+        expect(toggleBlock).not.toContain('setFeedbackSheetExerciseId');
+
+        const cardSrc = readFileSync(
+            resolve(process.cwd(), 'components/workout/exerciseCard/ExerciseCardExpanded.tsx'),
+            'utf8',
+        );
+        expect(cardSrc).not.toContain('ex-feedback-badge');
+
+        const { container } = render(
+            <div className="z-30">
+                <FeedbackModal
+                    muscles={['CHEST', 'BACK']}
+                    sessionWeek={3}
+                    onConfirm={vi.fn()}
+                    onCancel={vi.fn()}
+                />
+            </div>,
+        );
+
+        const modal = screen.getByTestId('feedback-modal');
+        expect(modal.parentElement).toBe(document.body);
+        expect(container.querySelector('[data-testid="feedback-modal"]')).toBeNull();
+        expect(modal.className).toContain('z-[90]');
+
+        expect(screen.getByTestId('feedback-progress')).toHaveTextContent('Semana 3 · 0 de 2 músculos');
+        expect(screen.getByTestId('feedback-tab-CHEST').className).toContain('border-primary-500/50');
+
+        const footer = screen.getByTestId('feedback-footer');
+        expect(within(footer).queryByText('Cancelar')).toBeNull();
+        expect(within(footer).getByTestId('feedback-skip-btn')).toBeInTheDocument();
+        expect(within(footer).getByTestId('feedback-next-btn')).toBeDisabled();
+        expect(within(footer).queryByTestId('feedback-save-btn')).toBeNull();
+
+        // Complete muscle 1 (CHEST) -> Next button enables, then advances to BACK -> shows Save CTA
+        fireEvent.click(screen.getByText('Ninguno'));
+        fireEvent.click(screen.getByText('Sin agujetas'));
+        fireEvent.click(screen.getByText('Bombeo moderado'));
+        fireEvent.click(screen.getByText('Óptimo'));
+
+        const nextBtn = within(footer).getByTestId('feedback-next-btn') as HTMLButtonElement;
+        expect(nextBtn.disabled).toBe(false);
+        fireEvent.click(nextBtn);
+
+        expect(screen.getByTestId('feedback-progress')).toHaveTextContent('Semana 3 · 1 de 2 músculos');
+        expect(within(footer).getByTestId('feedback-save-btn')).toBeDisabled();
     });
 });

@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAppPreferences } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants';
 import { FeedbackEntry, MuscleGroup, SessionFeedbackState, SorenessCheckin } from '../../types';
@@ -315,8 +316,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     };
 
     if (uniqueMuscles.length === 0) {
-        return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" data-testid="feedback-modal">
+        const emptyModal = (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] bg-black/75 backdrop-blur-sm" data-testid="feedback-modal">
                 <div className="w-full max-w-md rounded-[8px] border border-border-subtle bg-surface-base p-6 text-center shadow-2xl">
                     <p className="text-sm text-zinc-300 mb-4">{t.copy.feedbackModal.thereAreNoMuscle}</p>
                     <button
@@ -329,6 +330,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 </div>
             </div>
         );
+        return typeof document !== 'undefined' ? createPortal(emptyModal, document.body) : emptyModal;
     }
 
     const activePriority = activeMuscle ? activeMeso?.musclePriorities?.[activeMuscle as MuscleGroup] : undefined;
@@ -375,9 +377,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     ];
 
     const pumpOptions = [
-        { value: 0, label: pickLang(lang, { es: 'Bajo bombeo', en: 'Low pump' }) },
-        { value: 1, label: pickLang(lang, { es: 'Bombeo moderado', en: 'Moderate pump' }) },
-        { value: 2, label: pickLang(lang, { es: 'Gran bombeo', en: 'Amazing pump' }) },
+        { value: 0, label: pickLang(lang, { es: 'Bajo bombeo', en: 'Low pump' }), shortLabel: pickLang(lang, { es: 'Bajo', en: 'Low' }) },
+        { value: 1, label: pickLang(lang, { es: 'Bombeo moderado', en: 'Moderate pump' }), shortLabel: pickLang(lang, { es: 'Moderado', en: 'Moderate' }) },
+        { value: 2, label: pickLang(lang, { es: 'Gran bombeo', en: 'Amazing pump' }), shortLabel: pickLang(lang, { es: 'Brutal', en: 'Amazing' }) },
     ];
 
     const volumeOptions = [
@@ -423,32 +425,49 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         );
     };
 
-    return (
+    const answeredCount = uniqueMuscles.filter(m => isMuscleCompleteForKey(m as string)).length;
+    const nextTargetIdx = step + 1 < uniqueMuscles.length
+        ? step + 1
+        : uniqueMuscles.findIndex((m, idx) => idx !== step && !isMuscleCompleteForKey(m as string));
+    const nextMuscleLabel = nextTargetIdx >= 0 ? getMuscleName(uniqueMuscles[nextTargetIdx] as string) : '';
+    const showSavePrimary = uniqueMuscles.length <= 1 || isAllAnswered || isLast;
+
+    const modalContent = (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+            className="fixed inset-0 z-[90] flex items-center justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
             data-testid="feedback-modal"
             role="dialog"
             aria-modal="true"
             onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
         >
-            <div className="w-full max-w-md rounded-[8px] border border-border-subtle bg-surface-base shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+            <div className="w-full max-w-md rounded-[12px] border border-border-subtle bg-surface-base shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
                 {/* Top header */}
-                <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-border-subtle/60 bg-surface-base shrink-0">
+                <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5 border-b border-border-subtle/60 bg-surface-base shrink-0">
                     <div>
-                        <h2 className="text-[18px] font-bold text-white tracking-tight">
-                            Feedback
+                        <h2 className="text-[17px] font-bold text-white tracking-tight">
+                            {pickLang(lang, { es: 'Feedback de sesión', en: 'Session feedback' })}
                         </h2>
-                        {typeof sessionWeek === 'number' && sessionWeek > 0 && (
-                            <p className="text-xs text-zinc-400">
-                                {pickLang(lang, { es: `Semana ${sessionWeek}`, en: `Week ${sessionWeek}` })}
+                        {(typeof sessionWeek === 'number' && sessionWeek > 0) || uniqueMuscles.length > 1 ? (
+                            <p data-testid="feedback-progress" className="text-xs font-semibold text-primary-400">
+                                {typeof sessionWeek === 'number' && sessionWeek > 0
+                                    ? uniqueMuscles.length > 1
+                                        ? pickLang(lang, {
+                                              es: `Semana ${sessionWeek} · ${answeredCount} de ${uniqueMuscles.length} músculos`,
+                                              en: `Week ${sessionWeek} · ${answeredCount} of ${uniqueMuscles.length} muscles`,
+                                          })
+                                        : pickLang(lang, { es: `Semana ${sessionWeek}`, en: `Week ${sessionWeek}` })
+                                    : pickLang(lang, {
+                                          es: `${answeredCount} de ${uniqueMuscles.length} músculos`,
+                                          en: `${answeredCount} of ${uniqueMuscles.length} muscles`,
+                                      })}
                             </p>
-                        )}
+                        ) : null}
                     </div>
                     <button
                         type="button"
                         onClick={onCancel}
                         aria-label="Close"
-                        className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-[6px] text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                     >
                         <Icon name="X" size={18} />
                     </button>
@@ -456,40 +475,50 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
                 {/* Horizontal muscle selector pill bar (if multiple muscles) */}
                 {uniqueMuscles.length > 1 ? (
-                    <div className="flex items-center gap-1.5 px-5 py-2.5 overflow-x-auto border-b border-border-subtle/40 bg-surface-app no-scrollbar shrink-0">
+                    <div className="flex items-center gap-1.5 px-4 py-2 overflow-x-auto border-b border-border-subtle/40 bg-surface-app no-scrollbar shrink-0">
                         {uniqueMuscles.map((m, idx) => {
                             const isSelected = idx === step;
-                            const mName = getMuscleName(m as string);
+                            const mKey = m as string;
+                            const mName = getMuscleName(mKey);
+                            const isTabDone = isMuscleCompleteForKey(mKey);
                             return (
                                 <button
-                                    key={m as string}
+                                    key={mKey}
                                     type="button"
+                                    data-testid={`feedback-tab-${mKey}`}
+                                    aria-current={isSelected ? 'step' : undefined}
                                     onClick={() => setStep(idx)}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-[12px] font-bold transition-all whitespace-nowrap cursor-pointer ${
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[12px] font-bold transition-all whitespace-nowrap cursor-pointer border ${
                                         isSelected
-                                            ? 'bg-surface-elevated text-white border border-border-subtle shadow-sm'
-                                            : 'bg-surface-raised text-zinc-400 hover:text-zinc-200 border border-transparent'
+                                            ? 'border-primary-500/50 bg-primary-500/15 text-primary-300 shadow-sm'
+                                            : isTabDone
+                                                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                                                : 'border-transparent bg-surface-raised text-zinc-400 hover:text-zinc-200'
                                     }`}
                                 >
-                                    <span className="text-[10px] tracking-tighter opacity-70">|||</span>
+                                    {isTabDone ? (
+                                        <Icon name="Check" size={12} className="shrink-0" />
+                                    ) : (
+                                        <span className="text-[10px] tracking-tighter opacity-70">|||</span>
+                                    )}
                                     {isSelected ? (
                                         <span data-testid="feedback-muscle">{mName}</span>
                                     ) : (
                                         <span>{mName}</span>
                                     )}
-                                    <span
-                                        className={`w-2 h-2 rounded-full ml-0.5 ${
-                                            isMuscleAnswered(feedbackState[m as string])
-                                                ? 'bg-emerald-400'
-                                                : 'bg-zinc-600'
-                                        }`}
-                                    />
+                                    {!isTabDone && (
+                                        <span
+                                            className={`w-1.5 h-1.5 rounded-full ml-0.5 ${
+                                                isSelected ? 'bg-primary-400' : 'bg-zinc-600'
+                                            }`}
+                                        />
+                                    )}
                                 </button>
                             );
                         })}
                     </div>
                 ) : (
-                    <div className="px-5 pt-3 pb-0 flex items-center gap-1.5 shrink-0">
+                    <div className="px-4 pt-2.5 pb-0 flex items-center gap-1.5 shrink-0">
                         <span className="text-[10px] tracking-tighter text-zinc-500">|||</span>
                         <span data-testid="feedback-muscle" className="text-[12px] font-bold uppercase tracking-wider text-zinc-400">
                             {muscleName}
@@ -498,7 +527,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 )}
 
                 {/* Scrollable container */}
-                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 no-scrollbar">
+                <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4 no-scrollbar">
                     {/* Section 1: Joint pain (per-exercise when provided, else per-muscle fallback) */}
                     <section>
                         <div className="mb-1 text-[13px] font-bold text-white flex items-center gap-1.5">
@@ -577,7 +606,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                             key={opt.value}
                                             type="button"
                                             onClick={() => handleSelectOption('jointPain', opt.value)}
-                                            className={`min-h-[54px] rounded-[4px] border px-2 py-2 text-center text-[12px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                            className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
                                                 isSelected
                                                     ? 'bg-primary-500 text-zinc-950 border-primary-500 font-bold shadow-sm'
                                                     : 'bg-surface-raised border-border-subtle/70 text-zinc-200 hover:bg-surface-elevated font-medium'
@@ -653,7 +682,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                                 key={opt.value}
                                                 type="button"
                                                 onClick={() => handleSelectOption('soreness', opt.value)}
-                                                className={`min-h-[54px] rounded-[4px] border px-2 py-2 text-center text-[12px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                                className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
                                                     isSelected
                                                         ? 'bg-primary-500 text-zinc-950 border-primary-500 font-bold shadow-sm'
                                                         : 'bg-surface-raised border-border-subtle/70 text-zinc-200 hover:bg-surface-elevated font-medium'
@@ -705,13 +734,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                         key={opt.value}
                                         type="button"
                                         onClick={() => handleSelectOption('pump', opt.value)}
-                                        className={`min-h-[54px] rounded-[4px] border px-2 py-2 text-center text-[12px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                        className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
                                             isSelected
                                                 ? 'bg-primary-500 text-zinc-950 border-primary-500 font-bold shadow-sm'
                                                 : 'bg-surface-raised border-border-subtle/70 text-zinc-200 hover:bg-surface-elevated font-medium'
                                         }`}
                                     >
-                                        <span>{opt.label}</span>
+                                        <span>{opt.shortLabel}</span>
+                                        <span className="sr-only">{opt.label}</span>
                                     </button>
                                 );
                             })}
@@ -746,7 +776,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                         key={opt.value}
                                         type="button"
                                         onClick={() => handleSelectOption('volume', opt.value)}
-                                        className={`min-h-[54px] rounded-[4px] border px-2 py-2 text-center text-[12px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                        className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
                                             isSelected
                                                 ? 'bg-primary-500 text-zinc-950 border-primary-500 font-bold shadow-sm'
                                                 : 'bg-surface-raised border-border-subtle/70 text-zinc-200 hover:bg-surface-elevated font-medium'
@@ -771,21 +801,25 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     {/* Progression Feedback Preview + Transparency + Manual Override */}
                     <div
                         data-testid="feedback-rationale-card"
-                        className="rounded-[6px] border border-border-subtle/70 bg-surface-raised/60 p-3 space-y-2.5 text-[12px] text-zinc-300"
+                        className={`rounded-[6px] border text-zinc-300 ${
+                            !isStructuredProgram && effectiveAdjustment === null
+                                ? 'border-primary-500/25 bg-primary-500/5 px-3 py-2 text-[11px]'
+                                : 'border-border-subtle/70 bg-surface-raised/60 p-3 space-y-2.5 text-[12px]'
+                        }`}
                     >
-                        <div className="flex items-start gap-2.5">
+                        <div className="flex items-center gap-2">
                             <Icon
                                 name={isStructuredProgram ? 'Info' : effectiveAdjustment === null ? 'Info' : effectiveAdjustment !== 0 ? 'TrendingUp' : 'CheckCircle'}
-                                size={16}
-                                className="shrink-0 mt-0.5 text-primary-500"
+                                size={15}
+                                className="shrink-0 text-primary-500"
                             />
                             <span className="leading-snug">
                                 {isStructuredProgram
                                     ? t.copy.feedbackModal.thisIsStoredAs
                                     : effectiveAdjustment === null
                                         ? pickLang(lang, {
-                                              es: 'Responde dolor articular, agujetas, bombeo y volumen para guardar.',
-                                              en: 'Answer joint pain, soreness, pump and workload to continue.',
+                                              es: 'Completa las 4 opciones para calcular la próxima semana.',
+                                              en: 'Answer all 4 sections to preview next week’s target.',
                                           })
                                         : deltaExplanation}
                             </span>
@@ -834,45 +868,50 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 </div>
 
                 {/* Bottom Footer Bar */}
-                <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-border-subtle/60 bg-surface-base shrink-0">
+                <div
+                    data-testid="feedback-footer"
+                    className="flex items-center justify-between gap-3 px-4 py-3 border-t border-border-subtle/60 bg-surface-base shrink-0"
+                >
                     <button
                         type="button"
+                        data-testid="feedback-skip-btn"
                         onClick={skipAndFinish}
-                        className="px-2 py-2 rounded-[4px] text-[12px] font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                        className="px-2.5 py-2 rounded-[6px] text-[12px] font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer"
                     >
-                        {t.copy.feedbackModal.skipFinish}
+                        <span>{pickLang(lang, { es: 'Omitir', en: 'Skip' })}</span>
+                        <span className="sr-only">{t.copy.feedbackModal.skipFinish}</span>
                     </button>
-                    <div className="flex items-center gap-2.5">
+                    {!showSavePrimary ? (
                         <button
                             type="button"
-                            onClick={onCancel}
-                            className="px-3.5 py-2 rounded-[4px] text-[13px] font-semibold text-zinc-300 hover:bg-white/5 active:scale-[0.98] transition-colors cursor-pointer"
+                            data-testid="feedback-next-btn"
+                            disabled={!isCurrentAnswered}
+                            onClick={() => nextTargetIdx >= 0 && setStep(nextTargetIdx)}
+                            className="px-5 py-2.5 rounded-[6px] bg-primary-500 text-zinc-950 text-[13px] font-bold hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
                         >
-                            {pickLang(lang, { es: 'Cancelar', en: 'Cancel' })}
+                            {nextMuscleLabel
+                                ? pickLang(lang, {
+                                      es: `Siguiente (${nextMuscleLabel}) →`,
+                                      en: `Next (${nextMuscleLabel}) →`,
+                                  })
+                                : pickLang(lang, { es: 'Siguiente →', en: 'Next →' })}
                         </button>
-                        {uniqueMuscles.length > 1 && !isLast && (
-                            <button
-                                type="button"
-                                disabled={!isCurrentAnswered}
-                                onClick={() => setStep(prev => Math.min(prev + 1, uniqueMuscles.length - 1))}
-                                className="px-4 py-2 rounded-[4px] border border-border-subtle bg-surface-raised text-zinc-200 text-[13px] font-bold hover:bg-surface-elevated active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            >
-                                {pickLang(lang, { es: 'Siguiente', en: 'Next' })}
-                            </button>
-                        )}
+                    ) : (
                         <button
                             type="button"
                             data-testid="feedback-save-btn"
                             disabled={!isAllAnswered}
                             onClick={handleSave}
-                            className="px-5 py-2 rounded-[4px] bg-primary-500 text-zinc-950 text-[13px] font-bold hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
+                            className="px-6 py-2.5 rounded-[6px] bg-primary-500 text-zinc-950 text-[13px] font-bold hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
                         >
                             <span>{pickLang(lang, { es: 'Guardar', en: 'Save' })}</span>
                             <span className="sr-only">{t.copy.feedbackModal.saveFinish}</span>
                         </button>
-                    </div>
+                    )}
                 </div>
             </div>
         </div>
     );
+
+    return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

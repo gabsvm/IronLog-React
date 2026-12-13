@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '../ui/Icon';
 import { MuscleTag } from '../ui/MuscleTag';
 import { TRANSLATIONS } from '../../constants';
@@ -225,9 +226,9 @@ export const RpFeedbackSheet: React.FC<RpFeedbackSheetProps> = ({
                 : 'border-border-subtle bg-surface-raised text-zinc-300 font-semibold hover:border-zinc-500'
         }`;
 
-    return (
+    const sheetNode = (
         <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 z-[90] flex items-end justify-center bg-black/75 backdrop-blur-sm"
             data-testid="rp-feedback-sheet"
             onClick={onCancel}
         >
@@ -490,6 +491,8 @@ export const RpFeedbackSheet: React.FC<RpFeedbackSheetProps> = ({
             </div>
         </div>
     );
+
+    return typeof document !== 'undefined' ? createPortal(sheetNode, document.body) : sheetNode;
 };
 
 export default RpFeedbackSheet;
