@@ -1,20 +1,19 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# MEVRA (IronLog-React)
 
-# Run and deploy your AI Studio app
+Tracker de entrenamiento de hipertrofia y fuerza **local-first**, gratuito y sin paywalls, inspirado en la metodología **RP Periodization / RP Hypertrophy App**, construido con React, TypeScript estricto, Tailwind CSS, Zustand, Firebase (V2 sync) y Capacitor 8 (Android).
 
-This contains everything you need to run your app locally.
+- **Documentación maestra y dirección visual:** [`docs/MEVRA_MASTER.md`](docs/MEVRA_MASTER.md)
+- **Handoff para retomar sesión:** [`HANDOFF.md`](HANDOFF.md)
+- **Estándar de ingeniería:** [`AGENTS.md`](AGENTS.md)
+- **Pasos manuales de Firebase (propietario):** [`docs/FIREBASE_MANUAL_STEPS.md`](docs/FIREBASE_MANUAL_STEPS.md)
 
-View your app in AI Studio: https://ai.studio/apps/drive/1rbus8u3HQKWF9kEB6RUJeU_skjtjYrSA
+## Requisitos y Scripts
 
-## Run Locally
+- **Node.js** + dependencias (`npm install`)
+- Variables locales de Firebase en `.env.local` (no versionadas)
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```bash
+npm run dev            # Servidor de desarrollo Vite
+npm run verify         # Secret check + ESLint + tsc/Vite strict + Vitest + KONG + Bundle Report
+npm run build-android  # Validación entorno Android + build web + npx cap sync android
+```
