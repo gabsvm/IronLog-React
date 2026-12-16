@@ -38,7 +38,7 @@ export const MuscleGroupStatsMatrix: React.FC<MuscleGroupStatsMatrixProps> = ({
         return (
             <div
                 data-testid="muscle-group-stats-empty"
-                className="rounded-[6px] border border-border-subtle bg-surface-raised/60 p-4 text-center text-xs text-zinc-400"
+                className="rounded-[10px] border border-border-subtle bg-surface-raised/60 p-4 text-center text-xs text-zinc-400"
             >
                 {pickLang(lang, {
                     es: 'Completa tus primeras series para ver la evolución semanal por músculo.',
@@ -56,7 +56,7 @@ export const MuscleGroupStatsMatrix: React.FC<MuscleGroupStatsMatrixProps> = ({
             <div className="min-w-[290px]">
                 {/* Header row */}
                 <div
-                    className="grid items-end gap-1.5 border-b border-border-subtle pb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500"
+                    className="grid items-end gap-1.5 border-b border-border-subtle pb-2 text-[11px] font-medium text-zinc-500"
                     style={{ gridTemplateColumns: colTemplate }}
                 >
                     <div className="text-left">
@@ -66,7 +66,7 @@ export const MuscleGroupStatsMatrix: React.FC<MuscleGroupStatsMatrixProps> = ({
                         <div
                             key={col.week}
                             className={`text-center font-mono ${
-                                col.isDeload ? 'text-amber-400' : 'text-zinc-400'
+                                col.isDeload ? 'text-sky-400' : 'text-zinc-400'
                             }`}
                         >
                             {col.label}
@@ -90,13 +90,13 @@ export const MuscleGroupStatsMatrix: React.FC<MuscleGroupStatsMatrixProps> = ({
                                         label={resolveMuscleLabel(row.muscle, lang)}
                                         muscle={row.muscle}
                                         priority={priority}
-                                        className="max-w-full truncate px-1.5 py-0.5 text-[9px]"
+                                        className="max-w-full truncate px-1.5 py-0.5 text-[10px]"
                                     />
                                     <div className="mt-1 flex items-baseline gap-1">
-                                        <span className="font-mono text-xs font-black text-white tabular-nums">
+                                        <span className="font-mono text-xs font-semibold text-white tabular-nums">
                                             {row.avgSets}
                                         </span>
-                                        <span className="text-[10px] font-medium text-zinc-400">
+                                        <span className="text-[10px] font-normal text-zinc-400">
                                             {pickLang(lang, { es: 'prom', en: 'avg sets' })}
                                         </span>
                                     </div>
@@ -110,7 +110,7 @@ export const MuscleGroupStatsMatrix: React.FC<MuscleGroupStatsMatrixProps> = ({
                                                 key={col.week}
                                                 className="flex h-10 items-end justify-center pb-0.5"
                                             >
-                                                <span className="font-mono text-[11px] font-bold text-zinc-600 tabular-nums">
+                                                <span className="font-mono text-[11px] font-medium text-zinc-600 tabular-nums">
                                                     0
                                                 </span>
                                             </div>
@@ -119,12 +119,12 @@ export const MuscleGroupStatsMatrix: React.FC<MuscleGroupStatsMatrixProps> = ({
 
                                     const heightPx = Math.max(18, Math.min(40, Math.round((count / scaleMax) * 40)));
                                     const toneClass = col.isDeload
-                                        ? 'bg-amber-400/25 border border-amber-400/40 text-amber-200'
+                                        ? 'bg-sky-500/15 border border-sky-500/35 text-sky-300'
                                         : count >= 14
-                                            ? 'bg-zinc-200 text-zinc-950'
+                                            ? 'bg-primary-500 text-zinc-950'
                                             : count >= 10
-                                                ? 'bg-zinc-400 text-zinc-950'
-                                                : 'bg-zinc-600 text-white';
+                                                ? 'bg-primary-500/25 border border-primary-500/35 text-primary-300'
+                                                : 'bg-surface-elevated text-zinc-200';
 
                                     return (
                                         <div
@@ -133,7 +133,7 @@ export const MuscleGroupStatsMatrix: React.FC<MuscleGroupStatsMatrixProps> = ({
                                         >
                                             <div
                                                 style={{ height: `${heightPx}px` }}
-                                                className={`flex w-full items-end justify-center rounded-[3px] pb-0.5 font-mono text-[11px] font-extrabold tabular-nums transition-all ${toneClass}`}
+                                                className={`flex w-full items-end justify-center rounded-[6px] pb-0.5 font-mono text-[11px] font-semibold tabular-nums transition-colors ${toneClass}`}
                                             >
                                                 {count}
                                             </div>

@@ -42,37 +42,43 @@ export const HomeWeekDayList: React.FC<{ state: HomeViewState }> = ({ state }) =
                             setSelectedDayIdx(idx);
                         }}
                         aria-pressed={isSelected}
-                        className={`expressive-press flex min-h-[56px] w-full items-center gap-3 rounded-[6px] border px-4 py-3 text-left transition-all ${
+                        className={`expressive-press relative flex min-h-[56px] w-full items-center gap-3 rounded-[12px] border px-4 py-3 text-left transition-colors ${
                             isSelected
-                                ? 'border-primary-500 bg-primary-500/10'
-                                : 'border-border-subtle bg-surface-raised/40 hover:bg-surface-raised/70'
+                                ? 'border-primary-500/45 bg-surface-elevated'
+                                : 'border-border-subtle bg-surface-raised hover:border-border-strong'
                         }`}
                     >
+                        {isSelected && (
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute left-0 top-2.5 bottom-2.5 w-[2px] rounded-full bg-primary-500"
+                            />
+                        )}
                         <span
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] ${
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] ${
                                 isDone
-                                    ? 'bg-primary-500/15 text-primary-400'
+                                    ? 'bg-primary-500/12 text-primary-400'
                                     : isToday
-                                        ? 'bg-primary-500 text-zinc-950 font-black'
-                                        : 'bg-surface-raised text-muted border border-border-subtle'
+                                        ? 'bg-primary-500 text-zinc-950 font-semibold'
+                                        : 'bg-surface-base text-muted border border-border-subtle'
                             }`}
                         >
-                            {isDone ? <Icon name="Check" size={14} strokeWidth={3} /> : <span className="text-xs font-black tabular-nums">{idx + 1}</span>}
+                            {isDone ? <Icon name="Check" size={14} strokeWidth={2.5} /> : <span className="text-xs font-semibold tabular-nums">{idx + 1}</span>}
                         </span>
                         <span className="min-w-0 flex-1">
-                            <span className={`block truncate text-sm font-bold ${isSelected ? 'text-white' : 'text-zinc-200'}`}>{dayName}</span>
+                            <span className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{dayName}</span>
                             <span className="block truncate text-xs text-muted">
                                 {muscles.length > 0 ? muscles.join(' · ') : `${slots.length} ${h.exercisesLower}`}
                             </span>
                         </span>
                         <span className="shrink-0 text-right">
-                            <span className={`block text-[11px] font-bold uppercase tracking-wider ${isToday && !isDone ? 'text-primary-400' : 'text-muted'}`}>{status}</span>
+                            <span className={`block text-[11.5px] font-medium ${isToday && !isDone ? 'text-primary-400' : 'text-muted'}`}>{status}</span>
                             <span className="inline-flex items-center justify-end gap-1.5 text-xs text-muted tabular-nums">
                                 <span>{totalSets} {h.setsLower}</span>
                                 {netDelta !== 0 && (
                                     <span
                                         data-testid="home-day-rp-delta"
-                                        className={`rounded-[3px] px-1 py-0.5 text-[10px] font-extrabold leading-none ${
+                                        className={`rounded-[6px] px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none ${
                                             netDelta > 0
                                                 ? 'bg-primary-500/15 text-primary-300'
                                                 : 'bg-amber-500/15 text-amber-300'

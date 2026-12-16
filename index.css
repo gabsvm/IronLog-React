@@ -684,7 +684,7 @@ html.light .premium-summary-hero {
 /* Native rest experience: one tonal vocabulary on web and in Capacitor WebView. */
 .premium-rest-pill {
   background: rgb(var(--surface-base));
-  box-shadow: 0 12px 30px -22px rgb(0 0 0 / .65), inset 0 1px 0 rgb(var(--primary-500) / .12);
+  box-shadow: 0 10px 28px -16px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .08);
 }
 .premium-rest-sheet {
   background: rgb(var(--surface-base));

@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Icon } from '../ui/Icon';
 
 const formatWorkoutElapsed = (seconds: number) => {
     const safe = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -71,9 +70,8 @@ export const WorkoutTimer: React.FC<{ startTime: number | null; className?: stri
     }
 
     return (
-        <div className="chip-reference text-zinc-100 font-mono text-xs shrink-0">
-            <Icon name="Clock" size={12} className="text-muted" />
-            <span>{formatWorkoutElapsed(elapsed)}</span>
-        </div>
+        <span className="font-mono text-xs font-medium text-secondary tabular-nums shrink-0">
+            {formatWorkoutElapsed(elapsed)}
+        </span>
     );
 };

@@ -27,21 +27,21 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
         return (
             <div className="flex h-full flex-col bg-surface-app text-white">
                 <div className="flex min-h-14 pt-safe shrink-0 items-center border-b border-border-subtle px-4">
-                    <button onClick={onBack} className="flex min-h-11 items-center gap-2 text-sm font-bold text-zinc-400" aria-label={t.back}>
-                        <Icon name="ChevronLeft" size={20} /> {t.back}
+                    <button onClick={onBack} className="flex min-h-11 items-center gap-2 text-sm font-medium text-zinc-400 hover:text-white transition-colors" aria-label={t.back}>
+                        <Icon name="ChevronLeft" size={20} strokeWidth={1.75} /> {t.back}
                     </button>
                 </div>
                 <div className="flex flex-1 items-center justify-center p-6">
-                    <div className="w-full max-w-sm rounded-[6px] border border-primary-500/25 bg-surface-raised p-6 text-center shadow-xl">
-                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[4px] bg-primary-500/10 text-primary-500">
-                            <Icon name="Lock" size={24} />
+                    <div className="w-full max-w-sm rounded-[12px] border border-border-subtle bg-surface-raised p-6 text-center">
+                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[10px] bg-primary-500/12 border border-primary-500/25 text-primary-400">
+                            <Icon name="Lock" size={22} strokeWidth={1.75} />
                         </div>
-                        <p className="mt-5 text-[10px] font-black uppercase tracking-[0.2em] text-primary-500">KONG</p>
-                        <h1 className="mt-2 text-2xl font-black">{TRANSLATIONS[lang].copy.programEdit.structuredProgram}</h1>
+                        <p className="mt-5 text-xs font-semibold text-primary-400">Kong</p>
+                        <h1 className="mt-1.5 text-xl font-semibold text-white">{TRANSLATIONS[lang].copy.programEdit.structuredProgram}</h1>
                         <p className="mt-3 text-sm leading-6 text-zinc-400">
                             {TRANSLATIONS[lang].copy.programEdit.theOfficialKongDefinition}
                         </p>
-                        <Button onClick={onBack} fullWidth className="mt-6">
+                        <Button onClick={onBack} fullWidth className="mt-6 rounded-[10px]">
                             {TRANSLATIONS[lang].copy.programEdit.backToPlan}
                         </Button>
                     </div>
@@ -62,14 +62,14 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
             <header className="z-10 flex min-h-14 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-app px-4 pt-safe">
                 <button
                     onClick={onBack}
-                    className="flex items-center gap-1 text-sm font-bold text-zinc-400 hover:text-white transition-colors"
+                    className="flex items-center gap-1 text-sm font-medium text-zinc-400 hover:text-white transition-colors"
                     aria-label={t.back}
                 >
-                    <Icon name="ChevronLeft" size={20} />
+                    <Icon name="ChevronLeft" size={20} strokeWidth={1.75} />
                     <span>{t.back}</span>
                 </button>
 
-                <h1 className="font-bold text-sm text-white truncate max-w-[200px]">
+                <h1 className="font-semibold text-sm text-white truncate max-w-[200px]">
                     {isEditingActiveRoutine
                         ? TRANSLATIONS[lang].copy.programEdit.editActiveRoutine
                         : TRANSLATIONS[lang].copy.programEdit.newRoutine}
@@ -77,14 +77,14 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
 
                 <div className="flex items-center gap-2">
                     {isEditingActiveRoutine ? (
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold">
-                            <Icon name="Check" size={12} strokeWidth={3} />
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-surface-raised border border-border-subtle text-zinc-300 text-xs font-medium">
+                            <Icon name="Check" size={12} strokeWidth={2} className="text-primary-500" />
                             <span>{saveStatus === 'saved' ? TRANSLATIONS[lang].copy.programEdit.saved : TRANSLATIONS[lang].copy.programEdit.saving}</span>
                         </div>
                     ) : (
                         <div
                             data-testid="program-edit-summary-badge"
-                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-500/10 border border-primary-500/25 text-primary-300 text-[11px] font-bold tabular-nums"
+                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-surface-raised border border-border-subtle text-zinc-300 text-[11px] font-medium tabular-nums"
                         >
                             <span>
                                 {totalDays} {pickLang(lang, { es: totalDays === 1 ? 'día' : 'días', en: totalDays === 1 ? 'day' : 'days' })} · {totalSets} {pickLang(lang, { es: 'series', en: 'sets' })}
@@ -98,18 +98,18 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
                 <div className="flex-1 flex flex-col overflow-hidden" data-testid="meso-builder-priorities-step">
                     <div className="px-4 py-3 border-b border-border-subtle bg-surface-raised/60">
                         <div className="flex items-center justify-between gap-2">
-                            <h2 className="text-sm font-black uppercase tracking-wider text-white">
+                            <h2 className="text-sm font-semibold text-white">
                                 {pickLang(lang, { es: 'Prioridades musculares', en: 'Muscle group priorities' })}
                             </h2>
-                            <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                                <span className="rounded bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-rose-300">
-                                    {pickLang(lang, { es: 'Enfatizar', en: 'Emphasize' })} [{priorityCounts.emphasize}]
+                            <div className="flex items-center gap-1.5 text-[11px] font-medium">
+                                <span className="rounded-[6px] bg-surface-elevated border border-border-subtle px-2 py-0.5 text-zinc-200 tabular-nums">
+                                    {pickLang(lang, { es: 'Enfatizar', en: 'Emphasize' })} · {priorityCounts.emphasize}
                                 </span>
-                                <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-emerald-300">
-                                    {pickLang(lang, { es: 'Crecer', en: 'Grow' })} [{priorityCounts.grow}]
+                                <span className="rounded-[6px] bg-surface-elevated border border-border-subtle px-2 py-0.5 text-zinc-200 tabular-nums">
+                                    {pickLang(lang, { es: 'Crecer', en: 'Grow' })} · {priorityCounts.grow}
                                 </span>
-                                <span className="rounded bg-zinc-700/40 border border-zinc-600/40 px-2 py-0.5 text-zinc-300">
-                                    {pickLang(lang, { es: 'Mantener', en: 'Maintain' })} [{priorityCounts.maintain}]
+                                <span className="rounded-[6px] bg-surface-elevated border border-border-subtle px-2 py-0.5 text-zinc-400 tabular-nums">
+                                    {pickLang(lang, { es: 'Mantener', en: 'Maintain' })} · {priorityCounts.maintain}
                                 </span>
                             </div>
                         </div>
@@ -127,10 +127,10 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
                             return (
                                 <div
                                     key={muscle}
-                                    className="rounded-[8px] border border-border-subtle bg-surface-raised p-3 space-y-2.5"
+                                    className="rounded-[12px] border border-border-subtle bg-surface-raised p-3.5 space-y-2.5"
                                 >
                                     <div className="flex items-center justify-between">
-                                        <span className="text-sm font-bold text-white">{resolveMuscleLabel(muscle, lang)}</span>
+                                        <span className="text-sm font-semibold text-white">{resolveMuscleLabel(muscle, lang)}</span>
                                         <MuscleTag
                                             label={
                                                 current === 'emphasize' ? pickLang(lang, { es: 'Enfatizar', en: 'Emphasize' })
@@ -147,9 +147,9 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
                                                 key={lvl}
                                                 type="button"
                                                 onClick={() => handleSetMusclePriority(muscle, lvl)}
-                                                className={`rounded-[6px] py-1.5 text-xs font-bold transition-colors border ${
+                                                className={`rounded-[8px] py-1.5 text-xs font-semibold transition-colors border ${
                                                     current === lvl
-                                                        ? 'bg-primary-500 text-zinc-950 border-primary-500 font-black'
+                                                        ? 'bg-primary-500 text-zinc-950 border-primary-500'
                                                         : 'bg-surface-base border-border-subtle text-zinc-400 hover:text-white'
                                                 }`}
                                             >
@@ -165,10 +165,10 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
                     </div>
 
                     <div className="shrink-0 border-t border-border-subtle bg-surface-app p-4 pb-safe space-y-2.5">
-                        <label className="flex items-center justify-between gap-3 rounded-[6px] border border-border-subtle bg-surface-raised px-3 py-2 cursor-pointer">
-                            <span className="text-xs font-bold text-zinc-200">
+                        <label className="flex items-center justify-between gap-3 rounded-[8px] border border-border-subtle bg-surface-raised px-3 py-2 cursor-pointer">
+                            <span className="text-xs font-medium text-zinc-200">
                                 {pickLang(lang, {
-                                    es: 'Reducir sinergistas automáticamente (pasa auxiliares a Maintain)',
+                                    es: 'Reducir sinergistas automáticamente (pasa auxiliares a Mantener)',
                                     en: 'Auto-reduce synergists (shift helper muscles to Maintain)',
                                 })}
                             </span>
@@ -183,6 +183,7 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
                             <Button
                                 variant="secondary"
                                 fullWidth
+                                className="rounded-[10px]"
                                 onClick={() => {
                                     handleApplyPrioritiesToSplit();
                                     setShowPrioritiesStep(false);
@@ -190,7 +191,7 @@ export const ProgramEditView: React.FC<ProgramEditViewProps> = (props) => {
                             >
                                 {pickLang(lang, { es: 'Aplicar prioridades y orden', en: 'Apply priorities & order' })}
                             </Button>
-                            <Button fullWidth onClick={() => setShowPrioritiesStep(false)}>
+                            <Button fullWidth className="rounded-[10px]" onClick={() => setShowPrioritiesStep(false)}>
                                 {pickLang(lang, { es: 'Continuar al editor de días', en: 'Continue to day editor' })}
                             </Button>
                         </div>

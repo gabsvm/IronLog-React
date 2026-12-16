@@ -227,7 +227,7 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
 
         return (
             <div className="px-4 py-1.5" key={ex.id}>
-                <div className="w-full rounded-[6px] border border-border-subtle bg-surface-raised hover:border-zinc-600 p-3 flex items-center justify-between transition-colors">
+                <div className="w-full rounded-[12px] border border-border-subtle bg-surface-raised hover:border-border-strong px-4 py-3 flex items-center justify-between transition-colors">
                     {/* Main card button (no nested buttons inside!) */}
                     <button
                         type="button"
@@ -239,23 +239,23 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
                         <div className="flex items-center gap-1.5 flex-wrap">
                             <MuscleTag label={resolveMuscleLabel(ex.muscle, lang)} muscle={ex.muscle} />
                             {ex.isBodyweight && (
-                                <span className="inline-flex items-center rounded-[4px] border border-blue-500/20 bg-blue-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-blue-300">
+                                <span className="inline-flex items-center rounded-[6px] border border-border-subtle bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-sky-300">
                                     BW
                                 </span>
                             )}
                             {!isBuiltIn && !isArchived && (
-                                <span className="inline-flex items-center rounded-[4px] border border-primary-500/30 bg-primary-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-400">
+                                <span className="inline-flex items-center rounded-[6px] border border-primary-500/30 bg-primary-500/12 px-2 py-0.5 text-[11px] font-medium text-primary-400">
                                     {ev.badgeCustom}
                                 </span>
                             )}
                             {isArchived && (
-                                <span className="inline-flex items-center rounded-[4px] border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-400">
+                                <span className="inline-flex items-center rounded-[6px] border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-400">
                                     {ev.badgeArchived}
                                 </span>
                             )}
                             {isMerged && (
                                 <span
-                                    className="inline-flex items-center rounded-[4px] border border-violet-500/30 bg-violet-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-400"
+                                    className="inline-flex items-center rounded-[6px] border border-border-subtle bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-secondary"
                                     title={t.merge.mergedInto.replace('{target}', String(mergeTargetName))}
                                 >
                                     {t.merge.badge}
@@ -265,10 +265,10 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
 
                         {/* Below tag: exercise title + subtle equipment/counting mode subtitle */}
                         <div className="mt-1 min-w-0">
-                            <div className="font-bold text-[15px] text-white truncate">
+                            <div className="font-semibold text-[15px] text-[rgb(var(--text-primary))] truncate">
                                 {getTranslated(ex.name, lang)}
                             </div>
-                            <div className="text-[11px] font-medium text-zinc-400 mt-0.5 truncate">
+                            <div className="text-xs font-normal text-muted mt-0.5 truncate">
                                 {getEquipmentLabel(inferExerciseEquipment(ex), lang)}
                                 {ex.volumeCountingMode === 'per_side' ? ` · ${ev.countPerSide} (×2)` : ''}
                             </div>
@@ -281,11 +281,11 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
                             <button
                                 type="button"
                                 onClick={() => handleUnarchive(ex.id)}
-                                className="p-2 text-zinc-400 hover:text-primary-400 transition-colors rounded-[4px] hover:bg-surface-elevated"
+                                className="flex h-9 w-9 items-center justify-center text-secondary hover:text-primary-400 transition-colors rounded-[8px] hover:bg-surface-elevated"
                                 title={ev.unarchive}
                                 aria-label={ev.unarchive}
                             >
-                                <Icon name="ArchiveRestore" size={18} />
+                                <Icon name="ArchiveRestore" size={16} strokeWidth={1.75} />
                             </button>
                         ) : null}
 
@@ -293,11 +293,11 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
                             <button
                                 type="button"
                                 onClick={() => handleInitiateDelete(ex)}
-                                className="p-2 text-zinc-400 hover:text-red-400 transition-colors rounded-[4px] hover:bg-red-950/30"
+                                className="flex h-9 w-9 items-center justify-center text-secondary hover:text-red-400 transition-colors rounded-[8px] hover:bg-red-950/30"
                                 title={ev.deleteArchive}
                                 aria-label={ev.deleteEx}
                             >
-                                <Icon name="Trash2" size={18} />
+                                <Icon name="Trash2" size={16} strokeWidth={1.75} />
                             </button>
                         )}
 
@@ -305,21 +305,21 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
                             <button
                                 type="button"
                                 onClick={() => handleUnmerge(ex.id)}
-                                className="p-2 text-zinc-400 hover:text-violet-400 transition-colors rounded-[4px] hover:bg-violet-500/10"
+                                className="flex h-9 w-9 items-center justify-center text-secondary hover:text-[rgb(var(--text-primary))] transition-colors rounded-[8px] hover:bg-surface-elevated"
                                 title={t.merge.unmerge}
                                 aria-label={`${t.merge.unmerge}: ${getTranslated(ex.name, lang)}`}
                             >
-                                <Icon name="Unlink" size={18} />
+                                <Icon name="Unlink" size={16} strokeWidth={1.75} />
                             </button>
                         ) : !isArchived ? (
                             <button
                                 type="button"
                                 onClick={() => handleStartMerge(ex.id)}
-                                className="p-2 text-zinc-400 hover:text-violet-400 transition-colors rounded-[4px] hover:bg-violet-500/10"
+                                className="flex h-9 w-9 items-center justify-center text-secondary hover:text-[rgb(var(--text-primary))] transition-colors rounded-[8px] hover:bg-surface-elevated"
                                 title={t.merge.button}
                                 aria-label={`${t.merge.button}: ${getTranslated(ex.name, lang)}`}
                             >
-                                <Icon name="Link" size={18} />
+                                <Icon name="Link" size={16} strokeWidth={1.75} />
                             </button>
                         ) : null}
 
@@ -330,20 +330,20 @@ export const useExercisesViewState = ({ onBack }: ExercisesViewProps) => {
                                 e.stopPropagation();
                                 openDetail(ex, 'edit');
                             }}
-                            className="flex min-h-9 min-w-9 items-center justify-center rounded-[4px] p-2 text-zinc-400 hover:bg-primary-500/10 hover:text-primary-400 transition-colors"
+                            className="flex h-9 w-9 items-center justify-center rounded-[8px] text-secondary hover:bg-surface-elevated hover:text-[rgb(var(--text-primary))] transition-colors"
                             title={pickLang(lang, { es: 'Editar ejercicio', en: 'Edit exercise' })}
                             aria-label={`${pickLang(lang, { es: 'Editar', en: 'Edit' })}: ${getTranslated(ex.name, lang)}`}
                         >
-                            <Icon name="Pencil" size={16} />
+                            <Icon name="Pencil" size={16} strokeWidth={1.75} />
                         </button>
 
                         <button
                             type="button"
                             onClick={() => openDetail(ex, 'guide')}
-                            className="p-2 text-zinc-400 hover:text-white rounded-[4px] hover:bg-surface-elevated transition-colors"
+                            className="flex h-9 w-9 items-center justify-center text-secondary hover:text-[rgb(var(--text-primary))] rounded-[8px] hover:bg-surface-elevated transition-colors"
                             aria-label={pickLang(lang, { es: 'Ver detalles', en: 'View details' })}
                         >
-                            <Icon name="ChevronRight" size={18} />
+                            <Icon name="ChevronRight" size={16} strokeWidth={1.75} />
                         </button>
                     </div>
                 </div>

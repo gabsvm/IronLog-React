@@ -41,7 +41,7 @@ const WorkoutScrollContainer: React.FC<{ children: React.ReactNode }> = React.me
         <div
             id="tut-exercise-list"
             data-testid="workout-main"
-            className={`flex-1 overflow-y-auto scroll-container px-3 space-y-2.5 pt-3 ${restTimer?.active ? 'pb-36' : 'pb-10'}`}
+            className={`flex-1 overflow-y-auto scroll-container px-4 space-y-4 pt-4 ${restTimer?.active ? 'pb-36' : 'pb-10'}`}
         >
             {children}
         </div>
@@ -165,18 +165,19 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
 
             {/* --- 1:1 RP Sticky 2-Row Top Header --- */}
             <div className="relative z-30 border-b border-border-subtle pt-safe bg-surface-app">
-                {/* Row 1: WEEK X DAY Y + [Calendar, ⋮] */}
-                <div className="flex items-center justify-between gap-2 px-4 pt-2.5 pb-0.5">
+                {/* Row 1: Week · Day + [Calendar, ⋮] */}
+                <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-1">
                     <div className="min-w-0 flex-1 flex items-center whitespace-nowrap">
                         {(activeSession as any).isFreestyle ? (
-                            <span className="text-[20px] sm:text-[22px] font-black uppercase tracking-tight text-white">FREESTYLE</span>
+                            <span className="text-[19px] sm:text-[20px] font-semibold tracking-[-0.015em] text-[rgb(var(--text-primary))]">Freestyle</span>
                         ) : (
                             <>
-                                <span className="text-[20px] sm:text-[22px] font-black uppercase tracking-tight text-white">
-                                    {pickLang(lang, { es: 'SEMANA', en: 'WEEK' })} {activeSession.week}
+                                <span className="text-[19px] sm:text-[20px] font-semibold tracking-[-0.015em] text-[rgb(var(--text-primary))] tabular-nums">
+                                    {pickLang(lang, { es: 'Semana', en: 'Week' })} {activeSession.week}
                                 </span>
-                                <span className="text-[20px] sm:text-[22px] font-black uppercase tracking-tight text-zinc-500 ml-1.5">
-                                    {pickLang(lang, { es: 'DÍA', en: 'DAY' })} {(activeSession.dayIdx ?? 0) + 1}
+                                <span className="mx-1.5 text-[17px] text-muted" aria-hidden="true">·</span>
+                                <span className="text-[19px] sm:text-[20px] font-medium tracking-[-0.01em] text-secondary tabular-nums">
+                                    {pickLang(lang, { es: 'Día', en: 'Day' })} {(activeSession.dayIdx ?? 0) + 1}
                                 </span>
                             </>
                         )}
@@ -191,9 +192,9 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                 onClick={() => setShowCalendarDrawer(true)}
                                 aria-label={calendarAria}
                                 title={calendarAria}
-                                className="relative flex h-8 w-8 items-center justify-center rounded-[4px] text-zinc-400 hover:text-white hover:bg-surface-raised active:scale-95 transition-all"
+                                className="relative flex h-8 w-8 items-center justify-center rounded-[8px] text-secondary hover:text-[rgb(var(--text-primary))] hover:bg-surface-raised active:scale-[0.98] transition-colors"
                             >
-                                <Icon name="Calendar" size={19} />
+                                <Icon name="Calendar" size={18} strokeWidth={1.75} />
                             </button>
                         )}
 
@@ -206,9 +207,9 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                     setShowSessionMenu(prev => !prev);
                                 }}
                                 aria-label={(w as any)?.sessionOptionsAria || pickLang(lang, { es: 'Opciones de sesión', en: 'Session options' })}
-                                className="relative flex h-8 w-8 items-center justify-center rounded-[4px] text-zinc-400 hover:text-white hover:bg-surface-raised active:scale-95 transition-all"
+                                className="relative flex h-8 w-8 items-center justify-center rounded-[8px] text-secondary hover:text-[rgb(var(--text-primary))] hover:bg-surface-raised active:scale-[0.98] transition-colors"
                             >
-                                <Icon name="MoreVertical" size={18} />
+                                <Icon name="MoreVertical" size={18} strokeWidth={1.75} />
                             </button>
                             {showSessionMenu && (
                                 <div
@@ -358,19 +359,19 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                 </div>
 
                 {/* Row 2: single clean subtitle + inline RIR + Timer */}
-                <div className="flex items-center justify-between gap-2.5 px-4 pb-2.5 pt-0.5">
-                    <div className="min-w-0 flex-1 text-[12px] font-medium text-zinc-400 truncate">
-                        <span className="text-zinc-200 font-semibold">{dayName}</span>
-                        {mesoTitle ? <span className="text-zinc-400">{` · ${mesoTitle}`}</span> : null}
+                <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-0.5">
+                    <div className="min-w-0 flex-1 text-[13px] font-normal text-muted truncate">
+                        <span className="text-[rgb(var(--text-primary))] font-medium">{dayName}</span>
+                        {mesoTitle ? <span className="text-muted">{` · ${mesoTitle}`}</span> : null}
                         {!(activeSession as any).isFreestyle && (
                             <span
                                 data-testid="week-rir-pill"
-                                className={`ml-1.5 font-bold ${
-                                    activeMeso?.isDeload ? 'text-sky-300' : 'text-amber-300'
+                                className={`ml-1.5 font-mono text-[12px] font-medium tabular-nums ${
+                                    activeMeso?.isDeload ? 'text-sky-300' : 'text-[rgb(var(--text-primary))]'
                                 }`}
                             >
                                 {activeMeso?.isDeload
-                                    ? '· DELOAD (5 RIR)'
+                                    ? '· Deload (5 RIR)'
                                     : `· ${getTargetRirForWeek(activeSession.week, totalWeeks, Boolean(activeMeso?.isDeload), activeMeso?.rpPhase)} RIR`}
                             </span>
                         )}
@@ -380,18 +381,18 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                     </div>
                 </div>
 
-                {/* Thin Emerald Workout Progress Bar pinned at header bottom (RP 1:1) */}
+                {/* Thin Primary-500 Workout Progress Bar pinned at header bottom */}
                 <div
                     data-testid="workout-progress-bar"
-                    className="h-[3px] w-full bg-surface-raised overflow-hidden"
+                    className="h-[2px] w-full bg-surface-raised overflow-hidden"
                     role="progressbar"
                     aria-valuenow={Math.round(workoutProgressPct)}
                     aria-valuemin={0}
                     aria-valuemax={100}
                 >
                     <div
-                        className="h-full bg-emerald-500 transition-all duration-300"
-                        style={{ width: `${Math.min(100, Math.max(0, workoutProgressPct))}%` }}
+                        className="h-full w-full origin-left bg-primary-500 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{ transform: `scaleX(${Math.min(1, Math.max(0, workoutProgressPct / 100))})` }}
                     />
                 </div>
             </div>
@@ -778,9 +779,9 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                     <button
                         type="button"
                         onClick={() => setAddingExercise(true)}
-                        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-[8px] border border-dashed border-border-strong bg-surface-raised/40 text-xs font-semibold text-muted hover:text-white hover:border-zinc-500 transition-colors active:scale-98"
+                        className="w-full flex items-center justify-center gap-2 py-3 rounded-[8px] border border-dashed border-border-strong bg-transparent text-[13px] font-medium text-secondary hover:text-[rgb(var(--text-primary))] hover:border-zinc-500 transition-colors active:scale-[0.98]"
                     >
-                        <Icon name="Plus" size={15} />
+                        <Icon name="Plus" size={15} strokeWidth={1.75} />
                         {t.addExercise}
                     </button>
 
@@ -792,13 +793,13 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                             e.stopPropagation();
                             setShowFinishModal(true);
                         }}
-                        className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-[8px] text-sm font-black uppercase tracking-wider transition-all active:scale-[0.99] ${
+                        className={`w-full flex items-center justify-center gap-2 py-3 rounded-[8px] text-sm font-semibold transition-colors active:scale-[0.98] ${
                             workoutProgressPct >= 100
-                                ? 'bg-primary-500 text-zinc-950 shadow-sm hover:bg-primary-400'
-                                : 'border border-border-subtle bg-surface-raised text-zinc-200 hover:border-primary-500/50 hover:text-white'
+                                ? 'bg-primary-500 text-zinc-950 hover:bg-primary-400'
+                                : 'border border-border-subtle bg-surface-elevated text-[rgb(var(--text-primary))] hover:border-primary-500/50'
                         }`}
                     >
-                        <Icon name="Check" size={16} strokeWidth={2.8} />
+                        <Icon name="Check" size={16} strokeWidth={2.2} />
                         <span>{t.finishWorkout || t.finish}</span>
                     </button>
 

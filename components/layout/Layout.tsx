@@ -81,9 +81,9 @@ export const NavBtn: React.FC<NavBtnProps> = React.memo(({ id, label, icon, isAc
         >
             {isActive && <span className="absolute top-0 inset-x-3 h-[2px] rounded-full bg-primary-500" />}
             <div className="flex h-7 items-center justify-center">
-                <Icon name={icon} size={21} strokeWidth={isActive ? 2.5 : 2} fill={isActive ? 'currentColor' : 'none'} fillOpacity={isActive ? 0.22 : undefined} className={isActive ? 'text-[rgb(var(--accent-text))]' : 'text-muted group-hover:text-[rgb(var(--text-primary))]'} />
+                <Icon name={icon} size={20} strokeWidth={1.75} className={isActive ? 'text-[rgb(var(--accent-text))]' : 'text-muted group-hover:text-[rgb(var(--text-primary))]'} />
             </div>
-            <span className={`min-w-0 max-w-full truncate text-[12px] font-semibold tracking-normal leading-tight transition-colors duration-300 ${isActive ? 'text-[rgb(var(--accent-text))]' : 'text-muted group-hover:text-[rgb(var(--text-primary))]'}`}>{label}</span>
+            <span className={`min-w-0 max-w-full truncate text-[12px] font-medium tracking-normal leading-tight transition-colors duration-200 ${isActive ? 'text-[rgb(var(--accent-text))]' : 'text-muted group-hover:text-[rgb(var(--text-primary))]'}`}>{label}</span>
         </button>
     );
 });

@@ -15,7 +15,7 @@ export const ExerciseCardCollapsed: React.FC<{ state: ExerciseCardState }> = ({ 
                 ref={setNodeRef}
                 style={style}
                 onClick={() => onToggleExpand?.(ex.instanceId)}
-                className={`card-reference cursor-pointer p-3 transition-colors hover:border-zinc-500/60 ${
+                className={`rounded-[12px] border border-border-subtle bg-surface-raised cursor-pointer p-4 transition-colors hover:border-border-strong ${
                     ssStyle ? `border-l-4 ${ssStyle.border}` : ''
                 } ${isDragging ? 'shadow-2xl' : ''}`}
             >

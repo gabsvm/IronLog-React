@@ -92,7 +92,7 @@ export const ExerciseCardSets: React.FC<Props> = React.memo(({
     <>
         {/* Column header row */}
         {isCardio ? (
-            <div className="grid grid-cols-[28px_44px_1fr_1fr_1fr_36px] items-center gap-1.5 border-b border-border-subtle px-2.5 py-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-muted">
+            <div className="grid grid-cols-[28px_44px_1fr_1fr_1fr_36px] items-center gap-1.5 border-b border-border-subtle px-4 py-2 text-center text-[12px] font-medium text-muted">
                 <div className={isEMOM ? 'text-cyan-400' : ''}>#</div>
                 <div>{h.prevCol}</div>
                 {isInterval ? (
@@ -111,10 +111,10 @@ export const ExerciseCardSets: React.FC<Props> = React.memo(({
                 <div></div>
             </div>
         ) : ex.isIsometric ? (
-            <div className="grid grid-cols-[28px_44px_1fr_36px] items-center gap-2 border-b border-border-subtle px-2.5 py-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-muted">
+            <div className="grid grid-cols-[28px_44px_1fr_36px] items-center gap-2 border-b border-border-subtle px-4 py-2 text-center text-[12px] font-medium text-muted">
                 <div>#</div>
                 <div>{h.prevCol}</div>
-                <div className="text-violet-400">HOLD TIME</div>
+                <div className="text-violet-400">Hold time</div>
                 <div></div>
             </div>
         ) : (
@@ -124,7 +124,7 @@ export const ExerciseCardSets: React.FC<Props> = React.memo(({
                         config?.showRIR
                             ? 'grid-cols-[32px_1fr_1fr_44px_44px]'
                             : 'grid-cols-[32px_1fr_1fr_44px]'
-                    } items-center gap-3 border-t border-b border-border-subtle/80 px-3 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-zinc-400`}
+                    } items-center gap-3 border-t border-b border-border-subtle/80 px-4 py-2 text-center text-[12px] font-medium text-muted`}
                 >
                     <div></div>
                     <div>
@@ -132,10 +132,10 @@ export const ExerciseCardSets: React.FC<Props> = React.memo(({
                             ? `-${unitLabel}`
                             : ex.isBodyweight
                                 ? `+${unitLabel}`
-                                : pickLang(lang, { es: 'PESO', en: 'WEIGHT' })}
+                                : pickLang(lang, { es: 'Peso', en: 'Weight' })}
                     </div>
                     <div className="inline-flex items-center justify-center gap-1">
-                        <span>REPS</span>
+                        <span>Reps</span>
                         <button
                             type="button"
                             data-testid="reps-info-btn"
@@ -146,14 +146,14 @@ export const ExerciseCardSets: React.FC<Props> = React.memo(({
                                 setShowRepsInfo((prev) => !prev);
                             }}
                             className={`inline-flex h-4 w-4 items-center justify-center rounded-full transition-colors ${
-                                showRepsInfo ? 'text-sky-300 bg-sky-500/15' : 'text-zinc-500 hover:text-zinc-200'
+                                showRepsInfo ? 'text-sky-300 bg-sky-500/15' : 'text-muted hover:text-[rgb(var(--text-primary))]'
                             }`}
                         >
-                            <Icon name="Info" size={12} />
+                            <Icon name="Info" size={13} strokeWidth={1.75} />
                         </button>
                     </div>
                     {config?.showRIR && <div>{String(t.rir)}</div>}
-                    <div>LOG</div>
+                    <div>Log</div>
                 </div>
                 {showRepsInfo && (
                     <div

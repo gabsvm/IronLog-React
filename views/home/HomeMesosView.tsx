@@ -86,68 +86,71 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
         <div className="space-y-4">
             {/* Header */}
             <div className="flex items-center justify-between gap-3 pt-1">
-                <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-500">
-                        {pickLang(lang, { es: 'GESTIÓN DE CICLO', en: 'CYCLE MANAGEMENT' })}
-                    </p>
-                    <h1 className="text-[22px] font-black uppercase tracking-tight text-white">
-                        {pickLang(lang, { es: 'Mesociclos', en: 'Mesocycles' })}
-                    </h1>
-                </div>
+                <h1 className="text-[20px] font-semibold tracking-[-0.015em] text-[rgb(var(--text-primary))]">
+                    {pickLang(lang, { es: 'Mesociclos', en: 'Mesocycles' })}
+                </h1>
                 <button
                     type="button"
                     data-testid="mesos-new-cycle-btn"
                     onClick={() => setShowPlanHub(true)}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-primary-500 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-zinc-950 shadow-sm transition-all hover:brightness-110 active:scale-95"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-primary-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-primary-400 active:scale-[0.98]"
                 >
-                    <Icon name="Plus" size={15} strokeWidth={2.5} />
+                    <Icon name="Plus" size={15} strokeWidth={2} />
                     <span>{pickLang(lang, { es: 'Nuevo mesociclo', en: 'New mesocycle' })}</span>
                 </button>
             </div>
 
             {/* Active Mesocycle Overview Card */}
-            <div className="rounded-[6px] border border-border-subtle bg-surface-raised p-4 space-y-3.5">
+            <div className="rounded-[12px] border border-border-subtle bg-surface-raised p-4 space-y-3.5">
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1 rounded-[4px] border border-primary-500/30 bg-primary-500/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-primary-400">
-                                <span className="h-1.5 w-1.5 rounded-full bg-primary-400" />
-                                {pickLang(lang, { es: 'ACTIVO', en: 'ACTIVE' })}
+                        <div className="flex items-center gap-1.5 flex-wrap text-xs text-secondary tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-primary-400">
+                                <span className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+                                {pickLang(lang, { es: 'Activo', en: 'Active' })}
                             </span>
-                            <span className="inline-flex items-center rounded-[4px] border border-border-subtle bg-surface-elevated px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-300">
+                            <span className="text-zinc-600" aria-hidden="true">·</span>
+                            <span>
                                 {pickLang(lang, {
-                                    es: `SEMANA ${activeMeso.week} DE ${totalWeeks}`,
-                                    en: `WEEK ${activeMeso.week} OF ${totalWeeks}`,
+                                    es: `Semana ${activeMeso.week} de ${totalWeeks}`,
+                                    en: `Week ${activeMeso.week} of ${totalWeeks}`,
                                 })}
                             </span>
                             {currentStage && (
-                                <button
-                                    type="button"
-                                    data-testid="active-stage-badge"
-                                    onClick={() => setShowMesoSettings(true)}
-                                    className="inline-flex items-center rounded-[4px] border border-primary-500/30 bg-primary-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-400 hover:text-white transition-colors"
-                                >
-                                    {currentStage.label[lang]}
-                                </button>
+                                <>
+                                    <span className="text-zinc-600" aria-hidden="true">·</span>
+                                    <button
+                                        type="button"
+                                        data-testid="active-stage-badge"
+                                        onClick={() => setShowMesoSettings(true)}
+                                        className="font-medium text-[rgb(var(--text-primary))] hover:text-primary-400 transition-colors"
+                                    >
+                                        {currentStage.label[lang]}
+                                    </button>
+                                </>
                             )}
                             {activeMeso.specializationBlock && (
-                                <span
-                                    data-testid="specialization-block-badge"
-                                    className="inline-flex items-center rounded-[4px] border border-primary-500/30 bg-primary-500/10 px-2 py-0.5 text-[11px] font-black uppercase tracking-wider text-primary-300"
-                                >
-                                    {`Meso ${activeMeso.specializationBlock.currentMeso}/${activeMeso.specializationBlock.totalMesos}`}
-                                </span>
+                                <>
+                                    <span className="text-zinc-600" aria-hidden="true">·</span>
+                                    <span
+                                        data-testid="specialization-block-badge"
+                                        className="font-medium text-primary-300"
+                                    >
+                                        {`Meso ${activeMeso.specializationBlock.currentMeso}/${activeMeso.specializationBlock.totalMesos}`}
+                                    </span>
+                                </>
                             )}
                             {activeMeso.isDeload && (
-                                <span className="inline-flex items-center rounded-[4px] border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-400">
-                                    DELOAD
-                                </span>
+                                <>
+                                    <span className="text-zinc-600" aria-hidden="true">·</span>
+                                    <span className="font-medium text-sky-300">Deload</span>
+                                </>
                             )}
                         </div>
-                        <h2 className="mt-2 text-[18px] font-black tracking-tight text-white truncate">
+                        <h2 className="mt-1.5 text-[18px] font-semibold tracking-[-0.01em] text-[rgb(var(--text-primary))] truncate">
                             {activeMeso.name || p.activeFallback}
                         </h2>
-                        <p className="mt-0.5 text-xs text-zinc-400">
+                        <p className="mt-0.5 text-xs text-muted">
                             {safeProgram.length} {h.daysWord} / {pickLang(lang, { es: 'semana', en: 'week' })} · {uniqueDaysDone.size}/{safeProgram.length} {pickLang(lang, { es: 'completados esta semana', en: 'completed this week' })}
                         </p>
                     </div>
@@ -159,9 +162,9 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                 setOpenCopyMenuId(openCopyMenuId === 'active' ? null : 'active');
                             }}
                             aria-label={pickLang(lang, { es: 'Opciones del mesociclo', en: 'Mesocycle options' })}
-                            className="flex h-8 w-8 items-center justify-center rounded-[4px] text-zinc-400 hover:bg-surface-elevated hover:text-white transition-colors"
+                            className="flex h-8 w-8 items-center justify-center rounded-[8px] text-secondary hover:bg-surface-elevated hover:text-[rgb(var(--text-primary))] transition-colors"
                         >
-                            <Icon name="MoreVertical" size={17} />
+                            <Icon name="MoreVertical" size={18} strokeWidth={1.75} />
                         </button>
                         {openCopyMenuId === 'active' && (
                             <div
@@ -209,16 +212,16 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                     key={stage.id}
                                     type="button"
                                     onClick={() => setShowMesoSettings(true)}
-                                    className={`rounded-[5px] border px-1.5 py-1.5 text-center transition-colors ${
+                                    className={`rounded-[8px] border px-2 py-1.5 text-center transition-colors ${
                                         isCurr
-                                            ? 'border-primary-500 bg-primary-500/15 text-white'
+                                            ? 'border-primary-500 bg-primary-500/12 text-[rgb(var(--text-primary))]'
                                             : isDone
-                                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                                                : 'border-border-subtle bg-surface-base/70 text-zinc-400 hover:text-zinc-200'
+                                                ? 'border-primary-500/30 bg-primary-500/8 text-primary-300'
+                                                : 'border-border-subtle bg-surface-base text-muted hover:text-secondary'
                                     }`}
                                 >
-                                    <span className="block text-[10px] font-black uppercase tracking-wider">{`M${idx + 1}`}</span>
-                                    <span className="block text-[9.5px] font-semibold opacity-80 truncate">
+                                    <span className="block text-[11px] font-semibold">{`M${idx + 1}`}</span>
+                                    <span className="block text-[10px] opacity-85 truncate">
                                         {stage.defaultWeeks ? `${stage.defaultWeeks}w · ${shortTag}` : shortTag}
                                     </span>
                                 </button>
@@ -230,17 +233,17 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                 {/* Progress Bar & Week Switcher merged */}
                 <div
                     data-testid="mesos-progress-and-weeks"
-                    className="rounded-[6px] border border-border-subtle/80 bg-surface-base/60 p-3 space-y-2.5"
+                    className="rounded-[10px] border border-border-subtle bg-surface-base p-3 space-y-2.5"
                 >
                     <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
+                        <div className="flex items-center justify-between text-xs font-medium text-secondary">
                             <span>{pickLang(lang, { es: 'Progreso y semana activa', en: 'Progress & active week' })}</span>
-                            <span className="text-primary-400 tabular-nums">{weekPct}%</span>
+                            <span className="font-mono text-primary-400 tabular-nums">{weekPct}%</span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-raised">
                             <div
-                                className="h-full rounded-full bg-primary-500 transition-all duration-300"
-                                style={{ width: `${weekPct}%` }}
+                                className="h-full w-full origin-left rounded-full bg-primary-500 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                style={{ transform: `scaleX(${Math.min(1, Math.max(0, weekPct / 100))})` }}
                             />
                         </div>
                     </div>
@@ -265,14 +268,14 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                             condensedDeload: isAutoDeloadWeek ? prev.condensedDeload : false,
                                         } : prev));
                                     }}
-                                    className={`flex h-8 min-w-[38px] px-2.5 items-center justify-center rounded-[4px] text-xs font-bold transition-all ${
+                                    className={`flex h-8 min-w-[38px] px-2.5 items-center justify-center rounded-[6px] text-xs font-medium tabular-nums transition-colors ${
                                         isCurrent
                                             ? isAutoDeloadWeek
-                                                ? 'bg-amber-400 text-zinc-950 font-black'
-                                                : 'bg-primary-500 text-zinc-950 font-black'
+                                                ? 'bg-sky-400 text-zinc-950 font-semibold'
+                                                : 'bg-primary-500 text-zinc-950 font-semibold'
                                             : isAutoDeloadWeek
-                                                ? 'border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
-                                                : 'border border-border-subtle bg-surface-raised text-zinc-400 hover:text-white'
+                                                ? 'border border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20'
+                                                : 'border border-border-subtle bg-surface-raised text-secondary hover:text-[rgb(var(--text-primary))]'
                                     }`}
                                 >
                                     <span>{`W${wNum}`}</span>
@@ -327,16 +330,16 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                     <button
                         type="button"
                         onClick={onEditProgram}
-                        className="flex items-center gap-2.5 rounded-[6px] border border-border-subtle bg-surface-base px-3 py-2.5 text-left hover:border-zinc-600 active:scale-[0.98] transition-all"
+                        className="flex items-center gap-2.5 rounded-[8px] border border-border-subtle bg-surface-base px-3 py-2.5 text-left hover:border-border-strong active:scale-[0.98] transition-colors"
                     >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-primary-500/10 text-primary-400">
-                            <Icon name="Edit" size={16} />
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-surface-elevated text-secondary">
+                            <Icon name="Edit" size={16} strokeWidth={1.75} />
                         </div>
                         <div className="min-w-0">
-                            <span className="block text-xs font-bold text-white truncate">
+                            <span className="block text-xs font-medium text-[rgb(var(--text-primary))] truncate">
                                 {pickLang(lang, { es: 'Editar rutina', en: 'Edit routine' })}
                             </span>
-                            <span className="block text-[10px] text-zinc-400 truncate">
+                            <span className="block text-[11.5px] text-muted truncate">
                                 {pickLang(lang, { es: 'Días y ejercicios', en: 'Days & exercises' })}
                             </span>
                         </div>
@@ -345,17 +348,17 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                     <button
                         type="button"
                         onClick={() => setShowMesoSettings(true)}
-                        className="flex items-center gap-2.5 rounded-[6px] border border-border-subtle bg-surface-base px-3 py-2.5 text-left hover:border-zinc-600 active:scale-[0.98] transition-all"
+                        className="flex items-center gap-2.5 rounded-[8px] border border-border-subtle bg-surface-base px-3 py-2.5 text-left hover:border-border-strong active:scale-[0.98] transition-colors"
                     >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-primary-500/10 text-primary-400">
-                            <Icon name="Settings" size={16} />
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-surface-elevated text-secondary">
+                            <Icon name="Settings" size={16} strokeWidth={1.75} />
                         </div>
                         <div className="min-w-0">
-                            <span className="block text-xs font-bold text-white truncate">
+                            <span className="block text-xs font-medium text-[rgb(var(--text-primary))] truncate">
                                 {pickLang(lang, { es: 'Ajustes del ciclo', en: 'Cycle settings' })}
                             </span>
-                            <span className="block text-[10px] text-zinc-400 truncate">
-                                {pickLang(lang, { es: 'Semanas y descarga', en: 'Weeks & deload' })}
+                            <span className="block text-[11.5px] text-muted truncate">
+                                {pickLang(lang, { es: 'Semanas y deload', en: 'Weeks & deload' })}
                             </span>
                         </div>
                     </button>
@@ -365,15 +368,15 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                     <button
                         type="button"
                         onClick={() => setShowKongHub(true)}
-                        className="flex w-full items-center justify-between rounded-[6px] border border-primary-500/30 bg-primary-500/10 px-3 py-2.5 text-left transition-colors hover:bg-primary-500/15"
+                        className="flex w-full items-center justify-between rounded-[8px] border border-primary-500/30 bg-primary-500/10 px-3 py-2.5 text-left transition-colors hover:bg-primary-500/15"
                     >
                         <div className="flex items-center gap-2">
-                            <Icon name="Zap" size={15} className="text-primary-400" />
-                            <span className="text-xs font-extrabold uppercase tracking-wider text-primary-300">
+                            <Icon name="Zap" size={15} strokeWidth={1.75} className="text-primary-400" />
+                            <span className="text-xs font-semibold text-primary-300">
                                 {`KONG · ${pickLang(lang, { es: 'Bloque', en: 'Block' })} ${kongBlock.block.number}`}
                             </span>
                         </div>
-                        <Icon name="ChevronRight" size={15} className="text-primary-400" />
+                        <Icon name="ChevronRight" size={15} strokeWidth={1.75} className="text-primary-400" />
                     </button>
                 )}
             </div>
@@ -381,10 +384,10 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
             {/* Routine Breakdown by Day */}
             <div className="space-y-2">
                 <div className="flex items-center justify-between px-0.5">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
+                    <h3 className="text-[13px] font-medium text-secondary">
                         {pickLang(lang, { es: 'Estructura semanal', en: 'Weekly structure' })}
                     </h3>
-                    <span className="text-[11px] font-semibold text-zinc-400">
+                    <span className="text-xs font-normal text-muted tabular-nums">
                         {safeProgram.length} {h.daysWord}
                     </span>
                 </div>
@@ -400,7 +403,7 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                         return (
                             <div
                                 key={idx}
-                                className="overflow-hidden rounded-[6px] border border-border-subtle bg-surface-raised"
+                                className="overflow-hidden rounded-[12px] border border-border-subtle bg-surface-raised"
                             >
                                 <div className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-surface-elevated/50 transition-colors">
                                     <button
@@ -409,17 +412,17 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                         className="flex items-center gap-3 min-w-0 flex-1 text-left"
                                     >
                                         <span
-                                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] text-xs font-black ${
+                                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-xs font-semibold tabular-nums ${
                                                 isDone
-                                                    ? 'bg-primary-500/15 text-primary-400'
-                                                    : 'bg-surface-base border border-border-subtle text-zinc-300'
+                                                    ? 'bg-primary-500/12 text-primary-400'
+                                                    : 'bg-surface-base border border-border-subtle text-secondary'
                                             }`}
                                         >
-                                            {isDone ? <Icon name="Check" size={14} strokeWidth={3} /> : idx + 1}
+                                            {isDone ? <Icon name="Check" size={14} strokeWidth={2.5} /> : idx + 1}
                                         </span>
                                         <div className="min-w-0 flex-1">
-                                            <span className="block text-sm font-bold text-white truncate">{dayName}</span>
-                                            <span className="block text-xs text-zinc-400">
+                                            <span className="block text-sm font-semibold text-[rgb(var(--text-primary))] truncate">{dayName}</span>
+                                            <span className="block text-xs text-muted">
                                                 {slots.length} {h.exercisesLower} · {totalSets} {h.setsLower}
                                             </span>
                                         </div>
@@ -428,18 +431,18 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                         <button
                                             type="button"
                                             onClick={() => startSession(idx)}
-                                            className="inline-flex items-center gap-1.5 rounded-[4px] bg-primary-500/15 border border-primary-500/30 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-400 hover:bg-primary-500/25 transition-colors"
+                                            className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary-500/12 border border-primary-500/35 px-2.5 py-1 text-xs font-medium text-primary-400 hover:bg-primary-500/20 transition-colors"
                                         >
-                                            <Icon name="Play" size={11} />
+                                            <Icon name="Play" size={11} strokeWidth={2} />
                                             <span>{pickLang(lang, { es: 'Entrenar', en: 'Train' })}</span>
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setExpandedDayIdx(isExpanded ? null : idx)}
                                             aria-label={pickLang(lang, { es: 'Mostrar u ocultar ejercicios', en: 'Toggle exercises' })}
-                                            className="flex h-7 w-7 items-center justify-center rounded-[4px] text-zinc-400 hover:text-white"
+                                            className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted hover:text-[rgb(var(--text-primary))]"
                                         >
-                                            <Icon name={isExpanded ? 'ChevronUp' : 'ChevronDown'} size={16} />
+                                            <Icon name={isExpanded ? 'ChevronUp' : 'ChevronDown'} size={16} strokeWidth={1.75} />
                                         </button>
                                     </div>
                                 </div>
@@ -455,7 +458,7 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                                 <div
                                                     key={slot.id || sIdx}
                                                     data-testid={`mesos-slot-row-${idx}-${sIdx}`}
-                                                    className="flex items-center justify-between gap-2 rounded-[4px] border border-border-subtle/70 bg-surface-raised px-3 py-2"
+                                                    className="flex items-center justify-between gap-2 rounded-[8px] border border-border-subtle/70 bg-surface-raised px-3 py-2"
                                                 >
                                                     <div className="flex items-center gap-2 min-w-0 flex-1">
                                                         <MuscleTag
@@ -463,11 +466,11 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                                             muscle={slot.muscle}
                                                             priority={(activeMeso.musclePriorities as Record<string, any>)?.[slot.muscle as MuscleGroup]}
                                                         />
-                                                        <p className="text-xs font-bold text-white truncate">
+                                                        <p className="text-[12.5px] font-medium text-[rgb(var(--text-primary))] truncate">
                                                             {exName}
                                                         </p>
                                                     </div>
-                                                    <span className="shrink-0 rounded-[4px] border border-border-subtle bg-surface-base px-2 py-0.5 text-[11px] font-mono font-bold text-zinc-300 tabular-nums">
+                                                    <span className="shrink-0 text-[11.5px] font-mono text-secondary tabular-nums">
                                                         {slot.setTarget || 3}{slot.reps ? ` × ${slot.reps}` : ` ${h.setsLower}`}
                                                     </span>
                                                 </div>
@@ -485,18 +488,18 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
             {/* Previous Mesocycles (Copy Previous Mesocycle - Video #6) */}
             {pastMesocycles.length > 0 && (
                 <div className="space-y-2 pt-1" data-testid="past-mesocycles-list">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400 px-0.5">
+                    <h3 className="text-[13px] font-medium text-secondary px-0.5">
                         {pickLang(lang, { es: 'Mesociclos anteriores', en: 'Previous mesocycles' })}
                     </h3>
                     <div className="space-y-2">
                         {pastMesocycles.slice(0, 6).map((pm) => (
                             <div
                                 key={pm.mesoId}
-                                className="flex items-center justify-between gap-3 rounded-[6px] border border-border-subtle bg-surface-raised px-3.5 py-2.5"
+                                className="flex items-center justify-between gap-3 rounded-[12px] border border-border-subtle bg-surface-raised px-4 py-3"
                             >
                                 <div className="min-w-0 flex-1">
-                                    <div className="text-sm font-bold text-white truncate">{pm.name}</div>
-                                    <div className="text-xs text-zinc-400 mt-0.5">
+                                    <div className="text-sm font-semibold text-[rgb(var(--text-primary))] truncate">{pm.name}</div>
+                                    <div className="text-xs text-muted mt-0.5 tabular-nums">
                                         {pm.weeksLogged} {pickLang(lang, { es: pm.weeksLogged === 1 ? 'semana' : 'semanas', en: pm.weeksLogged === 1 ? 'week' : 'weeks' })} · {pm.sessionsCount} {pickLang(lang, { es: 'sesiones', en: 'sessions' })} · {pm.days.length} {h.daysWord}
                                     </div>
                                 </div>
@@ -505,9 +508,9 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                         type="button"
                                         onClick={() => setOpenCopyMenuId(openCopyMenuId === pm.mesoId ? null : pm.mesoId)}
                                         aria-label={pickLang(lang, { es: 'Copiar mesociclo', en: 'Copy mesocycle' })}
-                                        className="flex h-8 w-8 items-center justify-center rounded-[4px] text-zinc-400 hover:bg-surface-elevated hover:text-white transition-colors"
+                                        className="flex h-8 w-8 items-center justify-center rounded-[8px] text-secondary hover:bg-surface-elevated hover:text-[rgb(var(--text-primary))] transition-colors"
                                     >
-                                        <Icon name="MoreVertical" size={16} />
+                                        <Icon name="MoreVertical" size={16} strokeWidth={1.75} />
                                     </button>
                                     {openCopyMenuId === pm.mesoId && (
                                         <div className="absolute right-0 top-full mt-1 w-44 rounded-xl border border-border-subtle bg-surface-base p-1.5 shadow-2xl z-30">
@@ -519,9 +522,9 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                                     const draft = buildMesoDraftFromProgram(`${prefix} ${pm.name}`, pm.days, Math.max(4, Math.min(8, pm.weeksLogged || 5)));
                                                     navigateToBuilderWithDraft(draft, 'copy');
                                                 }}
-                                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-surface-raised hover:text-white"
+                                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-surface-raised hover:text-white"
                                             >
-                                                <Icon name="Copy" size={14} className="text-primary-400" />
+                                                <Icon name="Copy" size={14} strokeWidth={1.75} className="text-primary-400" />
                                                 <span>{pickLang(lang, { es: 'Copiar', en: 'Copy' })}</span>
                                             </button>
                                         </div>
@@ -536,9 +539,9 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
             {/* Safe cycle-completion bar */}
             <div
                 data-testid="mesos-finish-cycle-bar"
-                className="flex items-center justify-between gap-3 rounded-[6px] border border-red-500/25 bg-red-500/5 px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-[12px] border border-border-subtle bg-surface-raised px-4 py-3"
             >
-                <span className="text-xs font-medium text-zinc-300">
+                <span className="text-xs font-normal text-secondary">
                     {pickLang(lang, {
                         es: '¿Quieres dar por finalizado el mesociclo actual?',
                         en: 'Want to finish the current mesocycle?',
@@ -547,7 +550,7 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                 <button
                     type="button"
                     onClick={() => setShowCompleteModal('meso')}
-                    className="shrink-0 rounded-[4px] border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-red-400 hover:bg-red-500/20 transition-colors"
+                    className="shrink-0 rounded-[8px] border border-red-500/30 px-2.5 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors"
                 >
                     {t.finishCycle}
                 </button>

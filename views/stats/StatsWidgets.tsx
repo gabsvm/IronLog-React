@@ -30,7 +30,7 @@ export const VolumeAverageCaption: React.FC<VolumeAverageCaptionProps> = ({ week
         ? `${t.volumeAvgThisWeek} · ${scopeLabel}`
         : `${t.volumeAvgWeeks.replace('{weeks}', String(weeks))} · ${scopeLabel}`;
     return (
-        <p className="mt-1 text-xs font-semibold text-muted">{text}</p>
+        <p className="mt-1 text-xs font-medium text-muted">{text}</p>
     );
 };
 
@@ -40,18 +40,19 @@ export const VolumeMuscleList: React.FC<VolumeMuscleListProps> = ({ volumeData, 
     <div className="space-y-3.5">
         {volumeData.filter(([muscle]) => muscle !== 'CARDIO').map(([muscle, count]) => {
             const zone = getVolumeZone(count);
+            const scale = Math.max(0, Math.min(1, maxVal > 0 ? count / maxVal : 0));
             return (
                 <div key={muscle} className="group flex items-center gap-3">
-                    <div className="w-24 truncate text-right text-xs font-semibold text-muted">
+                    <div className="w-24 truncate text-right text-xs font-medium text-muted">
                         {TRANSLATIONS[lang].muscle[muscle as MuscleGroup]}
                     </div>
-                    <div className="relative h-2 flex-1 overflow-hidden rounded-[2px] bg-surface-elevated">
+                    <div className="relative h-2 flex-1 overflow-hidden rounded-[4px] bg-surface-elevated">
                         <div
-                            className={`h-full rounded-[2px] transition-all duration-1000 ${zone.color}`}
-                            style={{ width: `${Math.min(100, (count / maxVal) * 100)}%` }}
+                            className={`h-full w-full origin-left rounded-[4px] transition-transform duration-300 ${zone.color}`}
+                            style={{ transform: `scaleX(${scale})` }}
                         />
                     </div>
-                    <div className={`w-8 text-right text-xs font-mono font-bold ${zone.textColor}`}>{formatSets(count, lang)}</div>
+                    <div className={`w-8 text-right text-xs font-mono font-semibold tabular-nums ${zone.textColor}`}>{formatSets(count, lang)}</div>
                 </div>
             );
         })}
@@ -79,21 +80,21 @@ export const PersonalRecordRow: React.FC<PersonalRecordRowProps> = ({
     unit = 'kg',
 }) => (
     <div className="flex items-center gap-3 border-b border-border-subtle/50 py-2.5 last:border-0">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-yellow-500/10 text-yellow-500">
-            <Icon name="Trophy" size={16} />
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-elevated text-primary-400">
+            <Icon name="Trophy" size={15} strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-black uppercase tracking-tight text-white">{name}</p>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
+            <p className="truncate text-sm font-semibold text-white">{name}</p>
+            <p className="text-xs font-medium text-muted">
                 {muscleLabel} · {dateStr}
             </p>
         </div>
         <div className="shrink-0 text-right">
-            <p className="font-mono text-sm font-black text-white">
+            <p className="font-mono text-sm font-semibold tabular-nums text-white">
                 {toDisplay(weight, unit)}<span className="ml-0.5 text-[11px] text-zinc-500">{unitLabel(unit).toLowerCase()}</span>
             </p>
-            <p className="text-[11px] text-zinc-500">
-                x{reps} · <span className="font-bold text-yellow-500">{Math.round(toDisplay(e1rm, unit))}{unitLabel(unit).toLowerCase()}</span>
+            <p className="text-[11px] text-zinc-500 tabular-nums">
+                x{reps} · <span className="font-semibold text-primary-400">{Math.round(toDisplay(e1rm, unit))}{unitLabel(unit).toLowerCase()}</span>
             </p>
         </div>
     </div>

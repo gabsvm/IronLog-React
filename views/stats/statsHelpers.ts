@@ -2,10 +2,10 @@
 import { ChartMetric } from '../../hooks/useStatsWorker';
 
 export const getVolumeZone = (sets: number) => {
-    if (sets < 6) return { color: 'bg-yellow-500', label: 'MV', textColor: 'text-yellow-500' };
-    if (sets < 12) return { color: 'bg-green-500', label: 'MEV', textColor: 'text-green-500' };
-    if (sets <= 22) return { color: 'bg-blue-500', label: 'MAV', textColor: 'text-blue-500' };
-    return { color: 'bg-red-500', label: 'MRV', textColor: 'text-red-500' };
+    if (sets < 6) return { color: 'bg-zinc-600', label: 'MV', textColor: 'text-zinc-400' };
+    if (sets < 12) return { color: 'bg-zinc-300', label: 'MEV', textColor: 'text-zinc-200' };
+    if (sets <= 22) return { color: 'bg-primary-500', label: 'MAV', textColor: 'text-primary-400' };
+    return { color: 'bg-amber-500', label: 'MRV', textColor: 'text-amber-400' };
 };
 
 export const chartMetricLabel = (metric: ChartMetric) => {

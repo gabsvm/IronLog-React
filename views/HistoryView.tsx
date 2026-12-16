@@ -39,7 +39,7 @@ const VirtuosoHeader = ({ context }: { context?: HistoryVirtuosoContext }) => {
         <div className="space-y-3 px-5 pb-4 pt-4">
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <h2 className="text-[22px] font-black uppercase tracking-tight text-white">{TRANSLATIONS[lang].copy.history.history}</h2>
+                    <h2 className="text-[22px] font-semibold tracking-tight text-white">{TRANSLATIONS[lang].copy.history.history}</h2>
                     <p className="mt-0.5 text-xs font-medium text-muted">
                         {TRANSLATIONS[lang].copy.history.yourCompletedWorkouts}
                     </p>
@@ -48,23 +48,23 @@ const VirtuosoHeader = ({ context }: { context?: HistoryVirtuosoContext }) => {
                     <button
                         type="button"
                         onClick={onExportCSV}
-                        className="flex shrink-0 items-center gap-1.5 rounded-[4px] border border-border-subtle bg-surface-raised px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-300 shadow-sm transition-transform active:scale-95"
+                        className="flex shrink-0 items-center gap-1.5 rounded-[8px] border border-border-subtle bg-surface-raised px-3 py-1.5 text-xs font-medium text-zinc-200 hover:text-white transition-colors active:scale-[0.98]"
                         aria-label={pickLang(lang, { es: 'Descargar CSV', en: 'Download CSV' })}
                     >
-                        <Icon name="Download" size={13} />
+                        <Icon name="Download" size={13} strokeWidth={1.75} />
                         <span>CSV</span>
-                        {!isPro && <Icon name="Lock" size={10} className="text-yellow-500" />}
+                        {!isPro && <Icon name="Lock" size={10} strokeWidth={1.75} className="text-amber-400" />}
                     </button>
                 )}
             </div>
             <div id="tut-history-search" className="relative">
-                <Icon name="Search" size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                <Icon name="Search" size={15} strokeWidth={1.75} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
                 <input
                     type="search"
                     inputMode="search"
                     enterKeyHint="search"
                     placeholder={TRANSLATIONS[lang].copy.history.searchWorkouts}
-                    className="w-full rounded-[6px] border border-border-subtle bg-surface-raised py-2.5 pl-10 pr-4 text-sm font-medium text-white outline-none placeholder-zinc-500 transition-all focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                    className="w-full rounded-[8px] border border-border-subtle bg-surface-raised py-2.5 pl-10 pr-4 text-sm font-medium text-white outline-none placeholder-zinc-500 transition-colors focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                 />
@@ -77,18 +77,18 @@ const VirtuosoFooter = ({ context }: { context?: HistoryVirtuosoContext }) => {
     if (!context || !context.hasLockedLogs) return <div className="h-24" />;
     return (
         <div className="px-4 pb-28 pt-4">
-            <div className="rounded-[8px] border border-dashed border-border-subtle bg-surface-raised p-6 text-center">
-                <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-[6px] bg-surface-base text-zinc-400">
-                    <Icon name="Lock" size={24} />
+            <div className="rounded-[12px] border border-dashed border-border-subtle bg-surface-raised p-6 text-center">
+                <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-base text-zinc-400">
+                    <Icon name="Lock" size={20} strokeWidth={1.75} />
                 </div>
-                <h4 className="mb-2 text-sm font-bold uppercase tracking-wider text-white">
-                    {pickLang(context.lang, { es: 'Historial bloqueado', en: 'History Locked' })}
+                <h4 className="mb-2 text-sm font-semibold text-white">
+                    {pickLang(context.lang, { es: 'Historial bloqueado', en: 'History locked' })}
                 </h4>
                 <p className="mx-auto mb-6 max-w-[220px] text-xs text-muted">
-                    {pickLang(context.lang, { es: 'Los entrenamientos anteriores están archivados. Desbloquea Premium para acceder a todo tu historial de entrenamiento.', en: 'Older workouts are archived. Unlock Premium to access your full training history.' })}
+                    {pickLang(context.lang, { es: 'Los entrenamientos anteriores están archivados. Desbloquea Pro para acceder a todo tu historial de entrenamiento.', en: 'Older workouts are archived. Unlock Pro to access your full training history.' })}
                 </p>
-                <Button size="sm" onClick={() => context.checkPro('history')} className="mx-auto rounded-[4px] bg-white font-extrabold uppercase tracking-wider text-xs text-black">
-                    {pickLang(context.lang, { es: 'Desbloquear PRO', en: 'Unlock PRO' })}
+                <Button size="sm" onClick={() => context.checkPro('history')} className="mx-auto rounded-[8px] bg-primary-500 font-semibold text-xs text-zinc-950 hover:bg-primary-400">
+                    {pickLang(context.lang, { es: 'Desbloquear Pro', en: 'Unlock Pro' })}
                 </Button>
             </div>
         </div>
@@ -145,36 +145,42 @@ const HistoryCard = memo(({ log, lang, id, onOpen, unit = 'kg' }: HistoryCardPro
             id={id}
             type="button"
             onClick={onOpen}
-            className="premium-theme-panel premium-history-row mx-4 mb-3 block rounded-[8px] border border-border-subtle bg-surface-raised p-3.5 text-left transition-all active:scale-[0.99]"
+            className="mx-4 mb-3 block rounded-[12px] border border-border-subtle bg-surface-raised p-4 text-left transition-colors active:scale-[0.99]"
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex flex-wrap items-center gap-1.5"><span className="inline-flex items-center rounded-[4px] border border-border-subtle bg-surface-base px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-muted">{formatDate(log.endTime, lang)}</span>{log.programSystem && <span className="inline-flex items-center rounded-[4px] border border-primary-500/40 bg-primary-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-primary-400">KONG · B{log.programSystem.blockNumber} · W{log.week}</span>}</div>
-                    <h3 className="truncate text-base font-black uppercase tracking-tight text-white">{log.name}</h3>
-                    {/* KONG badge moved to technical chip header */}
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-medium text-muted">{formatDate(log.endTime, lang)}</span>
+                        {log.programSystem && (
+                            <span className="inline-flex items-center rounded-[6px] border border-primary-500/30 bg-primary-500/12 px-2 py-0.5 text-[11px] font-semibold text-primary-300">
+                                Kong · B{log.programSystem.blockNumber} · W{log.week}
+                            </span>
+                        )}
+                    </div>
+                    <h3 className="truncate text-base font-semibold tracking-tight text-white">{log.name}</h3>
                 </div>
-                <div className="flex shrink-0 items-center gap-1 rounded-[4px] border border-border-subtle bg-surface-base px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
-                    <Icon name="Clock" size={12} />
+                <div className="flex shrink-0 items-center gap-1 rounded-[6px] border border-border-subtle bg-surface-base px-2 py-1 text-[11px] font-medium text-muted tabular-nums">
+                    <Icon name="Clock" size={12} strokeWidth={1.75} />
                     {formatDurationShort(log.duration)}
                 </div>
             </div>
 
             {previews.length > 0 && (
-                <div className="mt-3 divide-y divide-border-subtle/50 rounded-[6px] border border-border-subtle/60 bg-surface-base/60 px-2.5 py-1">
+                <div className="mt-3 divide-y divide-border-subtle/50 rounded-[8px] border border-border-subtle/60 bg-surface-base/60 px-2.5 py-1">
                     {previews.slice(0, 3).map((preview: any) => (
                         <div key={preview.key} className="flex items-center justify-between gap-3 py-1.5 text-xs">
                             <span className="min-w-0 flex-1 truncate font-medium text-zinc-400">{preview.name}</span>
-                            <span className="shrink-0 font-mono text-[11px] font-bold text-zinc-200">{preview.value}</span>
+                            <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-zinc-200">{preview.value}</span>
                         </div>
                     ))}
                 </div>
             )}
 
             <div className="mt-3 flex items-center justify-between border-t border-border-subtle/50 pt-2.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                <span className="text-xs font-medium text-muted">
                     {(log.exercises || []).length} {TRANSLATIONS[lang].copy.history.exercises}
                 </span>
-                <Icon name="ChevronRight" size={16} className="text-zinc-400" />
+                <Icon name="ChevronRight" size={16} strokeWidth={1.75} className="text-zinc-400" />
             </div>
         </button>
     );
@@ -331,8 +337,8 @@ export const HistoryView: React.FC = () => {
     if (!safeLogs.length) {
         return (
             <div className="flex h-full flex-col items-center justify-center bg-[rgb(var(--surface-app))] p-8 text-center">
-                <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[rgb(var(--surface-raised))] text-zinc-500"><Icon name="Dumbbell" size={34} /></div>
-                <h3 className="mb-2 text-xl font-black text-zinc-950 dark:text-white">{TRANSLATIONS[lang].copy.history.noWorkoutsYet}</h3>
+                <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[rgb(var(--surface-raised))] text-zinc-500"><Icon name="Dumbbell" size={32} strokeWidth={1.75} /></div>
+                <h3 className="mb-2 text-xl font-semibold text-zinc-950 dark:text-white">{TRANSLATIONS[lang].copy.history.noWorkoutsYet}</h3>
                 <p className="max-w-[230px] text-sm leading-relaxed text-zinc-500">{TRANSLATIONS[lang].copy.history.completeYourFirstSession}</p>
             </div>
         );
@@ -390,22 +396,22 @@ export const HistoryView: React.FC = () => {
             )}
 
             {editBackup && !deletedLogBackup && (
-                <div role="status" className="fixed bottom-24 left-4 right-4 z-[80] flex items-center justify-between rounded-[8px] border border-border-subtle bg-surface-elevated px-4 py-3 shadow-2xl animate-in slide-in-from-bottom-4 duration-200">
+                <div role="status" className="fixed bottom-24 left-4 right-4 z-[80] flex items-center justify-between rounded-[12px] border border-border-subtle bg-surface-elevated px-4 py-3 animate-in slide-in-from-bottom-4 duration-200">
                     <span className="text-xs font-semibold text-white">
                         {TRANSLATIONS[lang].copy.history.workoutUpdated}
                     </span>
                     <button
                         onClick={handleUndoEdit}
-                        className="flex items-center gap-1.5 text-xs font-bold text-primary-400 hover:text-primary-300 active:scale-95 transition-transform"
+                        className="flex items-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 active:scale-95 transition-transform"
                     >
-                        <Icon name="RotateCcw" size={14} />
+                        <Icon name="RotateCcw" size={14} strokeWidth={1.75} />
                         <span>{TRANSLATIONS[lang].copy.history.undo}</span>
                     </button>
                 </div>
             )}
 
             {deletedLogBackup && (
-                <div className="fixed bottom-24 left-4 right-4 z-50 flex items-center justify-between rounded-[8px] border border-border-subtle bg-surface-elevated px-4 py-3 shadow-2xl animate-in slide-in-from-bottom-4 duration-200">
+                <div className="fixed bottom-24 left-4 right-4 z-50 flex items-center justify-between rounded-[12px] border border-border-subtle bg-surface-elevated px-4 py-3 animate-in slide-in-from-bottom-4 duration-200">
                     <span className="text-xs font-semibold text-white">
                         {TRANSLATIONS[lang].copy.history.workoutDeleted}
                     </span>
@@ -418,9 +424,9 @@ export const HistoryView: React.FC = () => {
                             });
                             setDeletedLogBackup(null);
                         }}
-                        className="flex items-center gap-1.5 text-xs font-bold text-primary-400 hover:text-primary-300 active:scale-95 transition-transform"
+                        className="flex items-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 active:scale-95 transition-transform"
                     >
-                        <Icon name="RotateCcw" size={14} />
+                        <Icon name="RotateCcw" size={14} strokeWidth={1.75} />
                         <span>{TRANSLATIONS[lang].copy.history.undo}</span>
                     </button>
                 </div>

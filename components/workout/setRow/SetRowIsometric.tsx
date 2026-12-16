@@ -53,7 +53,7 @@ export const SetRowIsometric: React.FC<{ state: SetRowState }> = ({ state }) => 
             {prevText && prevText !== '—' && (
                 <span className="sr-only">{prevText}</span>
             )}
-            <div className="grid grid-cols-[28px_1fr_44px] items-center gap-2.5 px-3 py-2 border-t border-border-subtle/60">
+            <div className="grid grid-cols-[28px_1fr_44px] items-center gap-2.5 px-4 py-2 border-t border-border-subtle/60">
                 {/* Left cell (28px): Per-Set ⋮ Menu Button + Set Type Indicator */}
                 <div className="relative flex justify-center">
                     <button
@@ -63,7 +63,7 @@ export const SetRowIsometric: React.FC<{ state: SetRowState }> = ({ state }) => 
                             e.stopPropagation();
                             setMenuOpen((prev) => !prev);
                         }}
-                        className="relative flex h-8 w-7 items-center justify-center rounded-[4px] text-zinc-400 hover:bg-surface-elevated hover:text-white transition-colors"
+                        className="relative flex h-8 w-7 items-center justify-center rounded-[6px] text-zinc-400 hover:bg-surface-elevated hover:text-white transition-colors"
                         aria-label={badgeAriaLabel}
                     >
                         {setType === 'regular' ? (
@@ -118,15 +118,15 @@ export const SetRowIsometric: React.FC<{ state: SetRowState }> = ({ state }) => 
                     <button
                         type="button"
                         onClick={handleToggleComplete}
-                        className={`relative flex h-[22px] w-[22px] items-center justify-center rounded-[3px] border-2 transition-colors active:scale-95 after:absolute after:-inset-2 after:content-[''] ${
+                        className={`relative flex h-6 w-6 items-center justify-center rounded-[6px] border-[1.5px] transition-colors active:scale-[0.98] after:absolute after:-inset-2 after:content-[''] ${
                             isDone
-                                ? 'bg-primary-500 border-primary-500 text-zinc-950 font-black shadow-sm'
-                                : 'border-zinc-500 bg-transparent hover:border-zinc-300'
+                                ? 'bg-primary-500 border-primary-500 text-zinc-950'
+                                : 'border-zinc-600 bg-transparent hover:border-zinc-400'
                         }`}
                         aria-pressed={Boolean(isDone)}
                         aria-label={completeSetAriaLabel}
                     >
-                        {isDone && <Icon name="Check" size={14} strokeWidth={3.5} />}
+                        {isDone && <Icon name="Check" size={14} strokeWidth={2.75} />}
                     </button>
                 </div>
             </div>

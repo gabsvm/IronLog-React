@@ -83,11 +83,11 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
             <>
             <aside
                 ref={pillRef}
-                className={`fixed inset-x-0 mx-auto max-w-md px-3 z-sheet pointer-events-none transition-all duration-base ease-natural ${keyboardOpen ? 'max-w-[220px]' : ''}`}
+                className={`fixed inset-x-0 mx-auto max-w-md px-3 z-sheet pointer-events-none transition-[transform,opacity] duration-base ease-[cubic-bezier(0.22,1,0.36,1)] ${keyboardOpen ? 'max-w-[220px]' : ''}`}
                 style={{ ...pillPositionStyle, ...(keyboardOpen ? { left: 'auto', right: '8px', marginLeft: 0, marginRight: 0, width: 'min(220px, calc(100% - 16px))' } : {}) }}
                 aria-label={t.resting}
             >
-                <div className="premium-rest-pill pointer-events-auto rounded-[8px] bg-surface-base border border-border-subtle shadow-2xl px-3 py-2">
+                <div className="premium-rest-pill pointer-events-auto rounded-[12px] bg-surface-base border border-border-strong px-3 py-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         {/* Time display & tap to expand */}
                         <button
@@ -114,18 +114,18 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                                     style={{ transition: reducedEffects ? 'none' : 'stroke-dashoffset 1s linear' }}
                                 />
                             </svg>
-                            <span className="font-mono text-lg font-black text-[rgb(var(--text-primary))] tabular-nums tracking-tight">
+                            <span className="font-mono text-lg font-semibold text-[rgb(var(--text-primary))] tabular-nums tracking-tight">
                                 {formatSeconds(restTimer.timeLeft)}
                             </span>
                             <Icon name="ChevronUp" size={14} className="text-muted shrink-0" />
                         </button>
 
                         {/* Hide secondary controls during keyboard editing; remain available when dismissed. */}
-                        {!keyboardOpen && <div className="ml-auto flex items-center gap-1 shrink-0">
+                        {!keyboardOpen && <div className="ml-auto flex items-center gap-1.5 shrink-0">
                             <button
                                 type="button"
                                 onClick={() => adjustTimer(-10)}
-                                className="flex min-h-[44px] min-w-[44px] px-3 items-center justify-center rounded-[4px] bg-surface-elevated border border-border-subtle text-[11px] font-bold text-[rgb(var(--text-primary))] hover:border-primary-500/30 active:scale-90 transition-all"
+                                className="flex min-h-[44px] min-w-[44px] px-3 items-center justify-center rounded-[8px] bg-surface-elevated border border-border-subtle text-xs font-medium text-[rgb(var(--text-primary))] hover:border-primary-500/30 active:scale-[0.98] transition-colors"
                                 aria-label="-10s"
                             >
                                 -10s
@@ -133,7 +133,7 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                             <button
                                 type="button"
                                 onClick={() => adjustTimer(30)}
-                                className="flex min-h-[44px] min-w-[44px] px-3 items-center justify-center rounded-[4px] bg-surface-elevated border border-border-subtle text-[11px] font-bold text-[rgb(var(--text-primary))] hover:border-primary-500/30 active:scale-90 transition-all"
+                                className="flex min-h-[44px] min-w-[44px] px-3 items-center justify-center rounded-[8px] bg-surface-elevated border border-border-subtle text-xs font-medium text-[rgb(var(--text-primary))] hover:border-primary-500/30 active:scale-[0.98] transition-colors"
                                 aria-label="+30s"
                             >
                                 +30s
@@ -141,11 +141,11 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                             <button
                                 type="button"
                                 onClick={skipTimer}
-                                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] bg-surface-elevated border border-border-subtle text-muted hover:text-[rgb(var(--text-primary))] active:scale-90 transition-all"
+                                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] bg-surface-elevated border border-border-subtle text-muted hover:text-[rgb(var(--text-primary))] active:scale-[0.98] transition-colors"
                                 aria-label={t.timer.skipRest}
                                 title={t.timer.skipRest}
                             >
-                                <Icon name="FastForward" size={16} />
+                                <Icon name="FastForward" size={16} strokeWidth={1.75} />
                             </button>
                         </div>}
                     </div>
@@ -165,9 +165,9 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                                     <button
                                         type="button"
                                         onClick={() => handleRateEffort('easy')}
-                                        className={`flex-1 min-h-[44px] rounded-[6px] border text-xs font-semibold transition-colors active:scale-95 ${
+                                        className={`flex-1 min-h-[44px] rounded-[8px] border text-xs font-medium transition-colors active:scale-[0.98] ${
                                             currentSourceSet.rpe === '6'
-                                                ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400 shadow-sm'
+                                                ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400'
                                                 : 'border-border-subtle bg-surface-elevated text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:border-zinc-500'
                                         }`}
                                     >
@@ -176,9 +176,9 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                                     <button
                                         type="button"
                                         onClick={() => handleRateEffort('ok')}
-                                        className={`flex-1 min-h-[44px] rounded-[6px] border text-xs font-semibold transition-colors active:scale-95 ${
+                                        className={`flex-1 min-h-[44px] rounded-[8px] border text-xs font-medium transition-colors active:scale-[0.98] ${
                                             currentSourceSet.rpe === '8'
-                                                ? 'border-primary-500 bg-primary-500/20 text-primary-400 shadow-sm'
+                                                ? 'border-primary-500 bg-primary-500/20 text-primary-400'
                                                 : 'border-border-subtle bg-surface-elevated text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:border-zinc-500'
                                         }`}
                                     >
@@ -187,9 +187,9 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                                     <button
                                         type="button"
                                         onClick={() => handleRateEffort('hard')}
-                                        className={`flex-1 min-h-[44px] rounded-[6px] border text-xs font-semibold transition-colors active:scale-95 ${
+                                        className={`flex-1 min-h-[44px] rounded-[8px] border text-xs font-medium transition-colors active:scale-[0.98] ${
                                             currentSourceSet.rpe === '10'
-                                                ? 'border-rose-500 bg-rose-500/20 text-rose-400 shadow-sm'
+                                                ? 'border-rose-500 bg-rose-500/20 text-rose-400'
                                                 : 'border-border-subtle bg-surface-elevated text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:border-zinc-500'
                                         }`}
                                     >
@@ -276,9 +276,9 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                             <button
                                 type="button"
                                 onClick={() => handleRateEffort('easy')}
-                                className={`flex-1 min-h-[44px] rounded-[6px] border text-xs font-semibold transition-colors active:scale-95 ${
+                                className={`flex-1 min-h-[44px] rounded-[8px] border text-xs font-medium transition-colors active:scale-[0.98] ${
                                     currentSourceSet.rpe === '6'
-                                        ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400 shadow-sm'
+                                        ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400'
                                         : 'border-border-subtle bg-surface-elevated text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:border-zinc-500'
                                 }`}
                             >
@@ -287,9 +287,9 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                             <button
                                 type="button"
                                 onClick={() => handleRateEffort('ok')}
-                                className={`flex-1 min-h-[44px] rounded-[6px] border text-xs font-semibold transition-colors active:scale-95 ${
+                                className={`flex-1 min-h-[44px] rounded-[8px] border text-xs font-medium transition-colors active:scale-[0.98] ${
                                     currentSourceSet.rpe === '8'
-                                        ? 'border-primary-500 bg-primary-500/20 text-primary-400 shadow-sm'
+                                        ? 'border-primary-500 bg-primary-500/20 text-primary-400'
                                         : 'border-border-subtle bg-surface-elevated text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:border-zinc-500'
                                 }`}
                             >
@@ -298,9 +298,9 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                             <button
                                 type="button"
                                 onClick={() => handleRateEffort('hard')}
-                                className={`flex-1 min-h-[44px] rounded-[6px] border text-xs font-semibold transition-colors active:scale-95 ${
+                                className={`flex-1 min-h-[44px] rounded-[8px] border text-xs font-medium transition-colors active:scale-[0.98] ${
                                     currentSourceSet.rpe === '10'
-                                        ? 'border-rose-500 bg-rose-500/20 text-rose-400 shadow-sm'
+                                        ? 'border-rose-500 bg-rose-500/20 text-rose-400'
                                         : 'border-border-subtle bg-surface-elevated text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:border-zinc-500'
                                 }`}
                             >
@@ -315,14 +315,14 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                     <button
                         type="button"
                         onClick={() => adjustTimer(-10)}
-                        className="min-h-[44px] rounded-[6px] bg-[rgb(var(--surface-elevated))] border border-[rgb(var(--border-subtle))] flex items-center justify-center gap-1.5 text-sm font-medium text-[rgb(var(--text-primary))] hover:border-zinc-500 active:scale-95 transition-all"
+                        className="min-h-[44px] rounded-[8px] bg-[rgb(var(--surface-elevated))] border border-[rgb(var(--border-subtle))] flex items-center justify-center gap-1.5 text-sm font-medium text-[rgb(var(--text-primary))] hover:border-zinc-500 active:scale-[0.98] transition-colors"
                     >
                         <Icon name="Minus" size={14} /> 10 s
                     </button>
                     <button
                         type="button"
                         onClick={() => adjustTimer(30)}
-                        className="min-h-[44px] rounded-[6px] bg-[rgb(var(--surface-elevated))] border border-[rgb(var(--border-subtle))] flex items-center justify-center gap-1.5 text-sm font-medium text-[rgb(var(--text-primary))] hover:border-zinc-500 active:scale-95 transition-all"
+                        className="min-h-[44px] rounded-[8px] bg-[rgb(var(--surface-elevated))] border border-[rgb(var(--border-subtle))] flex items-center justify-center gap-1.5 text-sm font-medium text-[rgb(var(--text-primary))] hover:border-zinc-500 active:scale-[0.98] transition-colors"
                     >
                         <Icon name="Plus" size={14} /> 30 s
                     </button>
@@ -335,7 +335,7 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                             key={seconds}
                             type="button"
                             onClick={() => setQuickTimer(seconds)}
-                            className={`h-10 rounded-[6px] flex items-center justify-center text-sm transition-all active:scale-95 ${
+                            className={`h-10 rounded-[8px] flex items-center justify-center text-sm transition-colors active:scale-[0.98] ${
                                 restTimer.duration === seconds
                                     ? 'border-2 border-primary-500 bg-primary-500/10 text-primary-400 font-semibold'
                                     : 'border border-border-subtle bg-surface-elevated text-muted hover:text-[rgb(var(--text-primary))]'
@@ -350,7 +350,7 @@ export const RestTimerActive: React.FC<{ state: RestTimerOverlayState }> = ({ st
                 <button
                     type="button"
                     onClick={skipTimer}
-                    className="btn-primary-reference expressive-press w-full h-12 mt-3.5 rounded-[6px] bg-primary-500 text-zinc-950 text-sm font-semibold hover:bg-primary-400 active:scale-98 transition-all shadow-sm"
+                    className="btn-primary-reference expressive-press w-full h-12 mt-3.5 rounded-[8px] bg-primary-500 text-zinc-950 text-sm font-semibold hover:bg-primary-400 active:scale-[0.98] transition-colors"
                 >
                     {t.timer.skipRest}
                 </button>

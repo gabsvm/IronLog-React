@@ -150,7 +150,7 @@ describe('Workout Header, Card Placement, and Touch Target Redundancy Fixes', ()
             expect(screen.getByText('· Mesociclo Hipertrofia')).toBeInTheDocument();
 
             // Row 2 right container should contain the WorkoutTimer without a leading '·' character
-            const row2 = container.querySelector('.flex.items-center.justify-between.gap-2\\.5.px-4.pb-2\\.5.pt-0\\.5');
+            const row2 = container.querySelector('.flex.items-center.justify-between.gap-3.px-4.pb-3.pt-0\\.5');
             expect(row2).toBeInTheDocument();
             const timerContainer = row2?.querySelector('.shrink-0.flex.items-center');
             expect(timerContainer).toBeInTheDocument();
@@ -251,7 +251,7 @@ describe('Workout Header, Card Placement, and Touch Target Redundancy Fixes', ()
             const { container } = render(<SortableExerciseCard {...props} />);
 
             // Top row container
-            const topRow = container.querySelector('.flex.items-center.justify-between.gap-2.px-3.pt-2\\.5.pb-1');
+            const topRow = container.querySelector('.flex.items-center.justify-between.gap-2.px-4.pt-4.pb-1');
             expect(topRow).toBeInTheDocument();
 
             // Right action group inside top row
@@ -263,7 +263,7 @@ describe('Workout Header, Card Placement, and Touch Target Redundancy Fixes', ()
             expect(historyBtn).toBeInTheDocument();
 
             // Title row is separate below top row
-            const titleRow = container.querySelector('.px-3.pb-2.pt-0\\.5');
+            const titleRow = container.querySelector('.px-4.pb-3.pt-1');
             expect(titleRow).toBeInTheDocument();
             expect(titleRow?.querySelector('h3')?.textContent).toBe('Press de Banca Plano');
         });
@@ -334,10 +334,10 @@ describe('Workout Header, Card Placement, and Touch Target Redundancy Fixes', ()
                 />
             );
 
-            // REPS text is present with an interactive info button (replacing the old inert span badge)
-            const repsHeader = screen.getByText('REPS');
+            // Reps text is present with an interactive info button (replacing the old inert span badge)
+            const repsHeader = screen.getByText('Reps');
             expect(repsHeader).toBeInTheDocument();
-            expect(repsHeader.textContent).toBe('REPS');
+            expect(repsHeader.textContent).toBe('Reps');
 
             const repsInfoBtn = screen.getByTestId('reps-info-btn');
             expect(repsInfoBtn.tagName).toBe('BUTTON');

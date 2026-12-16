@@ -98,9 +98,9 @@ export const HomeView: React.FC<HomeViewPropsWithSubView> = (props) => {
                                 data-testid="home-train-action"
                                 type="button"
                                 onClick={() => startSession(selectedDayIdx)}
-                                className="expressive-press flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary-500 px-4 text-sm font-bold text-zinc-950 transition-colors shadow-sm hover:bg-primary-400 active:scale-[0.99]"
+                                className="expressive-press flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary-500 px-4 text-sm font-semibold text-zinc-950 transition-colors hover:bg-primary-400 active:scale-[0.98]"
                             >
-                                <Icon name={activeSession && activeSession.mesoId === activeMeso.id && activeSession.dayIdx === selectedDayIdx ? 'Play' : uniqueDaysDone.has(selectedDayIdx) ? 'Repeat' : 'ArrowRight'} size={18} />
+                                <Icon name={activeSession && activeSession.mesoId === activeMeso.id && activeSession.dayIdx === selectedDayIdx ? 'Play' : uniqueDaysDone.has(selectedDayIdx) ? 'Repeat' : 'ArrowRight'} size={18} strokeWidth={1.75} />
                                 <span>{activeSession && activeSession.mesoId === activeMeso.id && activeSession.dayIdx === selectedDayIdx ? h.resume : uniqueDaysDone.has(selectedDayIdx) ? h.trainAgain : `${pickLang(lang, { es: 'Entrenar', en: 'Train' })} ${String(getTranslated(safeProgram[selectedDayIdx].dayName, lang))}`}</span>
                             </button>
                             {!uniqueDaysDone.has(selectedDayIdx) && !(activeSession && activeSession.mesoId === activeMeso.id && activeSession.dayIdx === selectedDayIdx) && (
@@ -109,9 +109,9 @@ export const HomeView: React.FC<HomeViewPropsWithSubView> = (props) => {
                                     onClick={(event) => handleSkipClick(event, selectedDayIdx)}
                                     aria-label={t.skipSession}
                                     title={t.skipSession}
-                                    className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[4px] border border-border-subtle bg-surface-raised text-zinc-300 hover:text-white transition-colors"
+                                    className="flex min-h-[48px] w-12 shrink-0 items-center justify-center rounded-[10px] border border-border-subtle bg-surface-raised text-secondary hover:text-[rgb(var(--text-primary))] transition-colors"
                                 >
-                                    <Icon name="SkipForward" size={18} />
+                                    <Icon name="SkipForward" size={18} strokeWidth={1.75} />
                                 </button>
                             )}
                         </div>
@@ -134,17 +134,15 @@ export const HomeView: React.FC<HomeViewPropsWithSubView> = (props) => {
                                 type="button"
                                 data-testid="home-free-session"
                                 onClick={onStartFreeSession}
-                                className="w-full flex min-h-[44px] items-center gap-3 card-reference rounded-[24px] p-3.5 hover:border-zinc-500 active:scale-[0.99] transition-all"
+                                className="w-full flex min-h-[48px] items-center gap-3 rounded-[12px] border border-border-subtle bg-surface-raised px-4 py-3 hover:border-border-strong active:scale-[0.98] transition-colors"
                             >
-                                <div className="flex gap-1 shrink-0">
-                                    <div className="w-7 h-7 rounded-lg bg-primary-500/10 text-primary-500 flex items-center justify-center"><Icon name="Dumbbell" size={14} /></div>
-                                    <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center"><Icon name="Zap" size={14} /></div>
-                                    <div className="w-7 h-7 rounded-lg bg-violet-500/10 text-violet-500 flex items-center justify-center"><Icon name="User" size={14} /></div>
-                                </div>
-                                <span className="flex-1 text-left text-xs font-semibold text-zinc-300">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-elevated text-secondary">
+                                    <Icon name="Dumbbell" size={16} strokeWidth={1.75} />
+                                </span>
+                                <span className="flex-1 text-left text-[13px] font-medium text-[rgb(var(--text-primary))]">
                                     {h.freeRow}
                                 </span>
-                                <Icon name="ChevronRight" size={16} className="text-muted shrink-0" />
+                                <Icon name="ChevronRight" size={16} strokeWidth={1.75} className="text-muted shrink-0" />
                             </button>
                         )}
                     </div>

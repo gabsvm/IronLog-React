@@ -119,15 +119,15 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
     return (
         <div id="profile-section-training">
             <div className="label-reference px-1 mb-1.5">{ty.training}</div>
-            <div className="card-reference rounded-[8px] divide-y divide-border-subtle overflow-hidden">
+            <div className="card-reference rounded-[12px] divide-y divide-border-subtle overflow-hidden">
                 {activeMeso && (
                     <button
                         type="button"
                         onClick={onClose}
                         className="flex min-h-[56px] w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-elevated/40"
                     >
-                        <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-primary-400 shrink-0">
-                            <Icon name="Calendar" size={17} />
+                        <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                            <Icon name="Calendar" size={16} strokeWidth={1.75} />
                         </span>
                         <div className="flex-1 min-w-0">
                             <div className="text-sm font-medium text-[rgb(var(--text-primary))] truncate">{activeMeso.name}</div>
@@ -142,26 +142,26 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                     onClick={openProgramGated}
                     className="flex min-h-[56px] w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-elevated/40"
                 >
-                    <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-primary-400 shrink-0">
-                        <Icon name="Layout" size={17} />
+                    <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                        <Icon name="Layout" size={16} strokeWidth={1.75} />
                     </span>
                     <div className="flex-1 text-sm font-medium text-[rgb(var(--text-primary))]">{t.programEditor}</div>
                     {!isPro
-                        ? <Icon name="Lock" size={16} className="text-yellow-500 shrink-0" />
-                        : <Icon name="ChevronRight" size={16} className="text-muted shrink-0" />}
+                        ? <Icon name="Lock" size={16} strokeWidth={1.75} className="text-amber-400 shrink-0" />
+                        : <Icon name="ChevronRight" size={16} strokeWidth={1.75} className="text-muted shrink-0" />}
                 </button>
                 <button
                     type="button"
                     onClick={openExercisesGated}
                     className="flex min-h-[56px] w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-elevated/40"
                 >
-                    <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-primary-400 shrink-0">
-                        <Icon name="Dumbbell" size={17} />
+                    <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                        <Icon name="Dumbbell" size={16} strokeWidth={1.75} />
                     </span>
                     <div className="flex-1 text-sm font-medium text-[rgb(var(--text-primary))]">{ty.exercisesRow}</div>
                     {!isPro
-                        ? <Icon name="Lock" size={16} className="text-yellow-500 shrink-0" />
-                        : <Icon name="ChevronRight" size={16} className="text-muted shrink-0" />}
+                        ? <Icon name="Lock" size={16} strokeWidth={1.75} className="text-amber-400 shrink-0" />
+                        : <Icon name="ChevronRight" size={16} strokeWidth={1.75} className="text-muted shrink-0" />}
                 </button>
                 {isAdmin && (
                     <button
@@ -169,11 +169,11 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                         onClick={() => setShowTemplateManager(true)}
                         className="flex min-h-[56px] w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-elevated/40"
                     >
-                        <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-primary-400 shrink-0">
-                            <Icon name="Copy" size={17} />
+                        <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                            <Icon name="Copy" size={16} strokeWidth={1.75} />
                         </span>
                         <div className="flex-1 text-sm font-medium text-[rgb(var(--text-primary))]">{t.manageTemplates}</div>
-                        <Icon name="ChevronRight" size={16} className="text-muted shrink-0" />
+                        <Icon name="ChevronRight" size={16} strokeWidth={1.75} className="text-muted shrink-0" />
                     </button>
                 )}
                 <button
@@ -183,8 +183,8 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                     disabled={!activeMeso || program.length === 0}
                     className="flex min-h-[56px] w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-elevated/40 disabled:opacity-45"
                 >
-                    <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-primary-400 shrink-0">
-                        <Icon name="Bookmark" size={17} />
+                    <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                        <Icon name="Bookmark" size={16} strokeWidth={1.75} />
                     </span>
                     <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-[rgb(var(--text-primary))]">{ty.saveTemplate}</div>
@@ -192,19 +192,19 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                             {activeMeso && program.length > 0 ? ty.saveTemplatePrivate : ty.saveTemplateEmpty}
                         </div>
                     </div>
-                    <Icon name="ChevronRight" size={16} className="text-muted shrink-0" />
+                    <Icon name="ChevronRight" size={16} strokeWidth={1.75} className="text-muted shrink-0" />
                 </button>
             </div>
 
             {templateSaved && (
-                <p role="status" className="mt-2 px-1 text-xs font-bold text-primary-400">{ty.templateSaved}</p>
+                <p role="status" className="mt-2 px-1 text-xs font-semibold text-primary-400">{ty.templateSaved}</p>
             )}
 
             <div className="label-reference px-1 mt-4 mb-1.5">{ty.workoutSetup}</div>
-            <div className="card-reference rounded-[8px] divide-y divide-border-subtle overflow-hidden">
+            <div className="card-reference rounded-[12px] divide-y divide-border-subtle overflow-hidden">
                 <div className="flex items-center gap-3 p-3">
-                    <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-primary-400 shrink-0">
-                        <Icon name="Gauge" size={17} />
+                    <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                        <Icon name="Gauge" size={16} strokeWidth={1.75} />
                     </span>
                     <div className="flex-1 text-sm font-medium text-[rgb(var(--text-primary))]">{t.showRIR}</div>
                     <button
@@ -215,12 +215,12 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                         aria-label={t.showRIR}
                         className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${config.showRIR ? 'bg-primary-500' : 'bg-surface-elevated border border-border-strong'}`}
                     >
-                        <span className={`absolute top-0.5 w-5 h-5 rounded-full shadow transition-all ${config.showRIR ? 'left-[22px] bg-white' : 'left-0.5 bg-white'}`} />
+                        <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform duration-150 ${config.showRIR ? 'translate-x-5' : 'translate-x-0'}`} />
                     </button>
                 </div>
                 <div className="flex items-center gap-3 p-3">
-                    <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-primary-400 shrink-0">
-                        <Icon name="Smartphone" size={17} />
+                    <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                        <Icon name="Smartphone" size={16} strokeWidth={1.75} />
                     </span>
                     <div className="flex-1 text-sm font-medium text-[rgb(var(--text-primary))]">{t.keepScreen}</div>
                     <button
@@ -231,18 +231,18 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                         aria-label={t.keepScreen}
                         className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${config.keepScreenOn ? 'bg-primary-500' : 'bg-surface-elevated border border-border-strong'}`}
                     >
-                        <span className={`absolute top-0.5 w-5 h-5 rounded-full shadow transition-all ${config.keepScreenOn ? 'left-[22px] bg-white' : 'left-0.5 bg-white'}`} />
+                        <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform duration-150 ${config.keepScreenOn ? 'translate-x-5' : 'translate-x-0'}`} />
                     </button>
                 </div>
                 <div className="flex items-center justify-between gap-2 p-3">
                     <span className="text-sm font-medium text-[rgb(var(--text-primary))]">{t.restTimerDisplay}</span>
-                    <div className="flex gap-1 bg-[rgb(var(--surface-elevated))] p-0.5 rounded-[6px] border border-border-subtle shrink-0">
+                    <div className="flex gap-1 bg-[rgb(var(--surface-elevated))] p-0.5 rounded-[8px] border border-border-subtle shrink-0">
                         <button
                             type="button"
                             onClick={() => setConfig({ ...config, restTimerDisplay: 'compact' })}
-                            className={`px-2.5 py-1 text-xs rounded-[4px] font-semibold transition-all ${
+                            className={`px-2.5 py-1 text-xs rounded-[6px] font-semibold transition-colors ${
                                 (config.restTimerDisplay || 'compact') === 'compact'
-                                    ? 'bg-primary-500 text-black shadow-sm'
+                                    ? 'bg-primary-500 text-zinc-950'
                                     : 'text-muted hover:text-[rgb(var(--text-primary))]'
                             }`}
                         >
@@ -251,9 +251,9 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                         <button
                             type="button"
                             onClick={() => setConfig({ ...config, restTimerDisplay: 'expanded' })}
-                            className={`px-2.5 py-1 text-xs rounded-[4px] font-semibold transition-all ${
+                            className={`px-2.5 py-1 text-xs rounded-[6px] font-semibold transition-colors ${
                                 config.restTimerDisplay === 'expanded'
-                                    ? 'bg-primary-500 text-black shadow-sm'
+                                    ? 'bg-primary-500 text-zinc-950'
                                     : 'text-muted hover:text-[rgb(var(--text-primary))]'
                             }`}
                         >
@@ -263,16 +263,16 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                 </div>
                 <div className="flex items-center justify-between gap-2 p-3">
                     <span className="text-sm font-medium text-[rgb(var(--text-primary))]">{ty.weightUnit}</span>
-                    <div className="flex gap-1 bg-[rgb(var(--surface-elevated))] p-0.5 rounded-[6px] border border-border-subtle shrink-0" role="group" aria-label={ty.weightUnit}>
+                    <div className="flex gap-1 bg-[rgb(var(--surface-elevated))] p-0.5 rounded-[8px] border border-border-subtle shrink-0" role="group" aria-label={ty.weightUnit}>
                         {(['kg', 'lb'] as const).map((option) => (
                             <button
                                 key={option}
                                 type="button"
                                 onClick={() => setConfig({ ...config, weightUnit: option })}
                                 aria-pressed={resolveWeightUnit(config) === option}
-                                className={`px-2.5 py-1 text-xs rounded-[4px] font-semibold transition-all ${
+                                className={`px-2.5 py-1 text-xs rounded-[6px] font-semibold transition-colors ${
                                     resolveWeightUnit(config) === option
-                                        ? 'bg-primary-500 text-black shadow-sm'
+                                        ? 'bg-primary-500 text-zinc-950'
                                         : 'text-muted hover:text-[rgb(var(--text-primary))]'
                                 }`}
                             >
@@ -299,11 +299,11 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                                     setNotificationPerm(Notification.permission);
                                 }
                             }}
-                            className={`px-3 py-1.5 text-xs rounded-[6px] font-bold transition-all shrink-0 ${
+                            className={`px-3 py-1.5 text-xs rounded-[8px] font-semibold transition-colors shrink-0 ${
                                 notificationPerm === 'granted'
-                                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                    ? 'bg-primary-500/15 text-primary-300 border border-primary-500/30'
                                     : notificationPerm === 'denied'
-                                    ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                                    ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
                                     : 'bg-primary-500 text-zinc-950 hover:bg-primary-400'
                             }`}
                         >
@@ -325,10 +325,10 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
             <div className="label-reference px-1 mt-4 mb-1.5">
                 {pickLang(lang, { es: 'Preferencias RP', en: 'RP Preferences' })}
             </div>
-            <div className="card-reference rounded-[8px] divide-y divide-border-subtle overflow-hidden" data-testid="training-rp-preferences-card">
+            <div className="card-reference rounded-[12px] divide-y divide-border-subtle overflow-hidden" data-testid="training-rp-preferences-card">
                 <div className="flex items-center gap-3 p-3">
-                    <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-primary-400 shrink-0">
-                        <Icon name="Activity" size={17} />
+                    <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                        <Icon name="Activity" size={16} strokeWidth={1.75} />
                     </span>
                     <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-[rgb(var(--text-primary))]">
@@ -356,15 +356,15 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                         }`}
                     >
                         <span
-                            className={`absolute top-0.5 w-5 h-5 rounded-full shadow transition-all bg-white ${
-                                config.rpEnabled ? 'left-[22px]' : 'left-0.5'
+                            className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform duration-150 ${
+                                config.rpEnabled ? 'translate-x-5' : 'translate-x-0'
                             }`}
                         />
                     </button>
                 </div>
                 <div className="flex items-center gap-3 p-3">
-                    <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-emerald-400 shrink-0">
-                        <Icon name="Repeat" size={17} />
+                    <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                        <Icon name="Repeat" size={16} strokeWidth={1.75} />
                     </span>
                     <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-[rgb(var(--text-primary))]">
@@ -388,14 +388,14 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                         aria-label={pickLang(lang, { es: 'Auto-igualar peso en series', en: 'Auto match weight updates' })}
                         className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${config.autoMatchWeight !== false ? 'bg-primary-500' : 'bg-surface-elevated border border-border-strong'}`}
                     >
-                        <span className={`absolute top-0.5 w-5 h-5 rounded-full shadow transition-all ${config.autoMatchWeight !== false ? 'left-[22px] bg-white' : 'left-0.5 bg-white'}`} />
+                        <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform duration-150 ${config.autoMatchWeight !== false ? 'translate-x-5' : 'translate-x-0'}`} />
                     </button>
                 </div>
 
                 <div className="p-3 space-y-3">
                     <div className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-[6px] bg-surface-elevated flex items-center justify-center text-violet-400 shrink-0">
-                            <Icon name="Filter" size={17} />
+                        <span className="w-8 h-8 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300 shrink-0">
+                            <Icon name="Filter" size={16} strokeWidth={1.75} />
                         </span>
                         <div className="flex-1 min-w-0">
                             <div className="text-sm font-medium text-[rgb(var(--text-primary))]">
@@ -419,7 +419,7 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                             aria-label={pickLang(lang, { es: 'Usar filtros de equipamiento', en: 'Use exercise type filters' })}
                             className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${config.useExerciseTypeFilters ? 'bg-primary-500' : 'bg-surface-elevated border border-border-strong'}`}
                         >
-                            <span className={`absolute top-0.5 w-5 h-5 rounded-full shadow transition-all ${config.useExerciseTypeFilters ? 'left-[22px] bg-white' : 'left-0.5 bg-white'}`} />
+                            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform duration-150 ${config.useExerciseTypeFilters ? 'translate-x-5' : 'translate-x-0'}`} />
                         </button>
                     </div>
 
@@ -444,9 +444,9 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                                                 setConfig({ preferredEquipment: next });
                                             }
                                         }}
-                                        className={`rounded-[6px] px-2.5 py-1.5 text-xs font-bold border transition-colors ${
+                                        className={`rounded-[8px] px-2.5 py-1.5 text-xs font-medium border transition-colors ${
                                             isSelected
-                                                ? 'bg-primary-500/20 border-primary-500/50 text-primary-300'
+                                                ? 'bg-primary-500/15 border-primary-500/50 text-primary-300'
                                                 : 'bg-surface-base border-border-subtle text-zinc-400 hover:text-white'
                                         }`}
                                     >
@@ -477,13 +477,13 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
                         {ty.saveTemplateDesc}
                     </p>
                     <div>
-                        <label className="text-xs font-black uppercase text-zinc-500 tracking-widest block mb-2">{ty.templateName}</label>
+                        <label className="text-xs font-medium text-zinc-400 block mb-2">{ty.templateName}</label>
                         <input
                             autoFocus
                             value={templateName}
                             onChange={event => setTemplateName(event.target.value)}
                             maxLength={80}
-                            className="w-full bg-[rgb(var(--surface-elevated))] border border-zinc-200 dark:border-zinc-700 rounded-[6px] p-3 font-bold text-zinc-900 dark:text-[rgb(var(--text-primary))] outline-none focus:border-primary-500"
+                            className="w-full bg-[rgb(var(--surface-elevated))] border border-zinc-200 dark:border-zinc-700 rounded-[8px] p-3 font-medium text-zinc-900 dark:text-[rgb(var(--text-primary))] outline-none focus:border-primary-500"
                             placeholder={ty.templateNamePlaceholder}
                         />
                     </div>

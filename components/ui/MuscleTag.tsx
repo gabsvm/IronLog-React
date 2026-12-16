@@ -30,21 +30,42 @@ export function getMuscleTint(key?: string): string {
     return 'border-rose-500/40 bg-rose-500/15 text-rose-300';
 }
 
+export function getMuscleBarColor(key?: string): string {
+    if (!key) return 'text-rose-400';
+    const norm = key.toUpperCase();
+    if (/BACK|LAT|TRAP|PULL|ESPALDA|TRAPECIO|TIR/i.test(norm)) {
+        return 'text-amber-400';
+    }
+    if (/SHOULDER|DELT|HOMBRO/i.test(norm)) {
+        return 'text-violet-400';
+    }
+    if (/QUAD|HAMSTRING|GLUTE|CALF|CALVES|LEG|LOWER|PIERNA|CUÁDRICEP|CUADRICEP|ISQUIO|GLÚTEO|GLUTEO|GEMELO/i.test(norm)) {
+        return 'text-sky-400';
+    }
+    if (/BICEP|TRICEP|FOREARM|ARM|BÍCEP|TRÍCEP|ANTEBRAZO|BRAZO/i.test(norm)) {
+        return 'text-cyan-400';
+    }
+    if (/AB|TRUNK|CORE|OBLIQ/i.test(norm)) {
+        return 'text-emerald-400';
+    }
+    return 'text-rose-400';
+}
+
 export const MuscleTag: React.FC<MuscleTagProps> = React.memo(({ label, muscle, priority, className = '' }) => {
-    const tint = getMuscleTint(muscle || label);
+    const barColor = getMuscleBarColor(muscle || label);
     const activeBars = priority === 'maintain' ? 1 : priority === 'grow' ? 2 : 3;
 
     return (
         <span
             data-priority={priority || 'emphasize'}
-            className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${tint} ${className}`}
+            className={`inline-flex items-center gap-1.5 rounded-[6px] border border-border-subtle bg-surface-elevated px-2 py-0.5 text-[12px] font-medium text-[rgb(var(--text-primary))] ${className}`}
         >
             <svg
                 width="10"
                 height="10"
                 viewBox="0 0 12 12"
                 fill="currentColor"
-                className="shrink-0"
+                className={`shrink-0 ${barColor}`}
                 aria-hidden="true"
             >
                 <rect x="1" y="2" width="2" height="8" rx="0.5" opacity={activeBars >= 1 ? 1 : 0.25} />

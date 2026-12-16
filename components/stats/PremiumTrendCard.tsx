@@ -64,16 +64,16 @@ export const PremiumTrendCard: React.FC<Props> = ({ insights, lang, unit, scope 
         : ui.noWeighted;
 
     return (
-        <section className="premium-theme-panel premium-theme-quiet relative mt-4 overflow-hidden rounded-[8px] border border-border-subtle bg-surface-raised p-4 sm:p-5" aria-label={ui.region}>
+        <section className="relative mt-4 overflow-hidden rounded-[12px] border border-border-subtle bg-surface-raised p-4 sm:p-5" aria-label={ui.region}>
             <div className="relative z-10 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-xs font-semibold text-muted">{ui.recent}</p>
-                    <h3 className="mt-1 text-xl font-black tracking-[-0.045em] text-[rgb(var(--text-primary))]">
+                    <p className="text-xs font-medium text-muted">{ui.recent}</p>
+                    <h3 className="mt-1 text-lg font-semibold tracking-tight text-[rgb(var(--text-primary))]">
                         {ui.workingSets}
                     </h3>
                 </div>
-                <div className="shrink-0 rounded-[4px] border border-primary-500/40 bg-primary-500/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-primary-400">
-                    <Icon name="TrendingUp" size={13} className="mr-1 inline text-primary-500" />
+                <div className="shrink-0 rounded-[6px] border border-primary-500/30 bg-primary-500/12 px-2.5 py-1 text-[11px] font-semibold text-primary-300 tabular-nums">
+                    <Icon name="TrendingUp" size={13} strokeWidth={1.75} className="mr-1 inline text-primary-400" />
                     {currentWeekSets} {ui.lastSeven}
                 </div>
             </div>
@@ -82,17 +82,17 @@ export const PremiumTrendCard: React.FC<Props> = ({ insights, lang, unit, scope 
                     <svg className="h-auto w-full" viewBox="0 0 340 145" role="img" aria-label={`${ui.chartAria}: ${counts.join(', ')}`}>
                         <defs>
                             <linearGradient id="premium-trend-fill" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="rgb(var(--primary-500))" stopOpacity=".25" />
+                                <stop offset="0%" stopColor="rgb(var(--primary-500))" stopOpacity=".18" />
                                 <stop offset="100%" stopColor="rgb(var(--primary-500))" stopOpacity="0" />
                             </linearGradient>
                         </defs>
-                        {[39, 80, 122].map(y => <line key={y} x1="15" y1={y} x2="325" y2={y} stroke="rgb(var(--border-strong))" strokeOpacity=".56" strokeDasharray="3 6" />)}
+                        {[39, 80, 122].map(y => <line key={y} x1="15" y1={y} x2="325" y2={y} stroke="rgb(var(--border-strong))" strokeOpacity=".45" strokeDasharray="3 6" />)}
                         <path d={area} fill="url(#premium-trend-fill)" />
-                        <path className="premium-trend-line" d={line} fill="none" stroke="rgb(var(--primary-500))" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path className="premium-trend-line" d={line} fill="none" stroke="rgb(var(--primary-500))" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" />
                         {points.map((point, index) => (
                             <g key={index}>
-                                <circle cx={point.x} cy={point.y} r="5" fill="rgb(var(--primary-500))" stroke="rgb(var(--surface-raised))" strokeWidth="2" />
-                                <text x={point.x} y={Math.max(15, point.y - 12)} textAnchor="middle" fontSize="12" fontWeight="700" fill="rgb(var(--text-primary))">{counts[index]}</text>
+                                <circle cx={point.x} cy={point.y} r="4" fill="rgb(var(--primary-500))" stroke="rgb(var(--surface-raised))" strokeWidth="2" />
+                                <text x={point.x} y={Math.max(15, point.y - 12)} textAnchor="middle" fontSize="12" fontWeight="600" fill="rgb(var(--text-primary))">{counts[index]}</text>
                             </g>
                         ))}
                     </svg>
@@ -106,15 +106,15 @@ export const PremiumTrendCard: React.FC<Props> = ({ insights, lang, unit, scope 
                     {ui.empty}
                 </p>
             )}
-            <div className="mt-4 flex items-start gap-3 rounded-[6px] border border-border-subtle bg-surface-base p-3.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-primary-500/10 text-primary-400">
-                    <Icon name="Trophy" size={18} />
+            <div className="mt-4 flex items-start gap-3 rounded-[8px] border border-border-subtle bg-surface-base p-3.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-elevated text-primary-400">
+                    <Icon name="Trophy" size={16} strokeWidth={1.75} />
                 </div>
                 <div className="min-w-0">
-                    <p className="text-xs font-semibold text-muted">
+                    <p className="text-xs font-medium text-muted">
                         {scope === 'plan' ? ui.bestPlan : ui.bestHistory}
                     </p>
-                    <p className="mt-1 break-words text-sm font-bold text-[rgb(var(--text-primary))]">{bestText}</p>
+                    <p className="mt-1 break-words text-sm font-semibold text-[rgb(var(--text-primary))] tabular-nums">{bestText}</p>
                 </div>
             </div>
         </section>

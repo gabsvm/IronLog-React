@@ -329,13 +329,13 @@ describe('Entreno, Mesos & Ejercicios UI Placement & Hierarchy Fixes', () => {
             render(<ExercisesView onBack={vi.fn()} />);
 
             // Built-in exercise: "Press Banca Barra"
-            const builtInRow = screen.getByText('Press Banca Barra').closest('.p-3') || screen.getByText('Press Banca Barra').closest('.rounded-\\[6px\\]');
+            const builtInRow = screen.getByText('Press Banca Barra').closest('.p-3') || screen.getByText('Press Banca Barra').closest('.rounded-\\[12px\\]');
             expect(builtInRow).toBeTruthy();
             // Should NOT have a Lock icon or title="Catálogo oficial"
             expect(builtInRow?.querySelector('[title="Catálogo oficial"]')).toBeNull();
 
             // Custom exercise: "Press Inclinado Custom"
-            const customRow = screen.getByText('Press Inclinado Custom').closest('.p-3') || screen.getByText('Press Inclinado Custom').closest('.rounded-\\[6px\\]');
+            const customRow = screen.getByText('Press Inclinado Custom').closest('.p-3') || screen.getByText('Press Inclinado Custom').closest('.rounded-\\[12px\\]');
             expect(customRow).toBeTruthy();
             // Should have delete button
             expect(customRow?.querySelector(`[aria-label="${TRANSLATIONS.es.exercisesView.deleteEx}"]`)).toBeTruthy();

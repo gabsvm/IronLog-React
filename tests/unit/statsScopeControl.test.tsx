@@ -110,7 +110,7 @@ const positiveMuscleCount = (): number => {
     const matrix = screen.queryByTestId('muscle-group-stats-matrix');
     if (matrix) {
         return Array.from(matrix.querySelectorAll('[data-testid^="muscle-matrix-row-"]')).filter((row) => {
-            const avgText = row.querySelector('.font-mono.text-xs.font-black')?.textContent ?? '0';
+            const avgText = row.querySelector('.font-mono.text-xs.font-semibold')?.textContent ?? '0';
             return Number(avgText.replace(',', '.')) > 0;
         }).length;
     }

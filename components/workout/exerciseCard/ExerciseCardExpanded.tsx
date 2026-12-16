@@ -190,16 +190,16 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
             ref={setNodeRef}
             style={style}
             className={`
-                rounded-[8px] border border-border-subtle bg-surface-raised flex flex-col overflow-visible transition-shadow
+                rounded-[12px] border bg-surface-raised flex flex-col overflow-visible transition-colors
                 ${ssStyle ? `border-l-4 ${ssStyle.border}` : ''}
                 ${isDragging ? 'shadow-2xl ring-2 ring-red-500/20' : ''}
-                ${isLinkSource ? 'ring-2 ring-amber-400/40 shadow-[0_0_0_1px_rgba(251,191,36,0.15)]' : ''}
-                ${isLinkingTarget ? 'ring-2 ring-cyan-400/30 shadow-[0_0_0_1px_rgba(34,211,238,0.12)]' : ''}
-                ${allDone ? 'shadow-[0_20px_50px_-24px_rgba(34,197,94,0.32)]' : ''}
+                ${isLinkSource ? 'ring-2 ring-amber-400/40' : ''}
+                ${isLinkingTarget ? 'ring-2 ring-cyan-400/30' : ''}
+                ${allDone ? 'border-primary-500/30' : 'border-border-subtle'}
             `}
         >
             {/* Top row: Muscle Tag (with real priority bars) + Drag handle + Protocol badges + (i) Detail & ⋮ Menu */}
-            <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-1">
+            <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-1">
                 <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     {dragEnabled && (
                         <div
@@ -220,10 +220,10 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                     {typeof ex.rpSetDelta === 'number' && ex.rpSetDelta !== 0 && !isCardio && (
                         <span
                             data-testid="ex-rp-delta-chip"
-                            className={`inline-flex items-center rounded-[4px] border px-1.5 py-0.5 text-[10px] font-extrabold tracking-tight ${
+                            className={`inline-flex items-center rounded-[6px] border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
                                 ex.rpSetDelta > 0
-                                    ? 'border-primary-500/35 bg-primary-500/15 text-primary-300'
-                                    : 'border-amber-500/35 bg-amber-500/15 text-amber-300'
+                                    ? 'border-primary-500/30 bg-primary-500/10 text-primary-300'
+                                    : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
                             }`}
                         >
                             {ex.rpSetDelta > 0 ? `+${ex.rpSetDelta} RP` : `${ex.rpSetDelta} RP`}
@@ -285,10 +285,10 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                             event.stopPropagation();
                             if (onOpenDetail) onOpenDetail(ex);
                         }}
-                        className="relative flex h-8 w-8 items-center justify-center rounded-[4px] text-zinc-400 hover:text-white transition-colors"
+                        className="relative flex h-8 w-8 items-center justify-center rounded-[8px] text-secondary hover:text-[rgb(var(--text-primary))] transition-colors"
                         aria-label={t.detail || 'History'}
                     >
-                        <Icon name="History" size={18} />
+                        <Icon name="History" size={18} strokeWidth={1.75} />
                     </button>
 
                     {/* ⋮ MoreVertical menu button */}
@@ -303,9 +303,9 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                                 event.stopPropagation();
                                 setOpenMenuId(openMenuId === ex.instanceId ? null : ex.instanceId);
                             }}
-                            className="relative flex h-8 w-8 items-center justify-center rounded-[4px] text-zinc-400 hover:text-white transition-colors"
+                            className="relative flex h-8 w-8 items-center justify-center rounded-[8px] text-secondary hover:text-[rgb(var(--text-primary))] transition-colors"
                         >
-                            <Icon name="MoreVertical" size={18} />
+                            <Icon name="MoreVertical" size={18} strokeWidth={1.75} />
                         </button>
 
                         {openMenuId === ex.instanceId && (
@@ -341,18 +341,18 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
             </div>
 
             {/* Exercise Title row spanning full width */}
-            <div className="px-3 pb-2 pt-0.5">
+            <div className="px-4 pb-3 pt-1">
                 <h3
                     onClick={(event) => {
                         event.stopPropagation();
                         if (onOpenDetail) onOpenDetail(ex);
                     }}
-                    className="cursor-pointer truncate text-[17px] font-bold leading-snug text-white transition-colors hover:text-primary-400"
+                    className="cursor-pointer truncate text-[17px] font-semibold leading-snug tracking-[-0.01em] text-[rgb(var(--text-primary))] transition-colors hover:text-primary-400"
                 >
                     {String(getTranslated(ex.name, lang))}
                 </h3>
                 {combinedSubtitle && (
-                    <div className="text-[12px] font-medium text-zinc-400 truncate mt-0.5">
+                    <div className="text-[13px] font-normal text-secondary tabular-nums truncate mt-0.5">
                         {combinedSubtitle}
                     </div>
                 )}
@@ -373,14 +373,14 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
             </div>
 
             {/* Unified Note / Target Rep Range Banner */}
-            <div className="mx-3 mb-1.5 flex items-center justify-between gap-2 rounded-[4px] bg-amber-500/15 border border-amber-500/30 px-2.5 py-1.5 text-[12px] font-medium text-amber-900 dark:text-amber-200/90">
+            <div className="mx-4 mb-3 flex items-center justify-between gap-2 rounded-[8px] border border-border-subtle bg-surface-elevated/70 px-3 py-2 text-[12.5px] font-normal text-secondary">
                 <button
                     type="button"
                     onClick={openNoteModal}
                     className="flex items-center justify-between gap-2 flex-1 min-w-0 text-left"
                 >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <Icon name="Edit3" size={13} className="shrink-0 text-amber-600 dark:text-amber-400" />
+                        <Icon name="Edit3" size={14} strokeWidth={1.75} className="shrink-0 text-muted" />
                         <span className="truncate">
                             <span>{noteOrRepRange}</span>
                             {heroMetric && (
@@ -395,12 +395,12 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                         width="13"
                         height="13"
                         viewBox="0 0 24 24"
-                        fill={ex.notePinned ? 'currentColor' : 'none'}
+                        fill={ex.notePinned && activeNoteText ? 'currentColor' : 'none'}
                         stroke="currentColor"
-                        strokeWidth="2"
+                        strokeWidth="1.75"
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        className="shrink-0 text-amber-400/90"
+                        className={`shrink-0 ${ex.notePinned && activeNoteText ? 'text-primary-400' : 'text-muted'}`}
                         aria-hidden="true"
                     >
                         <line x1="12" y1="17" x2="12" y2="22" />
@@ -415,9 +415,9 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                             handleSaveNote('', false);
                         }}
                         aria-label={pickLang(lang, { es: 'Quitar nota fijada', en: 'Unpin note' })}
-                        className="shrink-0 rounded p-0.5 text-amber-400/80 hover:bg-amber-500/20 hover:text-white transition-colors"
+                        className="shrink-0 rounded-[6px] p-0.5 text-muted hover:bg-surface-elevated hover:text-[rgb(var(--text-primary))] transition-colors"
                     >
-                        <Icon name="X" size={12} />
+                        <Icon name="X" size={12} strokeWidth={1.75} />
                     </button>
                 )}
             </div>
@@ -480,8 +480,8 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
 
             {/* Completion flash */}
             {exDoneFlash && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[8px] bg-green-500/5 ring-2 ring-green-500/60 pointer-events-none animate-in fade-in duration-150">
-                    <div className="animate-in zoom-in-95 fade-in duration-200 ease-out rounded-full bg-green-500 px-3 py-1.5 text-xs font-black text-white shadow-lg shadow-green-500/30">
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[12px] bg-primary-500/5 ring-1 ring-primary-500/50 pointer-events-none animate-in fade-in duration-150">
+                    <div className="animate-in zoom-in-95 fade-in duration-200 ease-out rounded-[8px] bg-primary-500 px-3 py-1.5 text-xs font-semibold text-zinc-950">
                         <Icon name="CheckCircle" size={14} className="mr-1 inline" />
                         {c.done}
                     </div>

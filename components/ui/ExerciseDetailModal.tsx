@@ -48,22 +48,6 @@ interface ExerciseDetailModalProps {
     initialTab?: ExerciseDetailTab;
 }
 
-// Muscle → color map for the visual hint card
-const MUSCLE_COLORS: Record<string, string> = {
-    CHEST: 'from-red-900/40 to-zinc-900',
-    BACK: 'from-blue-900/40 to-zinc-900',
-    SHOULDERS: 'from-yellow-900/40 to-zinc-900',
-    BICEPS: 'from-purple-900/40 to-zinc-900',
-    TRICEPS: 'from-orange-900/40 to-zinc-900',
-    QUADS: 'from-green-900/40 to-zinc-900',
-    HAMSTRINGS: 'from-teal-900/40 to-zinc-900',
-    GLUTES: 'from-pink-900/40 to-zinc-900',
-    CALVES: 'from-lime-900/40 to-zinc-900',
-    TRAPS: 'from-sky-900/40 to-zinc-900',
-    ABS: 'from-amber-900/40 to-zinc-900',
-    CARDIO: 'from-cyan-900/40 to-zinc-900',
-};
-
 const MUSCLE_ICONS: Record<string, IconName> = {
     CHEST: 'Layers', BACK: 'Layout', SHOULDERS: 'Zap', BICEPS: 'TrendingUp',
     TRICEPS: 'TrendingDown', QUADS: 'ChevronsDown', HAMSTRINGS: 'CornerRightDown',
@@ -75,7 +59,6 @@ const MUSCLE_ICONS: Record<string, IconName> = {
 const ExerciseVisualHint: React.FC<{ exercise: ExerciseDef; lang: 'en' | 'es' }> = ({ exercise, lang }) => {
     const name = String(getTranslated(exercise.name, lang));
     const muscle = exercise.muscle || 'CHEST';
-    const gradient = MUSCLE_COLORS[muscle] || 'from-zinc-800 to-zinc-900';
     const icon = MUSCLE_ICONS[muscle] || 'Dumbbell';
 
     // Parse exercise category from name
@@ -90,28 +73,22 @@ const ExerciseVisualHint: React.FC<{ exercise: ExerciseDef; lang: 'en' | 'es' }>
         isCardio ? 'Cardio' : (TRANSLATIONS[lang].copy.exerciseDetailModal.strength),
     ];
 
-    
-
     return (
-        <div className={`w-full aspect-video bg-gradient-to-b ${gradient} flex flex-col items-center justify-center relative overflow-hidden`}>
-            {/* Background rings */}
-            <div className="absolute inset-0 flex items-center justify-center opacity-5">
-                <div className="w-64 h-64 rounded-full border-2 border-white" />
-                <div className="absolute w-48 h-48 rounded-full border-2 border-white" />
-                <div className="absolute w-32 h-32 rounded-full border-2 border-white" />
-            </div>
+        <div className="w-full aspect-video bg-surface-base flex flex-col items-center justify-center relative overflow-hidden">
+            {/* Subtle structural hairline frame */}
+            <div className="pointer-events-none absolute inset-3 rounded-[10px] border border-border-subtle/50" />
 
             {/* Center icon + muscle */}
             <div className="relative flex flex-col items-center gap-3">
-                <div className="w-14 h-14 rounded-[8px] bg-white/10 border border-white/20 flex items-center justify-center backdrop-blur-sm">
-                    <Icon name={icon as any} size={32} className="text-white opacity-80" />
+                <div className="w-12 h-12 rounded-[10px] bg-surface-elevated border border-border-subtle flex items-center justify-center text-zinc-300">
+                    <Icon name={icon as any} size={24} strokeWidth={1.75} />
                 </div>
-                <div className="text-white font-black text-lg tracking-tight text-center px-4 leading-tight">
+                <div className="text-white font-semibold text-base tracking-tight text-center px-6 leading-tight">
                     {name}
                 </div>
-                <div className="flex gap-2 flex-wrap justify-center px-4">
+                <div className="flex gap-1.5 flex-wrap justify-center px-4">
                     {tags.map((tag, i) => (
-                        <span key={i} className="text-[10px] font-bold uppercase tracking-wider bg-white/10 border border-white/15 text-white/80 px-2 py-0.5 rounded-[4px]">
+                        <span key={i} className="text-[11px] font-medium bg-surface-elevated border border-border-subtle text-zinc-300 px-2 py-0.5 rounded-[6px]">
                             {tag}
                         </span>
                     ))}
@@ -128,8 +105,6 @@ const YouTubeCard: React.FC<{ videoId: string; title: string; youtubeUrl: string
     const thumbSrc = thumbError
         ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
         : `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-
-    
 
     return (
         <a
@@ -148,24 +123,24 @@ const YouTubeCard: React.FC<{ videoId: string; title: string; youtubeUrl: string
             />
 
             {/* Dark overlay */}
-            <div className="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors" />
+            <div className="absolute inset-0 bg-black/35 group-hover:bg-black/25 transition-colors" />
 
             {/* Play button */}
             <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-14 h-14 rounded-[8px] bg-red-600 shadow-[0_0_30px_rgba(220,38,38,0.6)] flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-active:scale-95">
-                    <Icon name="Play" size={26} className="text-white ml-0.5" fill="white" />
+                <div className="w-14 h-14 rounded-[10px] bg-zinc-950/85 border border-white/15 flex items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+                    <Icon name="Play" size={24} className="text-white ml-0.5" fill="white" />
                 </div>
             </div>
 
             {/* "Open in YouTube" badge */}
-            <div className="absolute bottom-3 right-3 flex items-center gap-1.5 bg-black/70 backdrop-blur-sm text-white text-xs font-bold px-2 py-1 rounded-[4px] border border-white/10">
-                <Icon name="ExternalLink" size={11} />
+            <div className="absolute bottom-3 right-3 flex items-center gap-1.5 bg-zinc-950/80 text-white text-xs font-medium px-2.5 py-1 rounded-[6px] border border-white/15">
+                <Icon name="ExternalLink" size={11} strokeWidth={1.75} />
                 YouTube
             </div>
 
             {/* YouTube logo top-left */}
             <div className="absolute top-3 left-3">
-                <div className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-[4px]">YouTube</div>
+                <div className="bg-zinc-950/80 border border-white/15 text-zinc-200 text-[11px] font-medium px-2 py-0.5 rounded-[6px]">YouTube</div>
             </div>
         </a>
     );
@@ -377,14 +352,14 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
             dragHandleOnly
             footer={
                 <div className="flex gap-3">
-                    <Button fullWidth onClick={onClose} variant="secondary" className="rounded-[6px]">{t.close}</Button>
+                    <Button fullWidth onClick={onClose} variant="secondary" className="rounded-[10px]">{t.close}</Button>
                     {(activeTab === 'guide' || activeTab === 'edit') && (
                         <Button
                             fullWidth
                             onClick={saveExerciseChanges}
                             disabled={!nameDraft.trim()}
                             data-testid="exercise-detail-save"
-                            className="rounded-[6px]"
+                            className="rounded-[10px]"
                         >
                             {TRANSLATIONS[lang].copy.exerciseDetailModal.save}
                         </Button>
@@ -393,16 +368,16 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
             }
         >
             {/* 3-Way Segmented Tabs: Detail | Edit | History */}
-            <div role="tablist" className="mx-4 mt-3 flex rounded-[6px] border border-border-subtle bg-surface-raised p-1">
+            <div role="tablist" className="mx-4 mt-3 flex rounded-[10px] border border-border-subtle bg-surface-raised p-1">
                 <button
                     type="button"
                     role="tab"
                     data-testid="exercise-tab-guide"
                     aria-selected={activeTab === 'guide'}
                     onClick={() => setActiveTab('guide')}
-                    className={`flex-1 rounded-[4px] py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
+                    className={`flex-1 rounded-[8px] py-2 text-xs font-semibold transition-colors ${
                         activeTab === 'guide'
-                            ? 'bg-primary-500 text-zinc-950 shadow-sm'
+                            ? 'bg-primary-500 text-zinc-950'
                             : 'text-zinc-400 hover:text-white'
                     }`}
                 >
@@ -414,9 +389,9 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                     data-testid="exercise-tab-edit"
                     aria-selected={activeTab === 'edit'}
                     onClick={() => setActiveTab('edit')}
-                    className={`flex-1 rounded-[4px] py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
+                    className={`flex-1 rounded-[8px] py-2 text-xs font-semibold transition-colors ${
                         activeTab === 'edit'
-                            ? 'bg-primary-500 text-zinc-950 shadow-sm'
+                            ? 'bg-primary-500 text-zinc-950'
                             : 'text-zinc-400 hover:text-white'
                     }`}
                 >
@@ -428,9 +403,9 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                     data-testid="exercise-tab-history"
                     aria-selected={activeTab === 'history'}
                     onClick={() => setActiveTab('history')}
-                    className={`flex-1 rounded-[4px] py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
+                    className={`flex-1 rounded-[8px] py-2 text-xs font-semibold transition-colors ${
                         activeTab === 'history'
-                            ? 'bg-primary-500 text-zinc-950 shadow-sm'
+                            ? 'bg-primary-500 text-zinc-950'
                             : 'text-zinc-400 hover:text-white'
                     }`}
                 >
@@ -445,7 +420,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                 {activeTab === 'guide' ? (
                     <>
                         {/* Video / Visual Section */}
-                        <div className="mt-4 mx-4 overflow-hidden rounded-[8px] border border-border-subtle bg-black">
+                        <div className="mt-4 mx-4 overflow-hidden rounded-[12px] border border-border-subtle bg-surface-base">
                             {activeVideoId ? (
                                 <YouTubeCard
                                     videoId={activeVideoId}
@@ -461,18 +436,18 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                         {!activeVideoId && (
                             <div
                                 data-testid="youtube-search-fallback-bar"
-                                className="flex items-center justify-between px-4 py-2.5 mx-4 mt-2 rounded-[6px] border border-border-subtle bg-surface-raised"
+                                className="flex items-center justify-between px-4 py-2.5 mx-4 mt-2.5 rounded-[10px] border border-border-subtle bg-surface-raised"
                             >
-                                <div className="text-xs font-semibold text-zinc-400">
+                                <div className="text-xs font-medium text-zinc-400">
                                     {TRANSLATIONS[lang].copy.exerciseDetailModal.searchTutorialOnline}
                                 </div>
                                 <a
                                     href={youtubeUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex items-center gap-1.5 text-xs font-bold text-red-500 hover:text-red-400 transition-colors"
+                                    className="flex items-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 transition-colors"
                                 >
-                                    <Icon name="ExternalLink" size={12} />
+                                    <Icon name="ExternalLink" size={12} strokeWidth={1.75} />
                                     {t.watchVideo || 'Watch Video'}
                                 </a>
                             </div>
@@ -481,26 +456,26 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                         {/* Instructions & Tip */}
                         <div className="p-5 space-y-5">
                             <div>
-                                <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
-                                    <Icon name="FileText" size={13} /> {t.instructions}
+                                <h4 className="text-xs font-medium text-zinc-400 mb-2.5 flex items-center gap-2">
+                                    <Icon name="FileText" size={13} strokeWidth={1.75} /> {t.instructions}
                                 </h4>
                                 <div className="text-sm text-zinc-300 leading-relaxed">
                                     {translatedInstructions && translatedInstructions !== 'Unknown' ? (
                                         <p>{String(translatedInstructions)}</p>
                                     ) : (
-                                        <p className="italic text-zinc-500">{t.noData}</p>
+                                        <p className="text-zinc-500">{t.noData}</p>
                                     )}
                                 </div>
                             </div>
 
-                            <div className="bg-primary-500/10 rounded-[8px] p-4 border border-primary-500/20">
+                            <div className="bg-surface-raised rounded-[12px] p-4 border border-border-subtle">
                                 <div className="flex gap-3">
-                                    <div className="bg-primary-500/20 p-1.5 rounded-[4px] h-fit shrink-0">
-                                        <Icon name="Info" size={16} className="text-primary-400" />
+                                    <div className="bg-primary-500/12 border border-primary-500/25 p-1.5 rounded-[8px] h-fit shrink-0">
+                                        <Icon name="Info" size={15} strokeWidth={1.75} className="text-primary-400" />
                                     </div>
-                                    <div className="text-sm text-primary-100">
-                                        <p className="font-bold mb-1 text-primary-300">{t.executionTipTitle}</p>
-                                        <p className="opacity-80 text-xs leading-relaxed">{t.executionTipText}</p>
+                                    <div className="text-sm text-zinc-200">
+                                        <p className="font-semibold mb-1 text-white">{t.executionTipTitle}</p>
+                                        <p className="text-zinc-400 text-xs leading-relaxed">{t.executionTipText}</p>
                                     </div>
                                 </div>
                             </div>
@@ -513,22 +488,22 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                 return (
                                     <div
                                         data-testid="exercise-sfr-cue-card"
-                                        className="rounded-[8px] border border-border-subtle bg-surface-raised p-4 space-y-2.5"
+                                        className="rounded-[12px] border border-border-subtle bg-surface-raised p-4 space-y-2.5"
                                     >
                                         <div className="flex items-center justify-between gap-2">
-                                            <h4 className="text-xs font-black uppercase tracking-wider text-primary-300 flex items-center gap-1.5">
-                                                <Icon name="Target" size={13} />
-                                                <span>{pickLang(lang, { es: 'Cues RP & Optimización SFR', en: 'RP Form Cues & SFR Guide' })}</span>
+                                            <h4 className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
+                                                <Icon name="Target" size={13} strokeWidth={1.75} className="text-primary-400" />
+                                                <span>{pickLang(lang, { es: 'Cues RP y optimización SFR', en: 'RP Form Cues & SFR Guide' })}</span>
                                             </h4>
                                             {sfrScore !== null && (
-                                                <span className="rounded-[4px] border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-xs font-black text-emerald-300 tabular-nums">
+                                                <span className="rounded-[6px] border border-primary-500/30 bg-primary-500/12 px-2 py-0.5 text-xs font-semibold text-primary-300 tabular-nums">
                                                     {`SFR ${sfrScore}/10`}
                                                 </span>
                                             )}
                                         </div>
                                         {jointWarn && (
-                                            <div className="rounded-[6px] border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 flex items-center gap-2 text-xs font-bold text-amber-300">
-                                                <Icon name="AlertTriangle" size={13} className="shrink-0" />
+                                            <div className="rounded-[8px] border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 flex items-center gap-2 text-xs font-medium text-amber-300">
+                                                <Icon name="AlertTriangle" size={13} strokeWidth={1.75} className="shrink-0" />
                                                 <span>
                                                     {pickLang(lang, {
                                                         es: 'Dolor articular reciente registrado · Considerá rotar variación.',
@@ -539,15 +514,15 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                         )}
                                         <div className="space-y-1.5 text-xs leading-relaxed">
                                             <p className="text-zinc-200">
-                                                <span className="font-bold text-emerald-300">{pickLang(lang, { es: 'Cue clave:', en: 'Key cue:' })}</span>{' '}
+                                                <span className="font-semibold text-primary-300">{pickLang(lang, { es: 'Cue clave:', en: 'Key cue:' })}</span>{' '}
                                                 {sfrCue.cue[lang]}
                                             </p>
                                             <p className="text-zinc-300">
-                                                <span className="font-bold text-amber-300">{pickLang(lang, { es: 'Error común:', en: 'Common mistake:' })}</span>{' '}
+                                                <span className="font-semibold text-amber-300">{pickLang(lang, { es: 'Error común:', en: 'Common mistake:' })}</span>{' '}
                                                 {sfrCue.commonMistake[lang]}
                                             </p>
                                             <p className="text-zinc-300">
-                                                <span className="font-bold text-primary-300">{pickLang(lang, { es: 'Tip articular:', en: 'Joint tip:' })}</span>{' '}
+                                                <span className="font-semibold text-zinc-200">{pickLang(lang, { es: 'Tip articular:', en: 'Joint tip:' })}</span>{' '}
                                                 {sfrCue.jointFriendlyTip[lang]}
                                             </p>
                                         </div>
@@ -558,14 +533,14 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                             {/* Pinned Notes (RP Video #10 Technique & Notes) */}
                             <div>
                                 <div className="flex items-center justify-between mb-2">
-                                    <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-                                        <Icon name="Edit3" size={13} /> {pickLang(lang, { es: 'Notas fijadas', en: 'Pinned notes' })}
+                                    <h4 className="text-xs font-medium text-zinc-400 flex items-center gap-2">
+                                        <Icon name="Edit3" size={13} strokeWidth={1.75} /> {pickLang(lang, { es: 'Notas fijadas', en: 'Pinned notes' })}
                                     </h4>
                                     {pinnedNoteDraft.trim() && (
                                         <button
                                             type="button"
                                             onClick={() => setPinnedNoteDraft('')}
-                                            className="text-xs font-semibold text-zinc-400 hover:text-white"
+                                            className="text-xs font-medium text-zinc-400 hover:text-white"
                                         >
                                             {pickLang(lang, { es: 'Limpiar', en: 'Clear' })}
                                         </button>
@@ -579,40 +554,40 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                         es: 'Anota ajustes de máquina, agarre o tips técnicos fijados...',
                                         en: 'Add pinned machine setup, grip, or technique cues...',
                                     })}
-                                    className="w-full rounded-[6px] border border-border-subtle bg-surface-raised p-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 resize-none"
+                                    className="w-full rounded-[8px] border border-border-subtle bg-surface-raised p-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 resize-none"
                                 />
                             </div>
 
                             {muscleDraft !== 'CARDIO' && (
                                 <div>
-                                    <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
-                                        <Icon name="Dumbbell" size={13} /> {TRANSLATIONS[lang].copy.exerciseDetailModal.tonnageCalculation}
+                                    <h4 className="text-xs font-medium text-zinc-400 mb-2.5 flex items-center gap-2">
+                                        <Icon name="Dumbbell" size={13} strokeWidth={1.75} /> {TRANSLATIONS[lang].copy.exerciseDetailModal.tonnageCalculation}
                                     </h4>
                                     <div className="space-y-2">
                                         <button
                                             type="button"
                                             aria-pressed={volumeCountingMode === 'total'}
                                             onClick={() => setVolumeCountingMode('total')}
-                                            className={`w-full text-left rounded-[6px] border p-3 transition-colors ${
+                                            className={`w-full text-left rounded-[10px] border p-3.5 transition-colors ${
                                                 volumeCountingMode === 'total'
-                                                    ? 'border-primary-500 bg-primary-500/10'
-                                                    : 'border-border-subtle bg-surface-raised hover:border-zinc-600'
+                                                    ? 'border-primary-500 bg-primary-500/12'
+                                                    : 'border-border-subtle bg-surface-raised hover:border-border-strong'
                                             }`}
                                         >
-                                            <span className="block text-sm font-bold text-white">{TRANSLATIONS[lang].copy.exerciseDetailModal.recordedTotal1}</span>
+                                            <span className="block text-sm font-semibold text-white">{TRANSLATIONS[lang].copy.exerciseDetailModal.recordedTotal1}</span>
                                             <span className="block mt-1 text-xs text-zinc-400">{TRANSLATIONS[lang].copy.exerciseDetailModal.forBarsBilateralMachines}</span>
                                         </button>
                                         <button
                                             type="button"
                                             aria-pressed={volumeCountingMode === 'per_side'}
                                             onClick={() => setVolumeCountingMode('per_side')}
-                                            className={`w-full text-left rounded-[6px] border p-3 transition-colors ${
+                                            className={`w-full text-left rounded-[10px] border p-3.5 transition-colors ${
                                                 volumeCountingMode === 'per_side'
-                                                    ? 'border-primary-500 bg-primary-500/10'
-                                                    : 'border-border-subtle bg-surface-raised hover:border-zinc-600'
+                                                    ? 'border-primary-500 bg-primary-500/12'
+                                                    : 'border-border-subtle bg-surface-raised hover:border-border-strong'
                                             }`}
                                         >
-                                            <span className="block text-sm font-bold text-white">{TRANSLATIONS[lang].copy.exerciseDetailModal.perSide2}</span>
+                                            <span className="block text-sm font-semibold text-white">{TRANSLATIONS[lang].copy.exerciseDetailModal.perSide2}</span>
                                             <span className="block mt-1 text-xs text-zinc-400">{TRANSLATIONS[lang].copy.exerciseDetailModal.whenYouRecordLoad}</span>
                                         </button>
                                     </div>
@@ -626,7 +601,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                         <div>
                             <label
                                 htmlFor="edit-exercise-name-input"
-                                className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-400"
+                                className="mb-2 block text-[12.5px] font-medium text-zinc-400"
                             >
                                 {t.exName}
                             </label>
@@ -637,17 +612,17 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                 value={nameDraft}
                                 onChange={(e) => setNameDraft(e.target.value)}
                                 placeholder={pickLang(lang, { es: 'Ej: Curl de Bíceps en Polea', en: 'e.g., Cable Biceps Curl' })}
-                                className="w-full min-h-11 rounded-[6px] border border-border-subtle bg-surface-raised px-3.5 py-2.5 text-sm font-semibold text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 transition-colors"
+                                className="w-full min-h-11 rounded-[8px] border border-border-subtle bg-surface-raised px-3.5 py-2.5 text-sm font-medium text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 transition-colors"
                             />
                         </div>
 
                         {/* Muscle Group */}
                         <div>
                             <div className="mb-2 flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                                <span className="text-[12.5px] font-medium text-zinc-400">
                                     {t.selectMuscle}
                                 </span>
-                                <span className="text-xs font-bold text-primary-400">
+                                <span className="text-xs font-semibold text-primary-400">
                                     {resolveMuscleLabel(muscleDraft, lang)}
                                 </span>
                             </div>
@@ -659,10 +634,10 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                         data-testid={`edit-muscle-${m}`}
                                         aria-pressed={muscleDraft === m}
                                         onClick={() => setMuscleDraft(m)}
-                                        className={`min-h-10 rounded-[6px] border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
+                                        className={`min-h-10 rounded-[8px] border px-3 py-2 text-left text-xs transition-colors ${
                                             muscleDraft === m
-                                                ? 'border-primary-500 bg-primary-500 text-zinc-950'
-                                                : 'border-border-subtle bg-surface-raised text-zinc-300 hover:border-zinc-600 hover:text-white'
+                                                ? 'border-primary-500 bg-primary-500/14 text-primary-300 font-semibold'
+                                                : 'border-border-subtle bg-surface-raised text-zinc-300 hover:border-border-strong hover:text-white font-medium'
                                         }`}
                                     >
                                         {TRANSLATIONS[lang].muscle[m]}
@@ -674,10 +649,10 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                         {/* Equipment Type (9 RP categories) */}
                         <div>
                             <div className="mb-2 flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                                <span className="text-[12.5px] font-medium text-zinc-400">
                                     {pickLang(lang, { es: 'Equipamiento / Tipo', en: 'Equipment / Type' })}
                                 </span>
-                                <span className="text-xs font-bold text-zinc-300">{equipLabel}</span>
+                                <span className="text-xs font-medium text-zinc-300">{equipLabel}</span>
                             </div>
                             <div className="grid grid-cols-2 gap-2" data-testid="edit-equipment-grid">
                                 {ALL_EQUIPMENT_TYPES.map((eq) => (
@@ -690,10 +665,10 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                             setEquipmentDraft(eq.id);
                                             setIsBodyweightDraft(eq.id === 'bodyweight' || eq.id === 'bodyweight_loadable');
                                         }}
-                                        className={`min-h-10 rounded-[6px] border px-3 py-2 text-left text-xs font-bold transition-colors ${
+                                        className={`min-h-10 rounded-[8px] border px-3 py-2 text-left text-xs transition-colors ${
                                             equipmentDraft === eq.id
-                                                ? 'border-primary-500 bg-primary-500/15 text-primary-300'
-                                                : 'border-border-subtle bg-surface-raised text-zinc-300 hover:border-zinc-600 hover:text-white'
+                                                ? 'border-primary-500 bg-primary-500/14 text-primary-300 font-semibold'
+                                                : 'border-border-subtle bg-surface-raised text-zinc-300 hover:border-border-strong hover:text-white font-medium'
                                         }`}
                                     >
                                         {pickLang(lang, eq.label)}
@@ -705,10 +680,10 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                         {/* Bodyweight Toggle */}
                         <label
                             htmlFor="edit-exercise-bw-checkbox"
-                            className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[6px] border border-border-subtle bg-surface-raised px-3.5 py-2.5"
+                            className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[10px] border border-border-subtle bg-surface-raised px-3.5 py-2.5"
                         >
                             <div>
-                                <span className="block text-sm font-bold text-white">
+                                <span className="block text-sm font-semibold text-white">
                                     {pickLang(lang, { es: 'Ejercicio de peso corporal (BW)', en: 'Bodyweight exercise (BW)' })}
                                 </span>
                                 <span className="block text-xs text-zinc-400">
@@ -736,8 +711,8 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                         {/* Volume Counting Mode */}
                         {muscleDraft !== 'CARDIO' && (
                             <div>
-                                <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2 flex items-center gap-2">
-                                    <Icon name="Dumbbell" size={13} /> {TRANSLATIONS[lang].copy.exerciseDetailModal.tonnageCalculation}
+                                <h4 className="text-[12.5px] font-medium text-zinc-400 mb-2 flex items-center gap-2">
+                                    <Icon name="Dumbbell" size={13} strokeWidth={1.75} /> {TRANSLATIONS[lang].copy.exerciseDetailModal.tonnageCalculation}
                                 </h4>
                                 <div className="space-y-2">
                                     <button
@@ -745,13 +720,13 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                         data-testid="edit-volume-total"
                                         aria-pressed={volumeCountingMode === 'total'}
                                         onClick={() => setVolumeCountingMode('total')}
-                                        className={`w-full text-left rounded-[6px] border p-3 transition-colors ${
+                                        className={`w-full text-left rounded-[10px] border p-3.5 transition-colors ${
                                             volumeCountingMode === 'total'
-                                                ? 'border-primary-500 bg-primary-500/10'
-                                                : 'border-border-subtle bg-surface-raised hover:border-zinc-600'
+                                                ? 'border-primary-500 bg-primary-500/12'
+                                                : 'border-border-subtle bg-surface-raised hover:border-border-strong'
                                         }`}
                                     >
-                                        <span className="block text-sm font-bold text-white">{TRANSLATIONS[lang].copy.exerciseDetailModal.recordedTotal1}</span>
+                                        <span className="block text-sm font-semibold text-white">{TRANSLATIONS[lang].copy.exerciseDetailModal.recordedTotal1}</span>
                                         <span className="block mt-1 text-xs text-zinc-400">{TRANSLATIONS[lang].copy.exerciseDetailModal.forBarsBilateralMachines}</span>
                                     </button>
                                     <button
@@ -759,13 +734,13 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                         data-testid="edit-volume-per-side"
                                         aria-pressed={volumeCountingMode === 'per_side'}
                                         onClick={() => setVolumeCountingMode('per_side')}
-                                        className={`w-full text-left rounded-[6px] border p-3 transition-colors ${
+                                        className={`w-full text-left rounded-[10px] border p-3.5 transition-colors ${
                                             volumeCountingMode === 'per_side'
-                                                ? 'border-primary-500 bg-primary-500/10'
-                                                : 'border-border-subtle bg-surface-raised hover:border-zinc-600'
+                                                ? 'border-primary-500 bg-primary-500/12'
+                                                : 'border-border-subtle bg-surface-raised hover:border-border-strong'
                                         }`}
                                     >
-                                        <span className="block text-sm font-bold text-white">{TRANSLATIONS[lang].copy.exerciseDetailModal.perSide2}</span>
+                                        <span className="block text-sm font-semibold text-white">{TRANSLATIONS[lang].copy.exerciseDetailModal.perSide2}</span>
                                         <span className="block mt-1 text-xs text-zinc-400">{TRANSLATIONS[lang].copy.exerciseDetailModal.whenYouRecordLoad}</span>
                                     </button>
                                 </div>
@@ -777,12 +752,12 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                             <div className="mb-2 flex items-center justify-between gap-2">
                                 <label
                                     htmlFor="edit-exercise-video-input"
-                                    className="text-xs font-bold uppercase tracking-wider text-zinc-400"
+                                    className="text-[12.5px] font-medium text-zinc-400"
                                 >
                                     {pickLang(lang, { es: 'Video YouTube (URL o ID)', en: 'YouTube Video (URL or ID)' })}
                                 </label>
                                 {parsedVideoId && (
-                                    <span className="text-xs font-mono font-bold text-emerald-400">{`ID: ${parsedVideoId}`}</span>
+                                    <span className="text-xs font-mono font-medium text-primary-400">{`ID: ${parsedVideoId}`}</span>
                                 )}
                             </div>
                             <input
@@ -792,7 +767,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                 value={videoInputDraft}
                                 onChange={(e) => setVideoInputDraft(e.target.value)}
                                 placeholder="https://youtu.be/... o dQw4w9WgXcQ"
-                                className="w-full min-h-11 rounded-[6px] border border-border-subtle bg-surface-raised px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 transition-colors"
+                                className="w-full min-h-11 rounded-[8px] border border-border-subtle bg-surface-raised px-3.5 py-2.5 text-sm font-medium text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 transition-colors"
                             />
                         </div>
 
@@ -801,7 +776,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                             <div className="mb-2 flex items-center justify-between">
                                 <label
                                     htmlFor="edit-exercise-pinned-note"
-                                    className="text-xs font-bold uppercase tracking-wider text-zinc-400"
+                                    className="text-[12.5px] font-medium text-zinc-400"
                                 >
                                     {pickLang(lang, { es: 'Nota técnica fijada', en: 'Pinned technique note' })}
                                 </label>
@@ -809,7 +784,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                     <button
                                         type="button"
                                         onClick={() => setPinnedNoteDraft('')}
-                                        className="text-xs font-semibold text-zinc-400 hover:text-white"
+                                        className="text-xs font-medium text-zinc-400 hover:text-white"
                                     >
                                         {pickLang(lang, { es: 'Limpiar', en: 'Clear' })}
                                     </button>
@@ -825,13 +800,13 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                     es: 'Ajustes de banco/polea, rango 8-12 reps o cues clave...',
                                     en: 'Bench/cable setup, 8-12 rep target, or key cues...',
                                 })}
-                                className="w-full rounded-[6px] border border-border-subtle bg-surface-raised p-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 resize-none"
+                                className="w-full rounded-[8px] border border-border-subtle bg-surface-raised p-3 text-sm font-medium text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 resize-none"
                             />
                         </div>
 
                         {/* Live Propagation Notice */}
-                        <div className="flex items-start gap-2.5 rounded-[8px] border border-primary-500/20 bg-primary-500/10 p-3 text-xs text-primary-200 leading-relaxed">
-                            <Icon name="Info" size={15} className="mt-0.5 shrink-0 text-primary-400" />
+                        <div className="flex items-start gap-2.5 rounded-[10px] border border-border-subtle bg-surface-raised p-3 text-xs text-zinc-300 leading-relaxed">
+                            <Icon name="Info" size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-primary-400" />
                             <span>
                                 {pickLang(lang, {
                                     es: 'Al guardar se actualiza la biblioteca, la sesión activa, tus rutinas/plantillas e historial sin perder tus series registradas.',
@@ -842,11 +817,11 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                     </div>
                 ) : (
                     <div className="p-5 space-y-4">
-                        <div className="rounded-[8px] border border-border-subtle bg-surface-raised p-4">
+                        <div className="rounded-[12px] border border-border-subtle bg-surface-raised p-4">
                             <div className="mb-4">
-                                <h4 className="text-sm font-bold text-white uppercase tracking-tight">{t.statsProgress}</h4>
+                                <h4 className="text-sm font-semibold text-white">{t.statsProgress}</h4>
                                 <p className="text-xs text-zinc-400">
-                                    {pickLang(lang, { es: '1RM Estimado / Mejor Rendimiento', en: 'Estimated 1RM / Max Performance' })}
+                                    {pickLang(lang, { es: '1RM estimado / Mejor rendimiento', en: 'Estimated 1RM / Max Performance' })}
                                 </p>
                             </div>
                             <ProgressChart
@@ -858,28 +833,27 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
 
                         {historySessions.length > 0 ? (
                             <div className="space-y-2.5" data-testid="exercise-history-log-list">
-                                <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 px-0.5">
+                                <h4 className="text-xs font-medium text-zinc-400 px-0.5">
                                     {pickLang(lang, { es: 'Historial de sesiones', en: 'Session history' })}
                                 </h4>
                                 {historySessions.map((entry) => (
-                                    <div key={entry.id} className="rounded-[8px] border border-border-subtle bg-surface-raised p-3.5 space-y-2">
+                                    <div key={entry.id} className="rounded-[12px] border border-border-subtle bg-surface-raised p-3.5 space-y-2">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="text-xs font-bold text-white truncate">{entry.name}</span>
+                                            <span className="text-xs font-semibold text-white truncate">{entry.name}</span>
                                             <span className="text-xs font-medium text-zinc-400 shrink-0 tabular-nums">{entry.dateLabel}</span>
                                         </div>
                                         {entry.note && (
-                                            <p className="text-xs text-amber-300/90 italic">{entry.note}</p>
+                                            <p className="text-xs text-amber-300/90">{entry.note}</p>
                                         )}
                                         <div className="flex flex-wrap gap-1.5">
                                             {entry.sets.map((s, idx) => {
                                                 const wNum = Number(s.weight);
                                                 const shownW = Number.isFinite(wNum) ? toDisplay(wNum, unit) : s.weight;
-                                                
 
-    return (
+                                                return (
                                                     <span
                                                         key={idx}
-                                                        className="rounded-[4px] border border-border-subtle bg-surface-base px-2 py-0.5 font-mono text-xs font-semibold text-zinc-200 tabular-nums"
+                                                        className="rounded-[6px] border border-border-subtle bg-surface-base px-2 py-0.5 font-mono text-xs font-medium text-zinc-200 tabular-nums"
                                                     >
                                                         {shownW}{uLabel} × {s.reps}
                                                     </span>
@@ -890,7 +864,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({ exerci
                                 ))}
                             </div>
                         ) : !chartLoading && chartData.length === 0 ? (
-                            <div className="text-center py-8 text-zinc-500 text-xs italic">
+                            <div className="text-center py-8 text-zinc-500 text-xs">
                                 {t.statsNoData}
                             </div>
                         ) : null}

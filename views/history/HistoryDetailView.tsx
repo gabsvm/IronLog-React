@@ -104,23 +104,23 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                         type="button"
                         onClick={handleBack}
                         aria-label={TRANSLATIONS[lang].copy.historyDetail.back}
-                        className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-border-subtle bg-surface-raised text-zinc-400 transition-colors hover:text-white active:scale-95"
+                        className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-raised text-zinc-400 transition-colors hover:text-white active:scale-95"
                     >
-                        <Icon name="ArrowLeft" size={18} />
+                        <Icon name="ArrowLeft" size={18} strokeWidth={1.75} />
                     </button>
                     <div className="min-w-0 flex-1">
-                        <div className="truncate text-[10px] font-bold uppercase tracking-wider text-muted">
+                        <div className="truncate text-xs font-medium text-muted">
                             {formatDate(log.endTime, lang)}
                         </div>
-                        <h1 className="truncate text-base font-black uppercase tracking-tight text-white">{log.name}</h1>
+                        <h1 className="truncate text-base font-semibold tracking-tight text-white">{log.name}</h1>
                     </div>
                     {editing ? (
                         <button
                             type="button"
                             onClick={handleSave}
-                            className="flex h-9 items-center gap-1.5 rounded-[4px] bg-primary-500 px-3.5 text-xs font-black uppercase tracking-wider text-black active:scale-95"
+                            className="flex h-9 items-center gap-1.5 rounded-[8px] bg-primary-500 px-3.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-primary-400 active:scale-95"
                         >
-                            <Icon name="Check" size={14} /> {h.save}
+                            <Icon name="Check" size={14} strokeWidth={2} /> {h.save}
                         </button>
                     ) : (
                         <>
@@ -129,18 +129,18 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                                     type="button"
                                     onClick={startEdit}
                                     aria-label={h.edit}
-                                    className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-border-subtle bg-surface-raised text-zinc-400 transition-colors hover:text-white active:scale-95"
+                                    className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-raised text-zinc-400 transition-colors hover:text-white active:scale-95"
                                 >
-                                    <Icon name="Pencil" size={16} />
+                                    <Icon name="Pencil" size={16} strokeWidth={1.75} />
                                 </button>
                             )}
                             <button
                                 type="button"
                                 onClick={onDelete}
                                 aria-label={TRANSLATIONS[lang].copy.historyDetail.deleteWorkout}
-                                className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-border-subtle bg-surface-raised text-zinc-400 transition-colors hover:text-red-400 active:scale-95 active:bg-red-500/10 active:text-red-500"
+                                className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-raised text-zinc-400 transition-colors hover:text-red-400 active:scale-95 active:bg-red-500/10 active:text-red-500"
                             >
-                                <Icon name="Trash2" size={16} />
+                                <Icon name="Trash2" size={16} strokeWidth={1.75} />
                             </button>
                         </>
                     )}
@@ -155,8 +155,8 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                     <SummaryCell icon="TrendingUp" label={TRANSLATIONS[lang].copy.historyDetail.volume} value={summary.volume > 0 ? `${formatInteger(toDisplay(summary.volume, unit), lang)} ${weightSuffix}` : '—'} />
                 </section>
                 {!editing && rpFeedbackItems.length > 0 && (
-                    <section data-testid="history-rp-feedback" className="mt-4 rounded-[8px] border border-border-subtle bg-surface-raised p-3.5">
-                        <div className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-primary-400">
+                    <section data-testid="history-rp-feedback" className="mt-4 rounded-[12px] border border-border-subtle bg-surface-raised p-3.5">
+                        <div className="mb-2 text-xs font-semibold text-white">
                             {pickLang(lang, { es: 'Feedback RP', en: 'RP Feedback' })}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -166,10 +166,10 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                                 return (
                                     <span
                                         key={muscle}
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] border border-border-subtle bg-surface-base px-2.5 py-1 text-xs font-semibold text-zinc-200"
+                                        className="inline-flex items-center gap-1.5 rounded-[6px] border border-border-subtle bg-surface-base px-2.5 py-1 text-xs font-medium text-zinc-200"
                                     >
                                         <span>{label}</span>
-                                        <span className={`font-black ${
+                                        <span className={`font-mono font-semibold tabular-nums ${
                                             adj > 0
                                                 ? 'text-primary-400'
                                                 : adj < 0
@@ -186,33 +186,33 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                 )}
 
                 {confirmDiscard && (
-                    <div role="alertdialog" aria-label={h.discardTitle} className="mb-4 rounded-[8px] border border-amber-500/40 bg-amber-500/10 p-4">
-                        <p className="text-sm font-bold text-amber-800 dark:text-amber-200">{h.discardTitle}</p>
+                    <div role="alertdialog" aria-label={h.discardTitle} className="mb-4 rounded-[12px] border border-amber-500/35 bg-amber-500/10 p-4">
+                        <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">{h.discardTitle}</p>
                         <div className="mt-3 flex gap-2">
-                            <button type="button" onClick={() => setConfirmDiscard(false)} className="flex-1 rounded-[4px] border border-border-subtle bg-surface-raised py-2 text-xs font-bold text-zinc-200">{h.keepEditing}</button>
-                            <button type="button" onClick={stopEdit} className="flex-1 rounded-[4px] bg-red-500 py-2 text-xs font-bold text-white">{h.discard}</button>
+                            <button type="button" onClick={() => setConfirmDiscard(false)} className="flex-1 rounded-[8px] border border-border-subtle bg-surface-raised py-2 text-xs font-semibold text-zinc-200">{h.keepEditing}</button>
+                            <button type="button" onClick={stopEdit} className="flex-1 rounded-[8px] bg-red-500 py-2 text-xs font-semibold text-white">{h.discard}</button>
                         </div>
                     </div>
                 )}
 
-                {emptyError && <p role="alert" className="mb-4 rounded-[6px] border border-red-500/40 bg-red-500/10 p-3 text-xs font-bold text-red-400">{h.emptyWorkout}</p>}
+                {emptyError && <p role="alert" className="mb-4 rounded-[8px] border border-red-500/35 bg-red-500/10 p-3 text-xs font-semibold text-red-400">{h.emptyWorkout}</p>}
 
                 {editing && draft && (
                     <section className="mt-4">
-                        <label className="mb-1 block text-xs font-semibold text-muted" htmlFor="history-edit-note">{h.note}</label>
+                        <label className="mb-1.5 block text-xs font-medium text-muted" htmlFor="history-edit-note">{h.note}</label>
                         <textarea
                             id="history-edit-note"
                             rows={2}
                             value={draft.note ?? ''}
                             onChange={e => setDraft(d => (d ? draftSetNote(d, e.target.value) : d))}
-                            className="w-full rounded-[6px] border border-border-subtle bg-surface-raised p-3 text-sm text-white outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                            className="w-full rounded-[8px] border border-border-subtle bg-surface-raised p-3 text-sm text-white outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                         />
                     </section>
                 )}
 
                 {!editing && (log as any).note && (
-                    <section className="mt-4 rounded-[8px] border border-border-subtle bg-surface-raised p-4">
-                        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-muted">{TRANSLATIONS[lang].copy.historyDetail.note}</div>
+                    <section className="mt-4 rounded-[12px] border border-border-subtle bg-surface-raised p-4">
+                        <div className="mb-1 text-xs font-medium text-muted">{TRANSLATIONS[lang].copy.historyDetail.note}</div>
                         <p className="text-sm leading-relaxed text-zinc-200">{(log as any).note}</p>
                     </section>
                 )}
@@ -238,28 +238,28 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                     {(log.exercises || []).map((ex, exIndex) => {
                         const completed = (ex.sets || []).filter(set => set.completed && !set.skipped);
                         return (
-                            <article key={ex.instanceId ?? ex.id ?? exIndex} className="overflow-hidden rounded-[8px] border border-border-subtle bg-surface-raised">
+                            <article key={ex.instanceId ?? ex.id ?? exIndex} className="overflow-hidden rounded-[12px] border border-border-subtle bg-surface-raised">
                                 <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-4">
                                     <div className="min-w-0">
-                                        <div className="flex items-center gap-2"><h2 className="truncate text-sm font-black uppercase tracking-tight text-white">{getTranslated(ex.name, lang)}</h2>{ex.muscle && <MuscleTag label={TRANSLATIONS[lang].muscle[ex.muscle as MuscleGroup] || ex.muscle} />}</div>
-                                        <div className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-muted">
+                                        <div className="flex items-center gap-2"><h2 className="truncate text-sm font-semibold tracking-tight text-white">{getTranslated(ex.name, lang)}</h2>{ex.muscle && <MuscleTag label={TRANSLATIONS[lang].muscle[ex.muscle as MuscleGroup] || ex.muscle} muscle={ex.muscle} />}</div>
+                                        <div className="mt-0.5 text-xs font-medium text-muted">
                                             {completed.length} {TRANSLATIONS[lang].copy.historyDetail.completedSets}
                                         </div>
                                     </div>
-                                    {ex.note && <span className="max-w-[42%] truncate text-xs italic text-muted">{ex.note}</span>}
+                                    {ex.note && <span className="max-w-[42%] truncate text-xs text-muted">{ex.note}</span>}
                                 </div>
 
                                 <div className="border-t border-border-subtle/60 px-3 py-2">
                                     {completed.length === 0 ? (
                                         <div className="px-2 py-3 text-xs text-zinc-500">{TRANSLATIONS[lang].copy.historyDetail.noCompletedSets}</div>
-                                    ) : (<><div className="grid grid-cols-[2rem_1fr_1fr] items-center gap-2 pb-1.5 text-center font-mono text-[10px] font-bold uppercase tracking-wider text-muted"><span>SET</span><span>{ex.muscle === 'CARDIO' ? 'DURATION' : ex.isIsometric ? 'HOLD' : unitLabel(unit).toUpperCase()}</span><span>{ex.muscle === 'CARDIO' ? 'DIST' : ex.isIsometric ? 'RPE' : 'REPS'}</span></div>{completed.map((set, index) => {
+                                    ) : (<><div className="grid grid-cols-[2rem_1fr_1fr] items-center gap-2 pb-1.5 text-center text-[11px] font-medium text-muted"><span>{pickLang(lang, { es: 'Serie', en: 'Set' })}</span><span>{ex.muscle === 'CARDIO' ? pickLang(lang, { es: 'Duración', en: 'Duration' }) : ex.isIsometric ? 'Hold' : unitLabel(unit).toLowerCase()}</span><span>{ex.muscle === 'CARDIO' ? 'Dist' : ex.isIsometric ? 'RPE' : 'Reps'}</span></div>{completed.map((set, index) => {
                                         const isCardio = ex.muscle === 'CARDIO';
                                         return (
                                             <div key={`${set.id}-${index}`} className="grid grid-cols-[2rem_1fr_1fr] items-center gap-2 border-b border-border-subtle/30 py-2 last:border-0">
-                                                <div className={`flex h-6 w-6 mx-auto items-center justify-center rounded-[4px] text-[10px] font-black ${set.type === 'warmup' ? 'bg-amber-500/12 text-amber-500' : 'bg-primary-500/10 text-primary-400'}`}>
+                                                <div className={`flex h-6 w-6 mx-auto items-center justify-center rounded-[6px] text-[11px] font-semibold ${set.type === 'warmup' ? 'bg-amber-500/12 text-amber-500' : 'bg-primary-500/12 text-primary-400'}`}>
                                                     {set.type === 'warmup' ? 'W' : index + 1}
                                                 </div>
-                                                <div className="text-center font-mono text-xs font-bold text-white">
+                                                <div className="text-center font-mono text-xs font-semibold tabular-nums text-white">
                                                     {isCardio ? (
                                                         <>
                                                             <span>{displayDuration(set.duration)}</span>
@@ -274,7 +274,7 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                                                         </>
                                                     )}
                                                 </div>
-                                                <div className="flex items-center justify-center gap-1.5 font-mono text-xs font-bold text-white">{isCardio ? (set.distance ? `${set.distance} km` : '—') : ex.isIsometric ? (set.rpe !== '' && set.rpe != null ? <span className="rounded-[3px] bg-surface-base px-1 py-0.5 text-[9px] font-extrabold text-muted">@{set.rpe}</span> : '—') : (<><span>{set.reps || 0}</span>{set.rpe !== '' && set.rpe != null && <span className="rounded-[3px] bg-surface-base px-1 py-0.5 text-[9px] font-extrabold text-muted">@{set.rpe}</span>}</>)}</div>
+                                                <div className="flex items-center justify-center gap-1.5 font-mono text-xs font-semibold tabular-nums text-white">{isCardio ? (set.distance ? `${set.distance} km` : '—') : ex.isIsometric ? (set.rpe !== '' && set.rpe != null ? <span className="rounded-[4px] border border-border-subtle bg-surface-base px-1.5 py-0.5 text-[10px] font-medium text-muted">@{set.rpe}</span> : '—') : (<><span>{set.reps || 0}</span>{set.rpe !== '' && set.rpe != null && <span className="rounded-[4px] border border-border-subtle bg-surface-base px-1.5 py-0.5 text-[10px] font-medium text-muted">@{set.rpe}</span>}</>)}</div>
                                                     {/* RIR rendered in col 3 */}
                                                 {/* end col 3 */}
                                             </div>
@@ -295,9 +295,9 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
                     type="button"
                     onClick={onRepeat}
                     disabled={repeatBlocked}
-                    className="expressive-press mx-auto flex min-h-[48px] w-full max-w-md items-center justify-center gap-2 rounded-[6px] bg-primary-500 px-5 py-3 text-xs font-black uppercase tracking-wider text-black shadow-lg shadow-primary-500/20 transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none"
+                    className="expressive-press mx-auto flex min-h-[48px] w-full max-w-md items-center justify-center gap-2 rounded-[10px] bg-primary-500 px-5 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-primary-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
                 >
-                    <Icon name={repeatBlocked ? 'Lock' : 'Repeat'} size={16} />
+                    <Icon name={repeatBlocked ? 'Lock' : 'Repeat'} size={16} strokeWidth={1.75} />
                     {repeatBlocked
                         ? (TRANSLATIONS[lang].copy.historyDetail.finishActiveSessionTo)
                         : (TRANSLATIONS[lang].copy.historyDetail.repeatHistoricalSession)}
@@ -308,11 +308,11 @@ export const HistoryDetailView: React.FC<Props> = ({ log, lang, onBack, onRepeat
 };
 
 const SummaryCell = ({ icon, label, value }: { icon: string; label: string; value: string }) => (
-    <div className="rounded-[6px] border border-border-subtle bg-surface-raised p-3">
+    <div className="rounded-[12px] border border-border-subtle bg-surface-raised p-3.5">
         <div className="flex items-center gap-1.5 text-muted">
-            <Icon name={icon} size={12} />
-            <span className="text-[10px] font-bold uppercase tracking-wider">{label}</span>
+            <Icon name={icon} size={13} strokeWidth={1.75} />
+            <span className="text-xs font-medium">{label}</span>
         </div>
-        <div className="mt-1.5 truncate font-mono text-base font-black tracking-tight text-white">{value}</div>
+        <div className="mt-1 truncate font-mono text-base font-semibold tabular-nums tracking-tight text-white">{value}</div>
     </div>
 );

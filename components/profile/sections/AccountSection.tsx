@@ -5,7 +5,6 @@ import { usePro } from '../../../hooks/usePro';
 import { TRANSLATIONS } from '../../../constants';
 import { countSessionsByScope, filterLogsByScope } from '../../../utils/statsScope';
 import { Icon } from '../../ui/Icon';
-import { DeleteAccountDialog } from '../DeleteAccountDialog';
 import { triggerHaptic } from '../../../utils/audio';
 
 const ConfirmModal = React.lazy(() => import('../../ui/ConfirmModal').then(m => ({ default: m.ConfirmModal })));
@@ -23,7 +22,6 @@ export const AccountSection: React.FC<AccountSectionProps> = ({ onClose, onLogin
     const t = TRANSLATIONS[lang];
     const ty = t.you;
 
-    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [installInstructions, setInstallInstructions] = useState<string | null>(null);
 
     const daysRemaining = useMemo(() => {
@@ -66,20 +64,20 @@ export const AccountSection: React.FC<AccountSectionProps> = ({ onClose, onLogin
     return (
         <div id="profile-section-account" className="space-y-4">
             {!isStandalone && (
-                <div data-install-banner className="rounded-[8px] border border-primary-500/40 bg-surface-raised p-3.5 flex items-center justify-between animate-in fade-in slide-in-from-top-4">
+                <div data-install-banner className="rounded-[12px] border border-primary-500/35 bg-surface-raised p-4 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-4">
                     <div>
-                        <h3 className="font-bold text-xs uppercase tracking-wide flex items-center gap-2 text-[rgb(var(--text-primary))]">
-                            <Icon name="Download" size={15} className="text-primary-500" />
+                        <h3 className="font-semibold text-[13px] flex items-center gap-2 text-[rgb(var(--text-primary))]">
+                            <Icon name="Download" size={15} strokeWidth={1.75} className="text-primary-500" />
                             {t.installApp}
                         </h3>
-                        <p className="text-[11px] text-muted font-medium mt-1 max-w-[180px] leading-tight">
+                        <p className="text-xs text-muted font-normal mt-1 max-w-[190px] leading-snug">
                             {t.installDesc}
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={handleInstallClick}
-                        className="rounded-[6px] bg-primary-500 text-zinc-950 font-bold text-xs px-3.5 py-2 hover:bg-primary-400 active:scale-95 transition-all shadow-sm"
+                        className="rounded-[8px] bg-primary-500 text-zinc-950 font-semibold text-xs px-3.5 py-2 hover:bg-primary-400 active:scale-[0.98] transition-colors shrink-0"
                     >
                         {t.installBtn}
                     </button>
@@ -89,17 +87,17 @@ export const AccountSection: React.FC<AccountSectionProps> = ({ onClose, onLogin
             <div className="label-reference px-1">{ty.account}</div>
             <div
                 data-testid="account-unified-card"
-                className="card-reference rounded-[8px] border border-border-subtle bg-surface-raised p-3.5 space-y-3"
+                className="card-reference rounded-[12px] border border-border-subtle bg-surface-raised p-4 space-y-3.5"
             >
                 <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-[8px] bg-surface-elevated border border-border-subtle flex items-center justify-center font-bold text-lg text-white shadow-sm shrink-0">
+                    <div className="w-11 h-11 rounded-[10px] bg-surface-elevated border border-border-subtle flex items-center justify-center font-semibold text-lg text-white shrink-0">
                         {userInitial}
                     </div>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                             <span className="text-base font-semibold text-white truncate">{userName}</span>
                             {isPro && (
-                                <span className="chip-reference text-amber-400 font-semibold">
+                                <span className="rounded-[6px] border border-primary-500/30 bg-primary-500/12 px-2 py-0.5 text-[11px] font-semibold text-primary-300">
                                     Pro
                                 </span>
                             )}
@@ -116,9 +114,9 @@ export const AccountSection: React.FC<AccountSectionProps> = ({ onClose, onLogin
                                 logout();
                                 onClose();
                             }}
-                            className="shrink-0 px-3 py-1.5 bg-surface-elevated border border-border-subtle text-zinc-200 rounded-[6px] text-xs font-bold hover:bg-zinc-700/60 transition-colors flex items-center gap-1.5"
+                            className="shrink-0 px-3 py-1.5 bg-surface-elevated border border-border-subtle text-zinc-200 rounded-[8px] text-xs font-semibold hover:bg-zinc-700/60 transition-colors flex items-center gap-1.5"
                         >
-                            <Icon name="LogOut" size={13} />
+                            <Icon name="LogOut" size={13} strokeWidth={1.75} />
                             <span>{t.auth.logout}</span>
                         </button>
                     ) : (
@@ -128,53 +126,24 @@ export const AccountSection: React.FC<AccountSectionProps> = ({ onClose, onLogin
                                 onClose();
                                 onLogin();
                             }}
-                            className="shrink-0 px-3 py-1.5 bg-primary-500 text-black rounded-[6px] text-xs font-bold hover:bg-primary-400 shadow-sm transition-all active:scale-95"
+                            className="shrink-0 px-3 py-1.5 bg-primary-500 text-zinc-950 rounded-[8px] text-xs font-semibold hover:bg-primary-400 transition-colors active:scale-[0.98]"
                         >
                             {t.auth.signInRegister}
                         </button>
                     )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-border-subtle">
-                    <div className="rounded-[6px] border border-border-subtle bg-surface-app/60 px-3 py-2">
-                        <div className="text-base font-bold text-white tabular-nums">{stats.total}</div>
+                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border-subtle">
+                    <div className="rounded-[8px] border border-border-subtle bg-surface-app/60 px-3 py-2.5">
+                        <div className="text-base font-semibold text-white tabular-nums">{stats.total}</div>
                         <div className="text-[11px] text-muted">{ty.sessions}</div>
                     </div>
-                    <div className="rounded-[6px] border border-border-subtle bg-surface-app/60 px-3 py-2">
-                        <div className="text-base font-bold text-white tabular-nums">{stats.recent}</div>
+                    <div className="rounded-[8px] border border-border-subtle bg-surface-app/60 px-3 py-2.5">
+                        <div className="text-base font-semibold text-white tabular-nums">{stats.recent}</div>
                         <div className="text-[11px] text-muted">{ty.last30}</div>
                     </div>
                 </div>
             </div>
-
-            {user && (
-                <div className="card-reference rounded-[8px] border border-border-subtle bg-surface-raised divide-y divide-border-subtle overflow-hidden">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            triggerHaptic('light');
-                            setShowDeleteDialog(true);
-                        }}
-                        className="w-full flex items-center gap-3 p-3 text-left hover:bg-red-500/10 transition-colors"
-                    >
-                        <span className="w-8 h-8 rounded-[6px] bg-red-500/10 flex items-center justify-center text-red-400 shrink-0">
-                            <Icon name="Trash2" size={17} />
-                        </span>
-                        <div className="flex-1 text-sm font-medium text-red-400">{t.deleteAccount.rowLabel}</div>
-                        <Icon name="ChevronRight" size={16} className="text-muted shrink-0" />
-                    </button>
-                </div>
-            )}
-
-            <DeleteAccountDialog
-                open={showDeleteDialog}
-                onClose={() => setShowDeleteDialog(false)}
-                onDeleted={() => {
-                    setShowDeleteDialog(false);
-                    onClose();
-                }}
-                isPro={isPro}
-            />
 
             {installInstructions && (
                 <Suspense fallback={null}>

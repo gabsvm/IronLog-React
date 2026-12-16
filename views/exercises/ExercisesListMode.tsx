@@ -16,35 +16,35 @@ export const ExercisesListMode: React.FC<{ state: ExercisesViewState }> = ({ sta
                 <div className="sticky top-0 z-20 shrink-0 space-y-3 border-b border-border-subtle bg-surface-base/95 p-4 backdrop-blur-md">
                     {/* Search input */}
                     <div className="relative">
-                        <Icon name="Search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+                        <Icon name="Search" size={16} strokeWidth={1.75} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
                             placeholder={ev.searchPh}
-                            className="w-full rounded-[6px] bg-surface-raised border border-border-subtle py-2.5 pl-10 pr-9 text-sm text-white placeholder-zinc-500 focus:border-primary-500 outline-none font-medium transition-colors"
+                            className="h-10 w-full rounded-[8px] bg-surface-raised border border-border-subtle pl-10 pr-9 text-sm text-[rgb(var(--text-primary))] placeholder-muted focus:border-primary-500 outline-none font-normal transition-colors"
                         />
                         {searchQuery && (
                             <button
                                 onClick={() => setSearchQuery('')}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-[4px] text-zinc-400 hover:text-white transition-colors"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-[6px] text-muted hover:text-[rgb(var(--text-primary))] transition-colors"
                                 aria-label={pickLang(lang, { es: 'Limpiar búsqueda', en: 'Clear search' })}
                             >
-                                <Icon name="X" size={14} />
+                                <Icon name="X" size={14} strokeWidth={1.75} />
                             </button>
                         )}
                     </div>
 
                     {/* Category filter tabs */}
-                    <div className="grid grid-cols-3 gap-1 rounded-[6px] border border-border-subtle bg-surface-raised p-1">
+                    <div className="grid grid-cols-3 gap-1 rounded-[8px] border border-border-subtle bg-surface-raised p-1">
                         {(['all', 'custom', 'archived'] as const).map(cat => (
                             <button
                                 key={cat}
                                 onClick={() => setFilterCategory(cat)}
-                                className={`rounded-[4px] py-1.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                                className={`rounded-[6px] py-1.5 text-xs font-medium transition-colors ${
                                     filterCategory === cat
-                                        ? 'border border-border-strong bg-surface-elevated text-white shadow-sm'
-                                        : 'text-zinc-400 hover:text-white'
+                                        ? 'border border-border-strong bg-surface-elevated text-[rgb(var(--text-primary))]'
+                                        : 'text-muted hover:text-[rgb(var(--text-primary))]'
                                 }`}
                             >
                                 {cat === 'all'
@@ -60,10 +60,10 @@ export const ExercisesListMode: React.FC<{ state: ExercisesViewState }> = ({ sta
                     <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                         <button
                             onClick={() => setSelectedMuscle('ALL')}
-                            className={`shrink-0 whitespace-nowrap rounded-[4px] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                            className={`shrink-0 whitespace-nowrap rounded-[6px] px-3 py-1.5 text-xs transition-colors ${
                                 selectedMuscle === 'ALL'
-                                    ? 'bg-primary-500 text-zinc-950'
-                                    : 'bg-surface-raised border border-border-subtle text-zinc-400 hover:text-white'
+                                    ? 'bg-primary-500 text-zinc-950 font-semibold'
+                                    : 'bg-surface-raised border border-border-subtle text-secondary font-medium hover:text-[rgb(var(--text-primary))]'
                             }`}
                         >
                             {ev.allMuscles}
@@ -71,10 +71,10 @@ export const ExercisesListMode: React.FC<{ state: ExercisesViewState }> = ({ sta
                         {Object.values(MUSCLE_GROUPS).map(m => (
                             <button
                                 onClick={() => setSelectedMuscle(m)}
-                                className={`shrink-0 whitespace-nowrap rounded-[4px] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                                className={`shrink-0 whitespace-nowrap rounded-[6px] px-3 py-1.5 text-xs transition-colors ${
                                     selectedMuscle === m
-                                        ? 'bg-primary-500 text-zinc-950'
-                                        : 'bg-surface-raised border border-border-subtle text-zinc-400 hover:text-white'
+                                        ? 'bg-primary-500 text-zinc-950 font-semibold'
+                                        : 'bg-surface-raised border border-border-subtle text-secondary font-medium hover:text-[rgb(var(--text-primary))]'
                                 }`}
                                 key={m}
                             >
@@ -88,10 +88,10 @@ export const ExercisesListMode: React.FC<{ state: ExercisesViewState }> = ({ sta
                         <button
                             type="button"
                             onClick={() => setSelectedEquipment('ALL')}
-                            className={`shrink-0 whitespace-nowrap rounded-[4px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                            className={`shrink-0 whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
                                 selectedEquipment === 'ALL'
-                                    ? 'bg-white text-zinc-950 font-black'
-                                    : 'bg-surface-raised border border-border-subtle text-zinc-400 hover:text-white'
+                                    ? 'border border-border-strong bg-surface-elevated text-[rgb(var(--text-primary))]'
+                                    : 'bg-surface-raised border border-border-subtle text-muted hover:text-[rgb(var(--text-primary))]'
                             }`}
                         >
                             {pickLang(lang, { es: 'Todo equipo', en: 'All types' })}
@@ -101,10 +101,10 @@ export const ExercisesListMode: React.FC<{ state: ExercisesViewState }> = ({ sta
                                 key={eq.id}
                                 type="button"
                                 onClick={() => setSelectedEquipment(eq.id)}
-                                className={`shrink-0 whitespace-nowrap rounded-[4px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                                className={`shrink-0 whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
                                     selectedEquipment === eq.id
-                                        ? 'bg-primary-500 text-zinc-950 font-black'
-                                        : 'bg-surface-raised border border-border-subtle text-zinc-400 hover:text-white'
+                                        ? 'border border-border-strong bg-surface-elevated text-[rgb(var(--text-primary))]'
+                                        : 'bg-surface-raised border border-border-subtle text-muted hover:text-[rgb(var(--text-primary))]'
                                 }`}
                             >
                                 {pickLang(lang, eq.label)}
@@ -116,7 +116,7 @@ export const ExercisesListMode: React.FC<{ state: ExercisesViewState }> = ({ sta
                 {/* Duplicate suggestions (Q14) */}
                 {duplicateSuggestions.length > 0 && (
                     <div className="shrink-0 px-4 pt-3 space-y-2">
-                        <p className="text-xs font-bold uppercase tracking-wider text-muted">
+                        <p className="text-xs font-medium text-muted">
                             {t.merge.suggestionsTitle}
                         </p>
                         {duplicateSuggestions.map(s => {
@@ -126,15 +126,15 @@ export const ExercisesListMode: React.FC<{ state: ExercisesViewState }> = ({ sta
                             return (
                                 <div
                                     key={`${s.sourceId}>${s.targetId}`}
-                                    className="flex items-center justify-between gap-2 rounded-[6px] border border-violet-500/40 bg-violet-500/10 px-3 py-2"
+                                    className="flex items-center justify-between gap-2 rounded-[12px] border border-border-subtle bg-surface-raised px-3.5 py-2.5"
                                 >
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-xs font-bold text-white">
+                                        <p className="truncate text-xs font-medium text-[rgb(var(--text-primary))]">
                                             {getTranslated(source.name, lang)}
-                                            <span className="mx-1 text-violet-400">→</span>
+                                            <span className="mx-1 text-muted">→</span>
                                             {getTranslated(target.name, lang)}
                                         </p>
-                                        <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+                                        <p className="text-[11.5px] text-muted">
                                             {s.reason === 'same-name' ? t.merge.reasonSameName : t.merge.reasonSharedAlias}
                                         </p>
                                     </div>
@@ -144,7 +144,7 @@ export const ExercisesListMode: React.FC<{ state: ExercisesViewState }> = ({ sta
                                             setMergingExerciseId(source.id);
                                             setMergeCandidate(target);
                                         }}
-                                        className="shrink-0 rounded-[4px] bg-violet-500/20 px-3 py-1.5 text-xs font-bold text-violet-300 hover:bg-violet-500/30 transition-colors"
+                                        className="shrink-0 rounded-[8px] border border-primary-500/35 bg-primary-500/10 px-3 py-1.5 text-xs font-medium text-primary-400 hover:bg-primary-500/20 transition-colors"
                                         aria-label={`${t.merge.confirmAction}: ${getTranslated(source.name, lang)} → ${getTranslated(target.name, lang)}`}
                                     >
                                         {t.merge.confirmAction}

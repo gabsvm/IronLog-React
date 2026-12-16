@@ -16,6 +16,7 @@ export const SetRowBodyweight: React.FC<{ state: SetRowState }> = ({ state }) =>
         t,
         isDone,
         isSkipped,
+        isNextSet,
         setType,
         effectiveBadgeLabel,
         storedWeight,
@@ -60,9 +61,18 @@ export const SetRowBodyweight: React.FC<{ state: SetRowState }> = ({ state }) =>
             onTouchMove={onSwipeTouchMove}
             onTouchEnd={onSwipeTouchEnd}
             onClick={handleRowClick}
-            className={`relative transition-colors ${isSkipped ? 'opacity-55' : ''}`}
+            className={`relative transition-colors ${isSkipped ? 'opacity-55' : ''} ${
+                isNextSet && !isDone && !isSkipped ? 'bg-surface-elevated/55' : ''
+            }`}
             data-testid={isSkipped ? `set-skipped-${set.id}` : undefined}
         >
+            {isNextSet && !isDone && !isSkipped && (
+                <span
+                    aria-hidden="true"
+                    data-testid="active-set-strata"
+                    className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-primary-500"
+                />
+            )}
             {SwipeOverlay}
             {/* Target text rendered before weight input for accessibility & unit tests */}
             {prescriptionHint && (
@@ -78,7 +88,7 @@ export const SetRowBodyweight: React.FC<{ state: SetRowState }> = ({ state }) =>
                     showRIR
                         ? 'grid-cols-[32px_1fr_1fr_44px_44px]'
                         : 'grid-cols-[32px_1fr_1fr_44px]'
-                } items-center gap-3 px-3 py-2.5 transition-colors`}
+                } items-center gap-3 px-4 py-2 transition-colors`}
             >
                 {/* Left cell (32px): Per-Set ⋮ Menu Button + Set Type Indicator */}
                 <div className="relative flex justify-center">
@@ -89,7 +99,7 @@ export const SetRowBodyweight: React.FC<{ state: SetRowState }> = ({ state }) =>
                             e.stopPropagation();
                             setMenuOpen((prev) => !prev);
                         }}
-                        className="relative flex h-8 w-7 items-center justify-center rounded-[4px] text-zinc-400 hover:bg-surface-elevated hover:text-white transition-colors"
+                        className="relative flex h-8 w-7 items-center justify-center rounded-[6px] text-zinc-400 hover:bg-surface-elevated hover:text-white transition-colors"
                         aria-label={badgeAriaLabel}
                     >
                         {setType === 'regular' ? (
@@ -147,12 +157,14 @@ export const SetRowBodyweight: React.FC<{ state: SetRowState }> = ({ state }) =>
                         type="number"
                         inputMode="decimal"
                         disabled={isSkipped}
-                        className={`h-9 w-full rounded-[4px] border text-center text-[15px] font-semibold outline-none tabular-nums transition-colors ${
+                        className={`h-10 w-full rounded-[8px] border text-center text-[15px] outline-none tabular-nums transition-colors ${
                             isSkipped
-                                ? 'border-dashed border-zinc-700 bg-transparent text-zinc-500'
+                                ? 'border-dashed border-zinc-700 bg-transparent font-medium text-zinc-500'
                                 : isDone
-                                    ? 'border-transparent bg-transparent text-zinc-400'
-                                    : 'bg-surface-app border-border-subtle/80 text-white placeholder:text-zinc-500 focus:border-primary-500'
+                                    ? 'border-transparent bg-transparent font-medium text-muted'
+                                    : isNextSet
+                                        ? 'bg-surface-app border-border-strong font-semibold text-[rgb(var(--text-primary))] placeholder:text-muted focus:border-primary-500'
+                                        : 'bg-surface-base border-border-subtle font-medium text-[rgb(var(--text-primary))] placeholder:text-muted focus:border-primary-500'
                         }`}
                         placeholder={isSkipped ? pickLang(lang, { es: 'Saltada', en: 'Skipped' }) : weightPlaceholder}
                         aria-label={t.weight}
@@ -177,12 +189,14 @@ export const SetRowBodyweight: React.FC<{ state: SetRowState }> = ({ state }) =>
                         type="number"
                         inputMode="numeric"
                         disabled={isSkipped}
-                        className={`h-9 w-full rounded-[4px] border text-center text-[15px] font-semibold outline-none tabular-nums transition-colors ${
+                        className={`h-10 w-full rounded-[8px] border text-center text-[15px] outline-none tabular-nums transition-colors ${
                             isSkipped
-                                ? 'border-dashed border-zinc-700 bg-transparent text-zinc-500'
+                                ? 'border-dashed border-zinc-700 bg-transparent font-medium text-zinc-500'
                                 : isDone
-                                    ? 'border-transparent bg-transparent text-zinc-400'
-                                    : 'bg-surface-app border-border-subtle/80 text-white placeholder:text-zinc-500 focus:border-primary-500'
+                                    ? 'border-transparent bg-transparent font-medium text-muted'
+                                    : isNextSet
+                                        ? 'bg-surface-app border-border-strong font-semibold text-[rgb(var(--text-primary))] placeholder:text-muted focus:border-primary-500'
+                                        : 'bg-surface-base border-border-subtle font-medium text-[rgb(var(--text-primary))] placeholder:text-muted focus:border-primary-500'
                         }`}
                         placeholder={isSkipped ? '—' : repsPlaceholder}
                         aria-label={t.reps}
@@ -206,12 +220,14 @@ export const SetRowBodyweight: React.FC<{ state: SetRowState }> = ({ state }) =>
                             type="number"
                             inputMode="decimal"
                             disabled={isSkipped}
-                            className={`h-9 w-full rounded-[4px] border text-center text-[15px] font-semibold outline-none tabular-nums transition-colors ${
+                            className={`h-10 w-full rounded-[8px] border text-center text-[15px] outline-none tabular-nums transition-colors ${
                                 isSkipped
-                                    ? 'border-dashed border-zinc-700 bg-transparent text-zinc-500'
+                                    ? 'border-dashed border-zinc-700 bg-transparent font-medium text-zinc-500'
                                     : isDone
-                                        ? 'border-transparent bg-transparent text-zinc-400'
-                                        : 'bg-surface-app border-border-subtle/80 text-white placeholder:text-zinc-500 focus:border-primary-500'
+                                        ? 'border-transparent bg-transparent font-medium text-muted'
+                                        : isNextSet
+                                            ? 'bg-surface-app border-border-strong font-semibold text-[rgb(var(--text-primary))] placeholder:text-muted focus:border-primary-500'
+                                            : 'bg-surface-base border-border-subtle font-medium text-[rgb(var(--text-primary))] placeholder:text-muted focus:border-primary-500'
                             }`}
                             placeholder={isSkipped ? '—' : 'RIR'}
                             aria-label="RIR"
@@ -238,20 +254,20 @@ export const SetRowBodyweight: React.FC<{ state: SetRowState }> = ({ state }) =>
                                 handleToggleComplete();
                             }
                         }}
-                        className={`relative flex h-[22px] w-[22px] items-center justify-center rounded-[3px] border-2 transition-colors active:scale-95 after:absolute after:-inset-2 after:content-[''] ${
+                        className={`relative flex h-6 w-6 items-center justify-center rounded-[6px] border-[1.5px] transition-colors active:scale-[0.98] after:absolute after:-inset-2 after:content-[''] ${
                             isSkipped
                                 ? 'border-zinc-600 bg-zinc-800 text-zinc-400'
                                 : isDone
-                                    ? 'bg-emerald-500 border-emerald-500 text-zinc-950 font-black shadow-sm'
-                                    : 'border-zinc-500 bg-transparent hover:border-zinc-300'
+                                    ? 'bg-primary-500 border-primary-500 text-zinc-950'
+                                    : 'border-zinc-600 bg-transparent hover:border-zinc-400'
                         }`}
                         aria-pressed={Boolean(isDone)}
                         aria-label={isSkipped ? pickLang(lang, { es: 'Restaurar serie', en: 'Restore set' }) : completeSetAriaLabel}
                     >
                         {isSkipped ? (
-                            <Icon name="Minus" size={13} strokeWidth={3} />
+                            <Icon name="Minus" size={13} strokeWidth={2.5} />
                         ) : isDone ? (
-                            <Icon name="Check" size={14} strokeWidth={3.5} />
+                            <Icon name="Check" size={14} strokeWidth={2.75} />
                         ) : null}
                     </button>
                 </div>
