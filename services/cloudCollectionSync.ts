@@ -17,6 +17,8 @@
 //   per-collection marker is written (idempotent, resumable, legacy kept).
 // Pure or injected IO only: unit tests run without Firebase.
 
+import { stripUndefined } from './syncHelpers';
+
 export const CLOUD_V2_BATCH_LIMIT = 400;
 export const CLOUD_V2_TOMBSTONE_RETENTION_MS = 90 * 24 * 3600 * 1000;
 export const CLOUD_V2_PULL_OVERLAP_MS = 24 * 3600 * 1000;
@@ -117,7 +119,7 @@ export const hashItemContent = (item: object): string => {
 };
 
 export const sanitizeDoc = (doc: Record<string, unknown>): Record<string, unknown> =>
-    JSON.parse(JSON.stringify(doc)) as Record<string, unknown>;
+    stripUndefined(doc) as Record<string, unknown>;
 
 /** Sanitize + project to the spec's keys: the exact bytes written to Firestore. */
 export const projectDoc = (doc: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> => {

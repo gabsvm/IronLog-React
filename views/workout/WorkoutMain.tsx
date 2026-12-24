@@ -1,8 +1,6 @@
 // S6: header + exercise list, upgraded to 1:1 RP Training Day (progress bar, grouped ⋮ menu, muscle priorities & sheets).
 import React, { Suspense, useState, useMemo, useCallback } from 'react';
 import { Icon } from '../../components/ui/Icon';
-import { Sheet } from '../../components/ui/Sheet';
-import { Button } from '../../components/ui/Button';
 import { SortableExerciseCard } from '../../components/workout/SortableExerciseCard';
 import { WorkoutTimer } from '../../components/workout/WorkoutTimer';
 import { useStore } from '../../lib/store';
@@ -19,8 +17,8 @@ import {
 import { getSessionFeedbackSnapshot } from '../../utils/rpFeedbackEngine';
 import type { MuscleGroup, MusclePriorityLevel } from '../../types';
 import type { WorkoutViewState } from './useWorkoutViewState';
-import { MuscleGroupStatsMatrix } from '../../components/stats/MuscleGroupStatsMatrix';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { WorkoutSubSheets, type WorkoutSubSheetType } from './WorkoutSubSheets';
 
 const WorkoutSortableList = React.lazy(() => import('../../components/workout/WorkoutSortableList'));
 const MusclePrioritiesSheet = React.lazy(() =>
@@ -33,7 +31,7 @@ const BadSessionTriageSheet = React.lazy(() =>
     import('../../components/workout/DeloadRecoveryCard').then(m => ({ default: m.BadSessionTriageSheet }))
 );
 
-type SubSheetType = 'mesoNotes' | 'renameMeso' | 'mesoSummary' | 'workoutNote' | 'relabelDay' | 'bodyweight' | 'endMesoConfirm' | null;
+type SubSheetType = WorkoutSubSheetType;
 
 const WorkoutScrollContainer: React.FC<{ children: React.ReactNode }> = React.memo(({ children }) => {
     const restTimer = useTimerState();
@@ -108,34 +106,20 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
         return { sessions: mesoLogs.length, totalSets };
     }, [logs, activeMeso]);
 
-    if (!activeSession) return null;
-
-    const dayName = isCalisthenicsSession
-        ? t.calisthenicsSession
-        : (activeSession.week >= 1
-            ? activeSession.name.replace(new RegExp(`^${activeSession.week}\\s*[•·-]\\s*`), '')
-            : activeSession.name);
-
-    const mesoTitle = (activeMeso as any)?.title || activeMeso?.name || '';
-    const totalWeeks = activeMeso?.targetWeeks || activeMeso?.duration || 1;
-    const calendarAria = pickLang(lang, { es: 'Semanas y días', en: 'Weeks and days' });
     const unit = resolveWeightUnit(config);
-    const unitLbl = unitLabel(unit);
-    const weekTargetRir = getTargetRirForWeek(
-        activeSession.week,
-        totalWeeks,
-        Boolean(activeMeso?.isDeload),
-        activeMeso?.rpPhase,
+    const feedbackSnapshot = useMemo(
+        () => getSessionFeedbackSnapshot(activeSession),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [activeSession?.sessionFeedback],
     );
-    const feedbackSnapshot = getSessionFeedbackSnapshot(activeSession);
 
-    const openSubSheet = (type: SubSheetType, initial = '') => {
+    const openSubSheet = useCallback((type: SubSheetType, initial = '') => {
         setShowSessionMenu(false);
         setDraftText(initial);
         setActiveSubSheet(type);
-    };
+    }, []);
 
-    const handleSaveSubSheet = () => {
+    const handleSaveSubSheet = useCallback(() => {
         if (activeSubSheet === 'mesoNotes' && setActiveMeso) {
             setActiveMeso(prev => prev ? { ...prev, note: draftText } : prev);
         } else if (activeSubSheet === 'renameMeso' && setActiveMeso && draftText.trim()) {
@@ -152,7 +136,26 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
             }
         }
         setActiveSubSheet(null);
-    };
+    }, [activeSubSheet, draftText, setActiveMeso, updateSession, unit, handleQuickBodyweightUpdate]);
+
+    if (!activeSession) return null;
+
+    const dayName = isCalisthenicsSession
+        ? t.calisthenicsSession
+        : (activeSession.week >= 1
+            ? activeSession.name.replace(new RegExp(`^${activeSession.week}\\s*[•·-]\\s*`), '')
+            : activeSession.name);
+
+    const mesoTitle = (activeMeso as any)?.title || activeMeso?.name || '';
+    const totalWeeks = activeMeso?.targetWeeks || activeMeso?.duration || 1;
+    const calendarAria = pickLang(lang, { es: 'Semanas y días', en: 'Weeks and days' });
+    const unitLbl = unitLabel(unit);
+    const weekTargetRir = getTargetRirForWeek(
+        activeSession.week,
+        totalWeeks,
+        Boolean(activeMeso?.isDeload),
+        activeMeso?.rpPhase,
+    );
 
     return (
         <>
@@ -168,7 +171,7 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                 {/* Row 1: Week · Day + [Calendar, ⋮] */}
                 <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-1">
                     <div className="min-w-0 flex-1 flex items-center whitespace-nowrap">
-                        {(activeSession as any).isFreestyle ? (
+                        {activeSession.isFreestyle ? (
                             <span className="text-[19px] sm:text-[20px] font-semibold tracking-[-0.015em] text-[rgb(var(--text-primary))]">Freestyle</span>
                         ) : (
                             <>
@@ -363,7 +366,7 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                     <div className="min-w-0 flex-1 text-[13px] font-normal text-muted truncate">
                         <span className="text-[rgb(var(--text-primary))] font-medium">{dayName}</span>
                         {mesoTitle ? <span className="text-muted">{` · ${mesoTitle}`}</span> : null}
-                        {!(activeSession as any).isFreestyle && (
+                        {!activeSession.isFreestyle && (
                             <span
                                 data-testid="week-rir-pill"
                                 className={`ml-1.5 font-mono text-[12px] font-medium tabular-nums ${
@@ -538,117 +541,25 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
             )}
 
             {/* RP Grouped Menu Sub-Sheets */}
-            {activeSubSheet && (
-                <Sheet
-                    open={!!activeSubSheet}
-                    onOpenChange={(o) => { if (!o) setActiveSubSheet(null); }}
-                    title={
-                        activeSubSheet === 'mesoNotes' ? pickLang(lang, { es: 'Notas del mesociclo', en: 'Mesocycle notes' })
-                        : activeSubSheet === 'renameMeso' ? pickLang(lang, { es: 'Renombrar mesociclo', en: 'Rename mesocycle' })
-                        : activeSubSheet === 'mesoSummary' ? pickLang(lang, { es: 'Estadísticas por músculo', en: 'Muscle group stats' })
-                        : activeSubSheet === 'workoutNote' ? pickLang(lang, { es: 'Nota del entrenamiento', en: 'Workout note' })
-                        : activeSubSheet === 'relabelDay' ? pickLang(lang, { es: 'Renombrar día', en: 'Relabel workout' })
-                        : activeSubSheet === 'bodyweight' ? pickLang(lang, { es: 'Registrar peso corporal', en: 'Log bodyweight' })
-                        : pickLang(lang, { es: 'Finalizar mesociclo', en: 'End mesocycle' })
-                    }
-                    accent="primary"
-                    footer={
-                        activeSubSheet === 'mesoSummary' ? (
-                            <Button fullWidth onClick={() => setActiveSubSheet(null)}>
-                                {pickLang(lang, { es: 'Cerrar', en: 'Close' })}
-                            </Button>
-                        ) : activeSubSheet === 'endMesoConfirm' ? (
-                            <div className="flex gap-3">
-                                <Button variant="secondary" fullWidth onClick={() => setActiveSubSheet(null)}>{t.cancel}</Button>
-                                <Button
-                                    fullWidth
-                                    onClick={() => {
-                                        setActiveMeso?.(prev => prev ? { ...prev, completedAt: Date.now() } : null);
-                                        setActiveSubSheet(null);
-                                        setActiveSession?.(null);
-                                        setActiveMeso?.(null);
-                                        onBack?.();
-                                    }}
-                                >
-                                    {pickLang(lang, { es: 'Finalizar', en: 'End meso' })}
-                                </Button>
-                            </div>
-                        ) : (
-                            <div className="flex gap-3">
-                                <Button variant="secondary" fullWidth onClick={() => setActiveSubSheet(null)}>{t.cancel}</Button>
-                                <Button fullWidth onClick={handleSaveSubSheet}>{pickLang(lang, { es: 'Guardar', en: 'Save' })}</Button>
-                            </div>
-                        )
-                    }
-                >
-                    <div className="p-4 space-y-3">
-                        {(activeSubSheet === 'mesoNotes' || activeSubSheet === 'workoutNote') && (
-                            <textarea
-                                rows={4}
-                                autoFocus
-                                value={draftText}
-                                onChange={(e) => setDraftText(e.target.value)}
-                                placeholder={pickLang(lang, { es: 'Escribe tus notas aquí…', en: 'Write your notes here…' })}
-                                className="w-full rounded-[8px] border border-border-subtle bg-surface-raised p-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-primary-500 resize-none"
-                            />
-                        )}
-                        {(activeSubSheet === 'renameMeso' || activeSubSheet === 'relabelDay') && (
-                            <input
-                                type="text"
-                                autoFocus
-                                value={draftText}
-                                onChange={(e) => setDraftText(e.target.value)}
-                                className="w-full rounded-[8px] border border-border-subtle bg-surface-raised p-3 text-sm font-bold text-white outline-none focus:border-primary-500"
-                            />
-                        )}
-                        {activeSubSheet === 'bodyweight' && (
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="number"
-                                    inputMode="decimal"
-                                    autoFocus
-                                    value={draftText}
-                                    onChange={(e) => setDraftText(e.target.value)}
-                                    placeholder="75"
-                                    className="flex-1 rounded-[8px] border border-border-subtle bg-surface-raised p-3 text-base font-bold text-white outline-none focus:border-primary-500 tabular-nums"
-                                />
-                                <span className="text-sm font-bold uppercase text-zinc-400">{unitLbl}</span>
-                            </div>
-                        )}
-                        {activeSubSheet === 'mesoSummary' && activeMeso && (
-                            <div className="space-y-3">
-                                <div className="flex items-center justify-between gap-2 rounded-[6px] border border-border-subtle bg-surface-raised/70 px-3 py-2 text-xs">
-                                    <span className="font-semibold text-zinc-300 truncate">
-                                        {pickLang(lang, {
-                                            es: `Semana ${activeMeso.week}/${totalWeeks} · ${mesoSummaryStats.sessions} sesiones`,
-                                            en: `Week ${activeMeso.week}/${totalWeeks} · ${mesoSummaryStats.sessions} sessions`,
-                                        })}
-                                    </span>
-                                    <span className="font-mono font-bold text-emerald-400 shrink-0 tabular-nums">
-                                        {`${mesoSummaryStats.totalSets} ${pickLang(lang, { es: 'series', en: 'sets' })}`}
-                                    </span>
-                                </div>
-                                <MuscleGroupStatsMatrix
-                                    logs={logs || []}
-                                    activeMeso={activeMeso}
-                                    program={program}
-                                    activeSession={activeSession}
-                                    lang={pickLang(lang, { en: 'en', es: 'es' })}
-                                    compact
-                                />
-                            </div>
-                        )}
-                        {activeSubSheet === 'endMesoConfirm' && (
-                            <p className="text-sm text-zinc-300 leading-relaxed">
-                                {pickLang(lang, {
-                                    es: 'Al finalizar este mesociclo pasarás a Mesociclos para planear el siguiente ciclo conservando todo tu historial.',
-                                    en: 'Ending this mesocycle returns you to Mesocycles to plan your next block while keeping all logged history.',
-                                })}
-                            </p>
-                        )}
-                    </div>
-                </Sheet>
-            )}
+            <WorkoutSubSheets
+                activeSubSheet={activeSubSheet}
+                setActiveSubSheet={setActiveSubSheet}
+                draftText={draftText}
+                setDraftText={setDraftText}
+                handleSaveSubSheet={handleSaveSubSheet}
+                activeMeso={activeMeso}
+                setActiveMeso={setActiveMeso}
+                activeSession={activeSession}
+                setActiveSession={setActiveSession}
+                logs={logs || []}
+                program={program}
+                totalWeeks={totalWeeks}
+                mesoSummaryStats={mesoSummaryStats}
+                unitLbl={unitLbl}
+                lang={lang}
+                cancelLabel={t.cancel}
+                onBack={onBack}
+            />
 
             <div className="flex-1 overflow-hidden flex flex-col">
                 <WorkoutScrollContainer>
@@ -769,7 +680,6 @@ export const WorkoutMain: React.FC<{ state: WorkoutViewState }> = ({ state }) =>
                                         isRpEligible={state.isRpEligible}
                                         isFeedbackDone={Boolean(feedbackSnapshot.byExercise[ex.instanceId])}
                                         onOpenFeedbackSheet={state.setFeedbackSheetExerciseId}
-                                        onSkipRemainingSetsFeedback={state.handleSkipExerciseSetsFinished}
                                     />
                                 );
                             })}

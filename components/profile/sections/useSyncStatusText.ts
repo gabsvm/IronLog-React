@@ -1,4 +1,4 @@
-import { useApp, useSyncStatus } from '../../../context/AppContext';
+import { useAppPreferences, useSyncStatus } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { TRANSLATIONS } from '../../../constants';
 
@@ -7,7 +7,7 @@ import { TRANSLATIONS } from '../../../constants';
  * Moved verbatim from ProfileSheet so both sections render the same text.
  */
 export const useSyncStatusText = (): string => {
-    const { lang } = useApp();
+    const { lang } = useAppPreferences();
     const { isOnline, syncStatus } = useSyncStatus();
     const { user } = useAuth();
     const ty = TRANSLATIONS[lang].you;

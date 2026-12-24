@@ -137,7 +137,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, actions, titl
                                     key={a.id}
                                     onClick={() => { a.onSelect(); onClose(); }}
                                     onMouseEnter={() => setActiveIdx(i)}
-                                    className={`mb-2 flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3.5 text-left transition-all active:scale-[0.985] sm:mb-0 sm:rounded-none sm:border-0 sm:px-4 sm:py-3 ${
+                                    className={`mb-2 flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3.5 text-left transition-[color,background-color,border-color,transform] active:scale-[0.985] sm:mb-0 sm:rounded-none sm:border-0 sm:px-4 sm:py-3 ${
                                         emphasized
                                             ? 'border-primary-500/20 bg-primary-500/[0.06]'
                                             : 'border-[rgb(var(--border-subtle))] bg-[rgb(var(--surface-raised))]'

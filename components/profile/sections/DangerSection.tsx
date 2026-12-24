@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useApp } from '../../../context/AppContext';
+import { useAppPreferences } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { usePro } from '../../../hooks/usePro';
 import { TRANSLATIONS } from '../../../constants';
@@ -14,7 +14,7 @@ interface DangerSectionProps {
 
 /** Q18: "Zona peligrosa" section, moved verbatim from ProfileSheet. */
 export const DangerSection: React.FC<DangerSectionProps> = ({ onClose, onReset }) => {
-    const { lang } = useApp();
+    const { lang } = useAppPreferences();
     const { user } = useAuth();
     const { isPro } = usePro();
     const t = TRANSLATIONS[lang];

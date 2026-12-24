@@ -51,7 +51,7 @@ export const StatsExercisePicker: React.FC<{ stats: StatsData }> = ({ stats }) =
                                         setSelectedExId(String(ex.id));
                                         setShowPicker(false);
                                     }}
-                                    className={`group flex w-full items-center justify-between rounded-[6px] border p-2.5 text-left transition-all active:scale-[0.99] ${
+                                    className={`group flex w-full items-center justify-between rounded-[6px] border p-2.5 text-left transition-[color,background-color,border-color,transform] active:scale-[0.99] ${
                                         selectedExId === String(ex.id)
                                             ? 'border-primary-500/40 bg-primary-500/10'
                                             : 'border-transparent hover:bg-white/5'

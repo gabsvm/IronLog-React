@@ -1,4 +1,4 @@
-# HANDOFF — Retomar sesión en MEVRA (`v4.11.0`)
+# HANDOFF — Retomar sesión en MEVRA (`v4.11.1`)
 
 Usa este archivo para arrancar un chat nuevo limpio con todo el contexto exacto sin arrastrar historial inflado.
 
@@ -6,9 +6,9 @@ Usa este archivo para arrancar un chat nuevo limpio con todo el contexto exacto 
 
 ## 1. Foto del estado actual
 - **Workspace:** `C:\Dev\IronLog-React`
-- **Rama:** `feat/repyntra-rp-restructure` (`v4.11.0` / `versionCode 4110`, dirección visual **MEVRA Strata** aplicada en todas las vistas)
-- **Último APK publicado:** https://github.com/gabsvm/IronLog-React/releases/tag/v4.11.0
-- **Estado de checks (`npm run verify`):** `exit 0` · ESLint + a11y (`0` errores) · `tsc --strict` (`0` errores) · **168/168 archivos** (**937/937 tests**) · KONG OK · `entry gzip 78.23 KB | critical gzip 193.43 KB | lazy gzip 698.94 KB`
+- **Rama:** `feat/repyntra-rp-restructure` (`v4.11.1` / `versionCode 4111`, dirección visual **MEVRA Strata** + optimizaciones de rendimiento, persistencia y `AppActionsContext`)
+- **Último APK publicado:** https://github.com/gabsvm/IronLog-React/releases/tag/v4.11.1
+- **Estado de checks (`npm run verify`):** `exit 0` · ESLint + a11y (`0` errores) · `tsc --strict` (`0` errores) · **168/168 archivos** (**938/938 tests**) · KONG OK · `entry gzip 79.18 KB | critical gzip 194.17 KB | lazy gzip 701.49 KB`
 
 ## 2. Qué leer primero en la nueva sesión
 1. [`HANDOFF.md`](HANDOFF.md) (este resumen).
@@ -36,4 +36,4 @@ npm run build-android     # validate-android-env + build + npx cap sync android
 ## 5. Prompt listo para iniciar el nuevo chat
 Copia y pega esto en tu nueva conversación:
 
-> Lee `HANDOFF.md`, `docs/MEVRA_MASTER.md` y `AGENTS.md` en `C:\Dev\IronLog-React` para retomar el contexto completo de MEVRA (`v4.11.0`, rama `feat/repyntra-rp-restructure`). Confirma brevemente el estado actual y dime en qué seguimos.
+> Lee `HANDOFF.md`, `docs/MEVRA_MASTER.md` y `AGENTS.md` en `C:\Dev\IronLog-React` para retomar el contexto completo de MEVRA (`v4.11.1`, rama `feat/repyntra-rp-restructure`). Confirma brevemente el estado actual y dime en qué seguimos.

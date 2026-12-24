@@ -323,7 +323,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     <button
                         type="button"
                         onClick={skipAndFinish}
-                        className="w-full py-2.5 rounded-[4px] bg-primary-500 text-zinc-950 font-bold text-sm hover:brightness-110 active:scale-[0.98] transition-all"
+                        className="w-full py-2.5 rounded-[4px] bg-primary-500 text-zinc-950 font-bold text-sm hover:brightness-110 active:scale-[0.98] transition-[filter,transform]"
                     >
                         {t.copy.feedbackModal.finish}
                     </button>
@@ -488,7 +488,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                     data-testid={`feedback-tab-${mKey}`}
                                     aria-current={isSelected ? 'step' : undefined}
                                     onClick={() => setStep(idx)}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[12px] font-bold transition-all whitespace-nowrap cursor-pointer border ${
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[12px] font-bold transition-colors whitespace-nowrap cursor-pointer border ${
                                         isSelected
                                             ? 'border-primary-500/50 bg-primary-500/15 text-primary-300 shadow-sm'
                                             : isTabDone
@@ -580,7 +580,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                                             type="button"
                                                             aria-pressed={isSelected}
                                                             onClick={() => handleSelectExerciseJointPain(exItem.id, opt.value)}
-                                                            className={`min-h-[38px] rounded-[4px] border px-1.5 py-1 text-center text-[11px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                                            className={`min-h-[38px] rounded-[4px] border px-1.5 py-1 text-center text-[11px] leading-tight flex items-center justify-center transition-colors cursor-pointer ${
                                                                 isSelected
                                                                     ? opt.value >= 2
                                                                         ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-bold'
@@ -606,7 +606,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                             key={opt.value}
                                             type="button"
                                             onClick={() => handleSelectOption('jointPain', opt.value)}
-                                            className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                            className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-colors cursor-pointer ${
                                                 isSelected
                                                     ? 'bg-primary-500 text-zinc-950 border-primary-500 font-bold shadow-sm'
                                                     : 'bg-surface-raised border-border-subtle/70 text-zinc-200 hover:bg-surface-elevated font-medium'
@@ -682,7 +682,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                                 key={opt.value}
                                                 type="button"
                                                 onClick={() => handleSelectOption('soreness', opt.value)}
-                                                className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                                className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-colors cursor-pointer ${
                                                     isSelected
                                                         ? 'bg-primary-500 text-zinc-950 border-primary-500 font-bold shadow-sm'
                                                         : 'bg-surface-raised border-border-subtle/70 text-zinc-200 hover:bg-surface-elevated font-medium'
@@ -734,7 +734,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                         key={opt.value}
                                         type="button"
                                         onClick={() => handleSelectOption('pump', opt.value)}
-                                        className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                        className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-colors cursor-pointer ${
                                             isSelected
                                                 ? 'bg-primary-500 text-zinc-950 border-primary-500 font-bold shadow-sm'
                                                 : 'bg-surface-raised border-border-subtle/70 text-zinc-200 hover:bg-surface-elevated font-medium'
@@ -776,7 +776,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                                         key={opt.value}
                                         type="button"
                                         onClick={() => handleSelectOption('volume', opt.value)}
-                                        className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-all cursor-pointer ${
+                                        className={`min-h-[44px] rounded-[4px] border px-2 py-1.5 text-center text-[11.5px] leading-tight flex items-center justify-center transition-colors cursor-pointer ${
                                             isSelected
                                                 ? 'bg-primary-500 text-zinc-950 border-primary-500 font-bold shadow-sm'
                                                 : 'bg-surface-raised border-border-subtle/70 text-zinc-200 hover:bg-surface-elevated font-medium'
@@ -887,7 +887,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                             data-testid="feedback-next-btn"
                             disabled={!isCurrentAnswered}
                             onClick={() => nextTargetIdx >= 0 && setStep(nextTargetIdx)}
-                            className="px-5 py-2.5 rounded-[6px] bg-primary-500 text-zinc-950 text-[13px] font-bold hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
+                            className="px-5 py-2.5 rounded-[6px] bg-primary-500 text-zinc-950 text-[13px] font-bold hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,transform,opacity] shadow-sm cursor-pointer"
                         >
                             {nextMuscleLabel
                                 ? pickLang(lang, {
@@ -902,7 +902,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                             data-testid="feedback-save-btn"
                             disabled={!isAllAnswered}
                             onClick={handleSave}
-                            className="px-6 py-2.5 rounded-[6px] bg-primary-500 text-zinc-950 text-[13px] font-bold hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
+                            className="px-6 py-2.5 rounded-[6px] bg-primary-500 text-zinc-950 text-[13px] font-bold hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,transform,opacity] shadow-sm cursor-pointer"
                         >
                             <span>{pickLang(lang, { es: 'Guardar', en: 'Save' })}</span>
                             <span className="sr-only">{t.copy.feedbackModal.saveFinish}</span>

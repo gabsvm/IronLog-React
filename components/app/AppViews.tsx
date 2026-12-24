@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useCallback, useMemo } from 'react';
 import { pickLang } from '../../utils/i18n';
 import { useApp } from '../../context/AppContext';
 import { useTimerActions } from '../../context/TimerContext';
@@ -7,14 +7,8 @@ import { Layout } from '../layout/Layout';
 import { HomeView } from '../../views/HomeView';
 import { LazyViewBoundary } from '../ui/LazyViewBoundary';
 import { LoadingSpinner, FullScreenLoading } from './AppLoading';
-import { SessionBuilder } from '../../services/SessionBuilder';
-import { KONG_4DAY_V1 } from '../../programs/kong/kong4Day';
 import { isKongSystemId } from '../../programs/kong/constants';
-import { resolveProgramDay } from '../../programs/engine/ProgramResolver';
-import { completeWorkoutPipeline } from '../../services/workoutCompletionService';
-import { maybeCreateAutoBackup } from '../../services/autoBackup';
-import { notifyWorkoutDone } from '../../utils/reminders';
-import { maybeExportWorkoutToHealth } from '../../utils/healthConnect';
+import type { ActiveSession, Log } from '../../types';
 
 // Lazy Load views — keeps initial bundle small
 const HistoryView = React.lazy(() => import('../../views/HistoryView').then(module => ({ default: module.HistoryView })));
@@ -29,11 +23,11 @@ const ConfirmModal = React.lazy(() => import('../ui/ConfirmModal').then(m => ({ 
 interface AppViewsProps {
     view: string;
     setView: (view: any, after?: () => void) => void;
-    activeSession?: any;
+    activeSession?: ActiveSession | null;
     hasActiveSession?: boolean;
-    setActiveSession: (session: any) => void;
-    completedWorkoutLog: any;
-    setCompletedWorkoutLog: (log: any) => void;
+    setActiveSession: (session: ActiveSession | null) => void;
+    completedWorkoutLog: Log | null;
+    setCompletedWorkoutLog: (log: Log | null) => void;
     onExport: () => void;
     onForceSync: () => void;
     onImportFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -70,15 +64,21 @@ export const AppViews: React.FC<AppViewsProps> = ({
     const { setRestTimer } = useTimerActions();
     const [pendingStartDayIdx, setPendingStartDayIdx] = React.useState<number | null>(null);
 
-    const buildAndSetSession = (idx: number) => {
+    const buildAndSetSession = useCallback(async (idx: number) => {
         if (!activeMeso) { setView('program'); return; }
 
         const safeProgram = Array.isArray(program) ? program : [];
-        const dayDef = isKongSystemId(activeMeso.programSystem?.systemId)
-            ? resolveProgramDay(KONG_4DAY_V1, activeMeso.week, idx, activeMeso.programSystem?.substitutions)
-            : safeProgram[idx];
+        let dayDef = safeProgram[idx];
+        if (isKongSystemId(activeMeso.programSystem?.systemId)) {
+            const [{ KONG_4DAY_V1 }, { resolveProgramDay }] = await Promise.all([
+                import('../../programs/kong/kong4Day'),
+                import('../../programs/engine/ProgramResolver'),
+            ]);
+            dayDef = resolveProgramDay(KONG_4DAY_V1, activeMeso.week, idx, activeMeso.programSystem?.substitutions);
+        }
         if (!dayDef) return;
 
+        const { SessionBuilder } = await import('../../services/SessionBuilder');
         const newSession = SessionBuilder.buildFromProgramDay(
             idx,
             dayDef,
@@ -94,39 +94,111 @@ export const AppViews: React.FC<AppViewsProps> = ({
             setActiveSession(newSession);
             setView('workout');
         }
-    };
+    }, [activeMeso, program, exercises, logs, lang, rpFeedback, config, userProfile?.bodyWeight, setActiveSession, setView]);
 
     const isSessionActive = hasActiveSession ?? Boolean(activeSession);
 
-    const homeProps = {
-        startSession: (idx: number) => {
-            if (!activeMeso) { setView('program'); return; }
+    const handleStartSession = useCallback((idx: number) => {
+        if (!activeMeso) { setView('program'); return; }
 
-            const currentSession = activeSession ?? useStore.getState().activeSession;
+        const currentSession = activeSession ?? useStore.getState().activeSession;
 
-            // If an active session already exists for this exact day/meso, resume it
-            if (currentSession && currentSession.mesoId === activeMeso.id && currentSession.dayIdx === idx) {
-                setView('workout');
-                return;
-            }
+        // If an active session already exists for this exact day/meso, resume it
+        if (currentSession && currentSession.mesoId === activeMeso.id && currentSession.dayIdx === idx) {
+            setView('workout');
+            return;
+        }
 
-            // If an active session already exists for another day/meso, prompt confirmation
-            if (currentSession) {
-                setPendingStartDayIdx(idx);
-                return;
-            }
+        // If an active session already exists for another day/meso, prompt confirmation
+        if (currentSession) {
+            setPendingStartDayIdx(idx);
+            return;
+        }
 
-            buildAndSetSession(idx);
-        },
-        onEditProgram: () => {
-            if (isKongSystemId(activeMeso?.programSystem?.systemId)) {
-                setShowKongConvertModal(true);
-                return;
-            }
-            setView('program');
-        },
+        void buildAndSetSession(idx);
+    }, [activeMeso, activeSession, setView, buildAndSetSession]);
+
+    const handleEditProgram = useCallback(() => {
+        if (isKongSystemId(activeMeso?.programSystem?.systemId)) {
+            setShowKongConvertModal(true);
+            return;
+        }
+        setView('program');
+    }, [activeMeso?.programSystem?.systemId, setShowKongConvertModal, setView]);
+
+    const homeProps = useMemo(() => ({
+        startSession: handleStartSession,
+        onEditProgram: handleEditProgram,
         onSkipSession,
-    };
+    }), [handleStartSession, handleEditProgram, onSkipSession]);
+
+    const handleOpenProgram = useCallback(() => setView('program'), [setView]);
+    const handleOpenExercises = useCallback(() => setView('exercises'), [setView]);
+    const handleOpenReset = useCallback(() => setShowResetModal(true), [setShowResetModal]);
+    const handleOpenAuth = useCallback(() => setShowAuthModal(true), [setShowAuthModal]);
+    const handleOpenPalette = useCallback(() => setShowCommandPalette(true), [setShowCommandPalette]);
+    const handleBackHome = useCallback(() => setView('home'), [setView]);
+    const handleDiscardWorkout = useCallback(() => setView('home', () => setActiveSession(null)), [setView, setActiveSession]);
+    const handleCloseSummary = useCallback(() => {
+        setCompletedWorkoutLog(null);
+        setView('home');
+    }, [setCompletedWorkoutLog, setView]);
+    const handleFinishWorkout = useCallback(() => {
+        const currentSession = activeSession ?? useStore.getState().activeSession;
+        if (!currentSession) return;
+
+        void (async () => {
+            const [
+                { completeWorkoutPipeline },
+                { maybeCreateAutoBackup },
+                { notifyWorkoutDone },
+                { maybeExportWorkoutToHealth },
+            ] = await Promise.all([
+                import('../../services/workoutCompletionService'),
+                import('../../services/autoBackup'),
+                import('../../utils/reminders'),
+                import('../../utils/healthConnect'),
+            ]);
+
+            const result = completeWorkoutPipeline({
+                activeSession: currentSession,
+                activeMeso,
+                program: Array.isArray(program) ? program : [],
+                logs: Array.isArray(logs) ? logs : [],
+                userProfile,
+            });
+
+            setLogs(result.updatedLogs);
+
+            // Q13: today's training reminder (if any) is satisfied.
+            notifyWorkoutDone();
+
+            // U9: Health Connect export (opt-in, Android app only, never throws).
+            void maybeExportWorkoutToHealth(result.log);
+
+            // Q6: automatic local snapshot (max 1 per 24 h, last 3 kept).
+            void maybeCreateAutoBackup({
+                program: Array.isArray(program) ? program : [],
+                exercises: Array.isArray(exercises) ? exercises : [],
+                logs: result.updatedLogs,
+                activeMeso: result.updatedMeso ?? activeMeso,
+                userProfile, ...getNutritionSnapshot(), personalTemplates,
+                rpFeedback, config,
+            });
+
+            if (result.isMesoComplete) {
+                setShowMesoCompleteModal(true);
+            } else if (!result.isDetached && result.updatedMeso && result.updatedMeso !== activeMeso) {
+                setActiveMeso(result.updatedMeso);
+            }
+
+            setRestTimer({ active: false, timeLeft: 0, duration: 0, endAt: 0 });
+            setCompletedWorkoutLog(result.log);
+            // Cleared atomically with the view flip: clearing before the async
+            // transition exposes view==='workout' with no session (blank Layout).
+            setView('summary', () => setActiveSession(null));
+        })();
+    }, [activeSession, activeMeso, program, logs, userProfile, setLogs, exercises, getNutritionSnapshot, personalTemplates, rpFeedback, config, setShowMesoCompleteModal, setActiveMeso, setRestTimer, setCompletedWorkoutLog, setView, setActiveSession]);
 
     return (
         <>
@@ -135,81 +207,35 @@ export const AppViews: React.FC<AppViewsProps> = ({
                 <Suspense fallback={<FullScreenLoading />}>
                     <SessionSummaryView
                         log={completedWorkoutLog}
-                        onClose={() => {
-                            setCompletedWorkoutLog(null);
-                            setView('home');
-                        }}
+                        onClose={handleCloseSummary}
                     />
                 </Suspense>
                 </LazyViewBoundary>
             ) : view === 'program' ? (
                 <Suspense fallback={<LoadingSpinner />}>
-                    <LazyViewBoundary lang={lang} resetKey="program"><ProgramEditView onBack={() => setView('home')} /></LazyViewBoundary>
+                    <LazyViewBoundary lang={lang} resetKey="program"><ProgramEditView onBack={handleBackHome} /></LazyViewBoundary>
                 </Suspense>
             ) : (
                 <Layout
                     view={view as any}
                     setView={setView as any}
-                    onOpenProgram={() => setView('program')}
-                    onOpenExercises={() => setView('exercises')}
-                    onReset={() => setShowResetModal(true)}
+                    onOpenProgram={handleOpenProgram}
+                    onOpenExercises={handleOpenExercises}
+                    onReset={handleOpenReset}
                     onExport={onExport}
                     onForceSync={onForceSync}
                     onImportFile={onImportFile}
-                    onLogin={() => setShowAuthModal(true)}
+                    onLogin={handleOpenAuth}
                     isSyncing={isSyncing}
-                    onOpenCommandPalette={() => setShowCommandPalette(true)}
+                    onOpenCommandPalette={handleOpenPalette}
                 >
                     {view === 'workout' && isSessionActive ? (
                         <LazyViewBoundary lang={lang} resetKey="workout">
                         <Suspense fallback={<LoadingSpinner />}>
                             <WorkoutView
-                                onFinish={() => {
-                                    const currentSession = activeSession ?? useStore.getState().activeSession;
-                                    if (!currentSession) return;
-
-                                    const result = completeWorkoutPipeline({
-                                        activeSession: currentSession,
-                                        activeMeso,
-                                        program: Array.isArray(program) ? program : [],
-                                        logs: Array.isArray(logs) ? logs : [],
-                                        userProfile,
-                                    });
-
-                                    setLogs(result.updatedLogs);
-
-                                    // Q13: today's training reminder (if any) is satisfied.
-                                    notifyWorkoutDone();
-
-                                    // U9: Health Connect export (opt-in, Android app only, never throws).
-                                    void maybeExportWorkoutToHealth(result.log);
-
-                                    // Q6: automatic local snapshot (max 1 per 24 h, last 3 kept).
-                                    void maybeCreateAutoBackup({
-                                        program: Array.isArray(program) ? program : [],
-                                        exercises: Array.isArray(exercises) ? exercises : [],
-                                        logs: result.updatedLogs,
-                                        activeMeso: result.updatedMeso ?? activeMeso,
-                                        userProfile, ...getNutritionSnapshot(), personalTemplates,
-                                        rpFeedback, config,
-                                    });
-
-                                    if (result.isMesoComplete) {
-                                        setShowMesoCompleteModal(true);
-                                    } else if (!result.isDetached && result.updatedMeso && result.updatedMeso !== activeMeso) {
-                                        setActiveMeso(result.updatedMeso);
-                                    }
-
-                                    setRestTimer({ active: false, timeLeft: 0, duration: 0, endAt: 0 });
-                                    setCompletedWorkoutLog(result.log);
-                                    // Cleared atomically with the view flip: clearing before the async
-                                    // transition exposes view==='workout' with no session (blank Layout).
-                                    setView('summary', () => setActiveSession(null));
-                                }}
-                                onDiscard={() => {
-                                    setView('home', () => setActiveSession(null));
-                                }}
-                                onBack={() => setView('home')}
+                                onFinish={handleFinishWorkout}
+                                onDiscard={handleDiscardWorkout}
+                                onBack={handleBackHome}
                             />
                         </Suspense>
                         </LazyViewBoundary>
@@ -218,11 +244,11 @@ export const AppViews: React.FC<AppViewsProps> = ({
                             <LazyViewBoundary lang={lang} resetKey="exercises"><ExercisesView onBack={() => { setView('home'); window.dispatchEvent(new CustomEvent('gainslab:open-profile', { detail: { section: 'training' } })); }} /></LazyViewBoundary>
                         </Suspense>
                     ) : view === 'mesos' ? (
-                        <HomeView {...homeProps} {...({ initialSubView: 'mesos' } as any)} />
+                        <HomeView {...homeProps} initialSubView="mesos" />
                     ) : view === 'templates' ? (
-                        <HomeView {...homeProps} {...({ initialSubView: 'templates' } as any)} />
+                        <HomeView {...homeProps} initialSubView="templates" />
                     ) : (view === 'home' || (view === 'workout' && !isSessionActive)) ? (
-                        <HomeView {...homeProps} {...({ initialSubView: 'workout' } as any)} />
+                        <HomeView {...homeProps} initialSubView="workout" />
                     ) : view === 'history' ? (
                         <Suspense fallback={<LoadingSpinner />}>
                             <LazyViewBoundary lang={lang} resetKey={view}><HistoryView /></LazyViewBoundary>
@@ -254,7 +280,7 @@ export const AppViews: React.FC<AppViewsProps> = ({
                         onConfirm={() => {
                             const idx = pendingStartDayIdx;
                             setPendingStartDayIdx(null);
-                            buildAndSetSession(idx);
+                            void buildAndSetSession(idx);
                         }}
                         onCancel={() => setPendingStartDayIdx(null)}
                     />

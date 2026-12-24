@@ -187,16 +187,11 @@ body {
     .pt-safe { padding-top: var(--safe-area-top); }
     .pb-safe { padding-bottom: var(--safe-area-bottom); }
     .top-safe { top: var(--safe-area-top); }
-    .bottom-safe { bottom: var(--safe-area-bottom); }
     
     .glow-input-neon {
         @apply border-transparent shadow-none;
         background-color: rgb(var(--surface-raised));
         color: rgb(var(--text-primary));
-    }
-    
-    .glow-btn-success {
-        @apply shadow-none border-none;
     }
     
     .glass {
@@ -315,27 +310,6 @@ details:not([open]) > :not(summary) {
     display: none;
 }
 
-@keyframes fade-in-up {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes spring-in {
-    from { opacity: 0; transform: translateY(100%); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* Reduced aggressive glows to clean minimal pulses */
-@keyframes pulse-glow-green {
-    0%, 100% { box-shadow: 0 0 0px rgba(193, 241, 59, 0); }
-    50% { box-shadow: 0 0 12px rgba(193, 241, 59, 0.25); }
-}
-
-@keyframes bounce-cta {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.02); }
-}
-
 @keyframes slide-in-right {
     from { opacity: 0; transform: translateX(40px); }
     to { opacity: 1; transform: translateX(0); }
@@ -349,22 +323,6 @@ details:not([open]) > :not(summary) {
 @keyframes stagger-bar {
     from { transform: scaleX(0); }
     to { transform: scaleX(1); }
-}
-
-.animate-in-up {
-    animation: fade-in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-spring-in {
-    animation: spring-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-bounce-cta {
-    animation: bounce-cta 1.8s ease-in-out infinite;
-}
-
-.animate-pulse-glow-green {
-    animation: pulse-glow-green 1.5s ease-in-out infinite;
 }
 
 /* Inputs cleanup */
@@ -429,7 +387,6 @@ input, textarea {
 }
 
 /* Balanced profile: keeps transitions and contextual glass, disables continuous loop animations and heavy background blurs */
-[data-effects='balanced'] .blur-2xl,
 [data-effects='balanced'] .blur-3xl,
 [data-effects='balanced'] .blur-\[80px\],
 [data-effects='balanced'] .blur-\[100px\],
@@ -437,10 +394,7 @@ input, textarea {
   filter: none !important;
 }
 
-[data-effects='balanced'] .animate-bounce,
-[data-effects='balanced'] .animate-pulse,
-[data-effects='balanced'] .animate-bounce-cta,
-[data-effects='balanced'] .animate-pulse-glow-green {
+[data-effects='balanced'] .animate-pulse {
   animation: none !important;
 }
 
@@ -458,13 +412,11 @@ input, textarea {
 [data-effects='reduced'] .backdrop-blur,
 [data-effects='reduced'] .backdrop-blur-md,
 [data-effects='reduced'] .backdrop-blur-xl,
-[data-effects='reduced'] .backdrop-blur-2xl,
 [data-effects='reduced'] .backdrop-blur-\[2px\] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-[data-effects='reduced'] .blur-2xl,
 [data-effects='reduced'] .blur-3xl,
 [data-effects='reduced'] .blur-\[80px\],
 [data-effects='reduced'] .blur-\[100px\],
@@ -472,13 +424,8 @@ input, textarea {
   filter: none !important;
 }
 
-[data-effects='reduced'] .animate-bounce,
 [data-effects='reduced'] .animate-pulse,
-[data-effects='reduced'] .animate-bounce-cta,
-[data-effects='reduced'] .animate-pulse-glow-green,
-[data-effects='reduced'] .animate-in,
-[data-effects='reduced'] .animate-in-up,
-[data-effects='reduced'] .animate-spring-in {
+[data-effects='reduced'] .animate-in {
   animation: none !important;
 }
 
@@ -487,30 +434,9 @@ input, textarea {
   animation-duration: 0.01ms !important;
 }
 
-.glow-btn-success {
-  box-shadow: 0 0 15px rgba(193, 241, 59, 0.15);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.glow-btn-success:active {
-  transform: scale(0.92);
-  box-shadow: 0 0 25px rgba(193, 241, 59, 0.45);
-}
-
 .glow-input-neon:focus {
   border-color: rgb(var(--primary-500) / 0.3);
   box-shadow: 0 0 12px rgb(var(--primary-500) / 0.15);
-}
-
-/* Horizontal calendar timeline container */
-.calendar-timeline {
-  display: flex;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-}
-
-.calendar-timeline::-webkit-scrollbar {
-  display: none;
 }
 
 /* Light mode compatibility for legacy utility-heavy views. These selectors
@@ -620,19 +546,15 @@ html.dark .tonal-1, html.dark .tonal-2, html.dark .tonal-3, html.dark .tonal-4 {
 }
 .premium-theme-quiet { background: color-mix(in srgb, rgb(var(--surface-raised)) 90%, rgb(var(--primary-500))); }
 html.dark .premium-theme-quiet { background: rgb(var(--surface-raised)); }
-.premium-history-row { transition: background-color 180ms var(--motion-expressive), transform 200ms var(--motion-expressive), border-color 180ms; }
-.premium-history-row:active { transform: scale(.992); }
 .premium-trend-line { stroke-dasharray: 520; stroke-dashoffset: 520; animation: premium-trend-draw .7s var(--motion-expressive) forwards; }
 @keyframes premium-trend-draw { to { stroke-dashoffset: 0; } }
 .premium-progress-feedback { transition: background-color 250ms var(--motion-expressive), box-shadow 250ms var(--motion-expressive), border-color 250ms var(--motion-expressive); }
 @media (prefers-reduced-motion: reduce) {
   .premium-trend-line { animation: none; stroke-dashoffset: 0; }
-  .premium-history-row, .premium-progress-feedback { transition: none; }
-  .premium-history-row:active { transform: none; }
+  .premium-progress-feedback { transition: none; }
 }
 [data-effects="reduced"] .premium-trend-line { animation: none; stroke-dashoffset: 0; }
-[data-effects="reduced"] .premium-history-row, [data-effects="reduced"] .premium-progress-feedback { transition: none; }
-[data-effects="reduced"] .premium-history-row:active { transform: none; }
+[data-effects="reduced"] .premium-progress-feedback { transition: none; }
 
 /* The neutral accent needs white ink; black fails 4.5:1 on #6b7280. */
 [data-theme='monochrome'] button[aria-pressed='true'].expressive-press { color: #fff; }

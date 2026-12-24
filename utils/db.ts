@@ -48,7 +48,11 @@ export const db = {
     },
 
     del: async (key: string): Promise<void> => {
-        await del(key);
+        try {
+            await del(key);
+        } catch (err) {
+            console.error(`DB Del Error (${key}):`, err);
+        }
     },
 
     clear: async (): Promise<void> => {

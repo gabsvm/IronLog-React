@@ -289,6 +289,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (typeof window !== 'undefined') {
             delete (window as any)._lastSyncedId;
         }
+        import('../services/syncService').then((m) => m.resetLastSyncedUserId()).catch(() => {});
         const { auth, authApi } = await getFirebaseAuthServices();
         if (auth) {
             await authApi.signOut(auth);

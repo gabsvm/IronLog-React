@@ -91,7 +91,6 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
         onMoveDown,
         onPinNoteToLibrary,
         weekTargetRir,
-        onSkipRemainingSetsFeedback,
     } = state;
 
     const [noteModalOpen, setNoteModalOpen] = useState(false);
@@ -142,8 +141,7 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
                 }),
             };
         });
-        onSkipRemainingSetsFeedback?.(ex.instanceId);
-    }, [ex.instanceId, onUpdateSession, onSkipRemainingSetsFeedback]);
+    }, [ex.instanceId, onUpdateSession]);
 
     const isDeload = useStore(s => Boolean(s?.activeMeso?.isDeload));
     const sessionWeek = useStore(s => s?.activeSession?.week || 1);
@@ -168,7 +166,7 @@ export const ExerciseCardExpanded: React.FC<{ state: ExerciseCardState }> = ({ s
     const targetRepsLabel = ex.targetReps ? String(ex.targetReps) : null;
     const activeNoteText = ex.note || ex.pinnedNote || '';
     const noteOrRepRange = activeNoteText || (targetRepsLabel ? `${targetRepsLabel} reps` : '8-12 reps');
-    const rawEquipment = (ex as any).equipment;
+    const rawEquipment = ex.equipment;
     const resolvedEquip = rawEquipment
         ? (ALL_EQUIPMENT_IDS.includes(rawEquipment as EquipmentType)
             ? getEquipmentLabel(rawEquipment as EquipmentType, lang)

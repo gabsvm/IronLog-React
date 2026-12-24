@@ -15,7 +15,7 @@ export const FreestyleSkillPanel: React.FC<{ state: FreestyleSessionState }> = (
                     {/* Blank calisthenics option */}
                     <button
                         onClick={() => handleStartBlank(f.blankCal)}
-                        className="w-full text-left p-4 rounded-2xl border-2 border-dashed border-primary-500/40 bg-primary-500/5 hover:border-primary-500/60 transition-all active:scale-[0.98]"
+                        className="w-full text-left p-4 rounded-2xl border-2 border-dashed border-primary-500/40 bg-primary-500/5 hover:border-primary-500/60 transition-colors active:scale-[0.98]"
                     >
                         <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl bg-primary-500/20 flex items-center justify-center shrink-0">
@@ -36,7 +36,7 @@ export const FreestyleSkillPanel: React.FC<{ state: FreestyleSessionState }> = (
                     <div className="flex bg-black/20 p-1 rounded-xl gap-1">
                         <button
                             onClick={() => { setCalTab('skills'); setSelectedSkillFamilyId(null); }}
-                            className={`flex-1 py-2 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all ${
+                            className={`flex-1 py-2 text-[11px] font-black uppercase tracking-wider rounded-lg transition-colors ${
                                 calTab === 'skills' ? 'bg-primary-600 text-black shadow' : 'text-zinc-500 hover:text-zinc-300'
                             }`}
                         >
@@ -44,7 +44,7 @@ export const FreestyleSkillPanel: React.FC<{ state: FreestyleSessionState }> = (
                         </button>
                         <button
                             onClick={() => { setCalTab('templates'); setSelectedSkillId(null); setSelectedSkillFamilyId(null); }}
-                            className={`flex-1 py-2 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all ${
+                            className={`flex-1 py-2 text-[11px] font-black uppercase tracking-wider rounded-lg transition-colors ${
                                 calTab === 'templates' ? 'bg-primary-600 text-black shadow' : 'text-zinc-500 hover:text-zinc-300'
                             }`}
                         >
@@ -77,7 +77,7 @@ export const FreestyleSkillPanel: React.FC<{ state: FreestyleSessionState }> = (
                                                 setSelectedSkillFamilyId(isSelected ? null : family.id);
                                                 setSelectedSkillId(null);
                                             }}
-                                            className={`p-3 rounded-2xl border-2 text-left transition-all active:scale-[0.97] ${
+                                            className={`p-3 rounded-2xl border-2 text-left transition-colors active:scale-[0.97] ${
                                                 isSelected
                                                     ? selectedClass
                                                     : 'border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:border-white/20'
@@ -143,7 +143,7 @@ export const FreestyleSkillPanel: React.FC<{ state: FreestyleSessionState }> = (
                                     <button
                                         key={skill.id}
                                         onClick={() => { setSelectedSkillId(isSelected ? null : skill.id); setSelectedSkillFamilyId(null); }}
-                                        className={`w-full text-left p-4 rounded-2xl border-2 transition-all active:scale-[0.98] ${
+                                        className={`w-full text-left p-4 rounded-2xl border-2 transition-colors active:scale-[0.98] ${
                                             isSelected
                                                 ? 'border-primary-500 bg-primary-500/5'
                                                 : 'border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-white/20'

@@ -132,7 +132,10 @@ const AppContent = () => {
         };
 
         if (preload) {
-            preload().then(executeTransition, executeTransition);
+            preload().then(executeTransition, (err) => {
+                console.warn(`Failed to preload view "${newView}"`, err);
+                executeTransition();
+            });
         } else {
             executeTransition();
         }
@@ -224,15 +227,15 @@ const AppContent = () => {
     });
 
     // --- DATA MANAGEMENT ---
-    const handleExport = () => {
+    const handleExport = useCallback(() => {
         void exportCurrentBackup({
             program, exercises, logs, activeMeso, activeSession: useStore.getState().activeSession,
             userProfile, ...getNutritionSnapshot(),
             personalTemplates, rpFeedback, config
         });
-    };
+    }, [program, exercises, logs, activeMeso, userProfile, getNutritionSnapshot, personalTemplates, rpFeedback, config]);
 
-    const handleForceSync = async () => {
+    const handleForceSync = useCallback(async () => {
         if (!user) {
             setShowAuthModal(true);
             return;
@@ -242,9 +245,9 @@ const AppContent = () => {
         if (!checkPro("sync")) return;
 
         setShowForceSyncModal(true);
-    };
+    }, [user, checkPro]);
 
-    const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleImportFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
@@ -268,9 +271,9 @@ const AppContent = () => {
             }
         };
         reader.readAsText(file);
-    };
+    }, [lang]);
 
-    const handleSkipSession = (dayIdx: number) => {
+    const handleSkipSession = useCallback((dayIdx: number) => {
         if (!activeMeso) return;
         const safeProgram = Array.isArray(program) ? program : [];
         const dayDef = safeProgram[dayIdx];
@@ -314,9 +317,9 @@ const AppContent = () => {
             name: sessionName,
             weekSnapshot,
         });
-    };
+    }, [activeMeso, program, lang, userProfile?.bodyWeight, logs, setLogs, setActiveMeso]);
 
-    const handleUndoSkip = () => {
+    const handleUndoSkip = useCallback(() => {
         if (!skippedSessionToast) return;
         setLogs(prev => Array.isArray(prev) ? prev.filter(l => l.id !== skippedSessionToast.id) : []);
         setShowMesoCompleteModal(false);
@@ -327,7 +330,7 @@ const AppContent = () => {
             setActiveMeso(prev => (prev && prev.id === snapshot.mesoId ? { ...prev, week: snapshot.week, isDeload: snapshot.isDeload } : prev));
         }
         setSkippedSessionToast(null);
-    };
+    }, [skippedSessionToast, setLogs, setActiveMeso]);
 
     useEffect(() => {
         if (!skippedSessionToast) return;

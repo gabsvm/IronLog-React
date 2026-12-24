@@ -20,27 +20,7 @@ import {
 import type { RpInlineFeedbackPayload } from '../components/workout/RpFeedbackSheet';
 
 import { useStore } from '../lib/store';
-
-const TEMPLATE_SET_TYPES = new Set<SetType>([
-    'regular',
-    'warmup',
-    'drop',
-    'myorep',
-    'myorep_match',
-    'lengthened_partials',
-    'cluster',
-    'giant',
-    'top',
-    'backoff',
-    'emom',
-    'rest_pause',
-]);
-
-const normalizeTemplateSetType = (sets: WorkoutSet[]): SetType => {
-    const firstWorkingSet = sets.find(set => set.type !== 'warmup');
-    if (!firstWorkingSet) return 'regular';
-    return TEMPLATE_SET_TYPES.has(firstWorkingSet.type) ? firstWorkingSet.type : 'regular';
-};
+import { buildTemplateSnapshot, resolveRestDurationSeconds } from './workoutControllerHelpers';
 
 const reorderList = <T,>(items: T[], from: number, to: number): T[] => {
     if (from === to) return items;
@@ -86,13 +66,25 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         [activeSession?.exercises]);
 
     const activeMeso = useStore(s => s.activeMeso);
+    const sessionMesoId = activeSession?.mesoId;
+    const sessionDayIdx = activeSession?.dayIdx;
+    const sessionWeek = activeSession?.week;
+    const sessionIsFreestyle = activeSession?.isFreestyle;
     const isRpEligible = useMemo(
-        () => Boolean(config?.rpEnabled) && isRpFeedbackEligible(activeSession, activeMeso),
-        [config?.rpEnabled, activeSession, activeMeso],
+        () =>
+            Boolean(config?.rpEnabled) &&
+            isRpFeedbackEligible(
+                sessionDayIdx === undefined
+                    ? null
+                    : { mesoId: sessionMesoId, dayIdx: sessionDayIdx, week: sessionWeek ?? 1, isFreestyle: sessionIsFreestyle } as any,
+                activeMeso,
+            ),
+        [config?.rpEnabled, sessionMesoId, sessionDayIdx, sessionWeek, sessionIsFreestyle, activeMeso],
     );
+    const needsPendingFeedback = isRpEligible && (showFinishModal || showFeedbackModal);
     const pendingFeedbackMuscles = useMemo(
         () =>
-            isRpEligible
+            needsPendingFeedback
                 ? getPendingFeedbackMuscles({
                       session: activeSession,
                       meso: activeMeso,
@@ -100,27 +92,7 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
                       library: Array.isArray(exercises) ? exercises : [],
                   })
                 : [],
-        [isRpEligible, activeSession, activeMeso, logs, exercises],
-    );
-
-    const normalizedTemplateSlots = useMemo(() => sessionExercises.map(ex => {
-        const workingSetCount = ex.sets.filter(set => set.type !== 'warmup').length;
-        const rawCount = workingSetCount || ex.sets.length || 1;
-        return {
-            muscle: ex.muscle,
-            setTarget: Math.max(1, rawCount - (ex.rpSetDelta || 0)),
-            exerciseId: ex.id,
-            reps: ex.targetReps,
-            setType: normalizeTemplateSetType(ex.sets),
-            supersetId: ex.supersetId,
-            label: ex.slotLabel && ex.slotLabel !== ex.muscle ? ex.slotLabel : undefined,
-            notes: ex.note?.trim() || undefined,
-        };
-    }), [sessionExercises]);
-
-    const normalizedTemplatePlan = useMemo(
-        () => sessionExercises.map(ex => ex.id),
-        [sessionExercises]
+        [needsPendingFeedback, activeSession, activeMeso, logs, exercises],
     );
 
     // Pre-built best-1RM index from full history — O(total_history) computed once
@@ -336,30 +308,7 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
         if (willComplete) {
             triggerHaptic('success');
             const isMetabolite = currentMeso?.mesoType === 'metabolite';
-            let dur = isMetabolite ? 60 : 120;
-
-            // Per-exercise custom rest preset takes highest priority
-            if (ex?.defaultRestSeconds && ex.defaultRestSeconds > 0) {
-                dur = ex.defaultRestSeconds;
-            } else {
-                // Calisthenics Specific Durations
-                if (ex?.isIsometric) {
-                    dur = 150; // CNS heavy skills need more rest (~2.5m)
-                } else if (ex?.isBodyweight) {
-                    dur = isMetabolite ? 45 : 90;
-                }
-
-                if (set.type === 'myorep' || set.type === 'giant') dur = 30;
-                if (set.type === 'cluster') dur = 15;
-                if (set.type === 'drop') dur = 0; // Drop sets have no rest — skip timer
-                if (set.type === 'rest_pause') dur = 20;     // 20s between rest-pause mini-sets
-                if (set.type === 'time_volume') dur = 10;    // starts at 10s (escalates manually per protocol)
-                if (set.type === 'triple_add') dur = 10;     // 10s between fiber-type drops within Triple Add
-
-                // Interval cardio: use the set's programmed rest, or protocol default
-                if (ex?.cardioType === 'tabata') dur = 10;
-                else if (ex?.cardioType === 'hiit') dur = set.restSeconds || 60;
-            }
+            const dur = resolveRestDurationSeconds(ex, set, isMetabolite);
 
             // EMOM self-regulates rest via minute intervals — skip auto rest timer
             if (set.type === 'emom') return;
@@ -623,6 +572,7 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
 
         // --- UPDATE TEMPLATE LOGIC ---
         if (updateTemplate && currentActiveMeso && currentActiveSession && isTemplateUpdateEligible(currentActiveSession, currentActiveMeso)) {
+            const { slots: normalizedTemplateSlots, plan: normalizedTemplatePlan } = buildTemplateSnapshot(currentActiveSession.exercises || []);
             // 2. Update Global Program
             setProgram(prev => {
                 const newProg = [...prev];
@@ -670,7 +620,7 @@ export const useWorkoutController = (onFinishCallback: () => void, onDiscardCall
                 onFinishCallback();
             }
         }
-    }, [onFinishCallback, config, detectPRs, fireConfetti, updateTemplate, normalizedTemplateSlots, normalizedTemplatePlan, setProgram, setActiveMeso, setRestTimer, logs, exercises]);
+    }, [onFinishCallback, config, detectPRs, fireConfetti, updateTemplate, setProgram, setActiveMeso, setRestTimer, logs, exercises]);
 
     // --- NEW: Handle Discard/Reset Session ---
     const handleDiscardSession = useCallback(() => {

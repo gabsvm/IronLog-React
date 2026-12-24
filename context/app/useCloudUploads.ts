@@ -1,10 +1,11 @@
 // S6: online flush, session/state upload debounces and cloud-merge confirm/cancel, moved verbatim from context/AppContext.tsx.
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { AppState, ExerciseDef, ActiveSession, MesoCycle, Log, ProgramDay, GlobalTemplate, UserProfile, NutritionLog, CardioSession, NutritionGoal, MacroGoals, BodyLog, CustomFood, DirtySyncSection, SectionSyncMeta, WeightUnit, EquipmentType } from '../../types';
 import { syncService } from '../../services/syncService';
 import { useStore } from '../../lib/store';
 import { dirtySyncState } from '../../services/dirtySyncState';
 import { mergeExerciseSfrHistory } from '../../utils/rpAutoregulation';
+import { applyCloudConfig, buildCloudSnapshot } from './cloudConfigHelpers';
 import type { Dispatch, SetStateAction } from 'react';
 import type { FeedbackEntry, UserSubscription } from '../../types';
 import type { User } from 'firebase/auth';
@@ -129,6 +130,21 @@ export const useCloudUploads = ({
     restTimerDisplay,
     setRestTimerDisplay,
 }: UseCloudUploadsDeps) => {
+    const latestSnapshotRef = useRef({
+        program, activeMeso, exercises, logs,
+        showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit,
+        restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment,
+        rpFeedback, userProfile, nutritionLogs, cardioSessions, nutritionGoal,
+        bodyLogs, macroGoals, customFoods, personalTemplates,
+    });
+    latestSnapshotRef.current = {
+        program, activeMeso, exercises, logs,
+        showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit,
+        restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment,
+        rpFeedback, userProfile, nutritionLogs, cardioSessions, nutritionGoal,
+        bodyLogs, macroGoals, customFoods, personalTemplates,
+    };
+
     // --- SYNC LOGIC ---
     useEffect(() => {
         const handleOnline = () => {
@@ -141,16 +157,37 @@ export const useCloudUploads = ({
                         if (dirtySections.length === 0) return;
 
                         const now = Date.now();
+                        const s = latestSnapshotRef.current;
                         setLocalLastUpdated(now);
                         try {
-                            await syncService.uploadState(user.uid, {
-                                program, activeMeso, exercises, logs,
-                                config: { showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit, restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment },
-                                rpFeedback,
-                                userProfile, nutritionLogs, cardioSessions, nutritionGoal, bodyLogs, macroGoals: macroGoals ?? undefined, customFoods, personalTemplates,
+                            await syncService.uploadState(user.uid, buildCloudSnapshot({
+                                program: s.program,
+                                activeMeso: s.activeMeso,
+                                exercises: s.exercises,
+                                logs: s.logs,
+                                config: {
+                                    showRIR: s.showRIR,
+                                    rpEnabled: s.rpEnabled,
+                                    rpTargetRIR: s.rpTargetRIR,
+                                    keepScreenOn: s.keepScreenOn,
+                                    weightUnit: s.weightUnit,
+                                    restTimerDisplay: s.restTimerDisplay,
+                                    autoMatchWeight: s.autoMatchWeight,
+                                    useExerciseTypeFilters: s.useExerciseTypeFilters,
+                                    preferredEquipment: s.preferredEquipment,
+                                },
+                                rpFeedback: s.rpFeedback,
+                                userProfile: s.userProfile,
+                                nutritionLogs: s.nutritionLogs,
+                                cardioSessions: s.cardioSessions,
+                                nutritionGoal: s.nutritionGoal,
+                                bodyLogs: s.bodyLogs,
+                                macroGoals: s.macroGoals,
+                                customFoods: s.customFoods,
+                                personalTemplates: s.personalTemplates,
                                 email: user.email || null,
                                 lastUpdated: now,
-                            }, dirtySections);
+                            }), dirtySections);
                         } catch {
                             // syncService.uploadState already queued this snapshot for retry.
                         }
@@ -166,8 +203,7 @@ export const useCloudUploads = ({
         window.addEventListener('online', handleOnline);
         window.addEventListener('offline', handleOffline);
         return () => { window.removeEventListener('online', handleOnline); window.removeEventListener('offline', handleOffline); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- S6: dependency list moved verbatim from AppProvider; the omitted names are useState setters/refs (stable) or the per-render withDirtyTrackingSuppressed, exactly as before.
-    }, [user, subscription.isPro, program, activeMeso, exercises, logs, showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit, restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment, rpFeedback, userProfile, nutritionLogs, cardioSessions, nutritionGoal, bodyLogs, macroGoals, customFoods, personalTemplates, setLocalLastUpdated]);
+    }, [user, subscription.isPro, setIsOnline, setLocalLastUpdated]);
 
     // ── Debounce A: session-only write (fast, lightweight) ─────────────────────
     // Watches state.activeSession via useStore.subscribe with a 5000ms debounce
@@ -216,14 +252,14 @@ export const useCloudUploads = ({
                     setLocalLastUpdated(now);
                     void syncService.flushQueue();
                     try {
-                        await syncService.uploadState(user.uid, {
+                        await syncService.uploadState(user.uid, buildCloudSnapshot({
                             program, activeMeso, exercises, logs,
                             config: { showRIR, rpEnabled, rpTargetRIR, keepScreenOn, weightUnit, restTimerDisplay, autoMatchWeight, useExerciseTypeFilters, preferredEquipment },
                             rpFeedback,
-                            userProfile, nutritionLogs, cardioSessions, nutritionGoal, bodyLogs, macroGoals: macroGoals ?? undefined, customFoods, personalTemplates,
+                            userProfile, nutritionLogs, cardioSessions, nutritionGoal, bodyLogs, macroGoals, customFoods, personalTemplates,
                             email: user.email || null,
                             lastUpdated: now,
-                        }, dirtySections);
+                        }), dirtySections);
                     } catch {
                         // syncService.uploadState already queued this snapshot for retry.
                     }
@@ -256,19 +292,17 @@ export const useCloudUploads = ({
             }
 
             if (pendingCloudSections.includes('config') && pendingCloudData.config) {
-                if (pendingCloudData.config.showRIR !== undefined) setShowRIR(pendingCloudData.config.showRIR);
-                if (pendingCloudData.config.rpEnabled !== undefined) setRpEnabled(pendingCloudData.config.rpEnabled);
-                if (pendingCloudData.config.rpTargetRIR !== undefined) setRpTargetRIR(pendingCloudData.config.rpTargetRIR);
-                if (pendingCloudData.config.keepScreenOn !== undefined) setKeepScreenOn(pendingCloudData.config.keepScreenOn);
-                if (pendingCloudData.config.weightUnit === 'kg' || pendingCloudData.config.weightUnit === 'lb') setWeightUnit(pendingCloudData.config.weightUnit);
-                if (setRestTimerDisplay && (pendingCloudData.config.restTimerDisplay === 'compact' || pendingCloudData.config.restTimerDisplay === 'expanded' || pendingCloudData.config.restTimerDisplay === 'Overlay' || pendingCloudData.config.restTimerDisplay === 'Banner')) {
-                    setRestTimerDisplay(pendingCloudData.config.restTimerDisplay as any);
-                }
-                if (setAutoMatchWeight && pendingCloudData.config.autoMatchWeight !== undefined) setAutoMatchWeight(pendingCloudData.config.autoMatchWeight);
-                if (setUseExerciseTypeFilters && pendingCloudData.config.useExerciseTypeFilters !== undefined) setUseExerciseTypeFilters(pendingCloudData.config.useExerciseTypeFilters);
-                if (setPreferredEquipment && Array.isArray(pendingCloudData.config.preferredEquipment)) setPreferredEquipment(pendingCloudData.config.preferredEquipment);
-                const remoteSfr = (pendingCloudData.config as unknown as { exerciseSfrHistory?: Record<string, any> }).exerciseSfrHistory;
-                if (remoteSfr) mergeExerciseSfrHistory(remoteSfr);
+                applyCloudConfig(pendingCloudData.config, {
+                    setShowRIR,
+                    setRpEnabled,
+                    setRpTargetRIR,
+                    setKeepScreenOn,
+                    setWeightUnit,
+                    setRestTimerDisplay,
+                    setAutoMatchWeight,
+                    setUseExerciseTypeFilters,
+                    setPreferredEquipment,
+                });
             }
 
             if (pendingCloudSections.includes('userProfile') && pendingCloudData.userProfile) setUserProfile(pendingCloudData.userProfile);

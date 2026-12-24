@@ -299,7 +299,7 @@ export const NutriView: React.FC = () => {
               key={tab.id}
               onClick={() => setSubTab(tab.id)}
               aria-pressed={subTab === tab.id}
-              className={`expressive-press flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-[4px] py-2 text-[11px] font-extrabold uppercase tracking-wider transition-all ${
+              className={`expressive-press flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-[4px] py-2 text-[11px] font-extrabold uppercase tracking-wider transition-colors ${
                 subTab === tab.id ? 'bg-primary-500 text-zinc-950 shadow-sm' : 'text-muted hover:text-[rgb(var(--text-primary))]'
               }`}
             >
@@ -401,7 +401,7 @@ export const NutriView: React.FC = () => {
                         fat:      Math.round(editingEntry.fat      * mult),
                       });
                     }}
-                    className="flex-1 py-2 rounded-[6px] bg-zinc-800 text-zinc-300 text-xs font-bold active:scale-95 transition-all hover:bg-zinc-700"
+                    className="flex-1 py-2 rounded-[6px] bg-zinc-800 text-zinc-300 text-xs font-bold active:scale-95 transition-[background-color,transform] hover:bg-zinc-700"
                   >
                     ×{mult}
                   </button>
@@ -424,7 +424,7 @@ export const NutriView: React.FC = () => {
                     inputMode="numeric"
                     value={editEntryDraft[key]}
                     onChange={e => setEditEntryDraft(prev => prev ? { ...prev, [key]: Math.max(0, Number(e.target.value)) } : prev)}
-                    className="w-full bg-zinc-800 border border-zinc-700/50 rounded-[6px] px-3 py-2.5 text-white text-sm focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all glow-input-neon"
+                    className="w-full bg-zinc-800 border border-zinc-700/50 rounded-[6px] px-3 py-2.5 text-white text-sm focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors glow-input-neon"
                   />
                 </div>
               ))}
@@ -461,7 +461,7 @@ export const NutriView: React.FC = () => {
                   min={0}
                   value={editGoal[key]}
                   onChange={e => setEditGoal(prev => ({ ...prev, [key]: Math.max(0, Number(e.target.value) || 0) }))}
-                  className="w-full bg-zinc-800 border border-zinc-700/50 rounded-[6px] px-4 py-3 text-white text-sm focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all glow-input-neon"
+                  className="w-full bg-zinc-800 border border-zinc-700/50 rounded-[6px] px-4 py-3 text-white text-sm focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors glow-input-neon"
                 />
               </div>
             ))}

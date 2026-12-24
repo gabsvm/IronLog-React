@@ -1,5 +1,5 @@
 import React from 'react';
-import { useApp, useAppPreferences, useSyncStatus } from '../../context/AppContext';
+import { useAppActions, useAppPreferences, useSyncStatus } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { usePro } from '../../hooks/usePro';
 import { useStore } from '../../lib/store';
@@ -34,7 +34,7 @@ const KongConvertConfirmModal: React.FC<KongConvertConfirmModalProps> = ({
     onClose,
     onConverted,
 }) => {
-    const { setProgram } = useApp();
+    const { setProgram } = useAppActions();
     const activeMeso = useStore(state => state.activeMeso);
     const setActiveMeso = useStore(state => state.setActiveMeso);
     const t = TRANSLATIONS[lang];

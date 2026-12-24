@@ -1,5 +1,5 @@
 import React from 'react';
-import { useApp } from '../../../context/AppContext';
+import { useAppPreferences } from '../../../context/AppContext';
 import { TRANSLATIONS } from '../../../constants';
 import { pickLang } from '../../../utils/i18n';
 import { Icon } from '../../ui/Icon';
@@ -10,7 +10,7 @@ export const AppearanceSection: React.FC = () => {
     const {
         lang, setLang, theme, setTheme, colorTheme, setColorTheme,
         effectsMode, setEffectsMode, resolvedEffects,
-    } = useApp();
+    } = useAppPreferences();
     const t = TRANSLATIONS[lang];
     const ty = t.you;
     const isEnglish = pickLang(lang, { en: true, es: false });

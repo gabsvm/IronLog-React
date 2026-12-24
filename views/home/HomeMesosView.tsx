@@ -314,7 +314,7 @@ export const HomeMesosView: React.FC<{ state: HomeViewState }> = ({ state }) => 
                                     setProgram(condenseDeloadDays(safeProgram));
                                     setActiveMeso(prev => (prev ? { ...prev, condensedDeload: true, preDeloadProgram: snapshot } : prev));
                                 }}
-                                className="shrink-0 min-h-9 rounded-[6px] bg-amber-400 px-3 text-xs font-black uppercase tracking-wider text-zinc-950 hover:brightness-110 active:scale-95 transition-all"
+                                className="shrink-0 min-h-9 rounded-[6px] bg-amber-400 px-3 text-xs font-black uppercase tracking-wider text-zinc-950 hover:brightness-110 active:scale-95 transition-[filter,transform]"
                             >
                                 {pickLang(lang, {
                                     es: `Condensar (${safeProgram.length}d → ${Math.ceil(safeProgram.length / 2)}d)`,

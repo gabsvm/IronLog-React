@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { HomeView as HomeViewImpl } from './HomeViewImpl';
-import { useApp } from '../context/AppContext';
+import { useAppActions } from '../context/AppContext';
 import { useStore } from '../lib/store';
 import { KONG_4DAY_V1 } from '../programs/kong/kong4Day';
 import { getProgramBlockForWeek, resolveProgramWeek } from '../programs/engine/ProgramResolver';
@@ -11,10 +11,11 @@ interface HomeViewProps {
     onEditProgram: () => void;
     onSkipSession?: (dayIdx: number) => void;
     onStartFreeSession?: () => void;
+    initialSubView?: 'workout' | 'mesos' | 'templates';
 }
 
 export const HomeView: React.FC<HomeViewProps> = (props) => {
-    const { setProgram } = useApp();
+    const { setProgram } = useAppActions();
     const activeMeso = useStore(state => state.activeMeso);
     const isKong = activeMeso?.programSystem?.systemId === KONG_4DAY_V1.id;
     const substitutionSignature = useMemo(

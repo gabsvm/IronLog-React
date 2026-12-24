@@ -3,7 +3,8 @@ import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { SessionExercise, WorkoutSet, CardioType, SetType, MusclePriorityLevel, MuscleGroup } from '../../../types';
-import { parseTargetReps, roundWeight } from '../../../utils';
+import { parseTargetReps, roundWeight, estimate1RM } from '../../../utils';
+import type { ExerciseHistorySummary } from '../../../utils/exerciseHistoryIndex';
 import { getVolumeComparison } from '../../../utils/volumeComparison';
 import { canFillFromPrevious, copySourceIndex, copyToFollowing, fillFromPrevious, restoreSet } from '../../../utils/setConvenience';
 import { formatWeight, resolveWeightUnit, toDisplay, unitLabel as unitLabelFor } from '../../../utils/units';
@@ -37,6 +38,8 @@ export interface SortableExerciseCardProps {
     logs: import('../../../types').Log[];
     /** Full exercise library for merged-history resolution (optional; wrapper use only). */
     library?: import('../../../types').ExerciseDef[];
+    /** Pre-computed history summary (wrapper-provided) to avoid synthetic Log allocations. */
+    historySummary?: ExerciseHistorySummary | null;
     /** Last session's working sets for this exercise (wrapper-provided), for the volume-vs-previous line. */
     previousSets?: WorkoutSet[] | null;
     tutorialId?: string;
@@ -57,7 +60,6 @@ export interface SortableExerciseCardProps {
     isRpEligible?: boolean;
     isFeedbackDone?: boolean;
     onOpenFeedbackSheet?: (exInstanceId: number) => void;
-    onSkipRemainingSetsFeedback?: (exInstanceId: number) => void;
 }
 
 export const useSortableExerciseCardState = ({
@@ -84,6 +86,7 @@ export const useSortableExerciseCardState = ({
     stageConfig,
     dragEnabled = true,
     logs,
+    historySummary,
     previousSets,
     tutorialId,
     isExpanded = true,
@@ -103,7 +106,6 @@ export const useSortableExerciseCardState = ({
     isRpEligible,
     isFeedbackDone,
     onOpenFeedbackSheet,
-    onSkipRemainingSetsFeedback,
 }: SortableExerciseCardProps) => {
     const resolvedMoveUp = useMemo(() => {
         if (onMoveUp) return onMoveUp;
@@ -173,7 +175,36 @@ export const useSortableExerciseCardState = ({
 
 
     const historicalBest = useMemo(() => {
-        if (!logs || isCardio || !ex.id) return null;
+        if (isCardio || !ex.id) return null;
+
+        if (historySummary) {
+            if (ex.isIsometric) {
+                const bestSec = historySummary.bestHoldSeconds;
+                if (bestSec <= 0) return null;
+                const minutes = Math.floor(bestSec / 60);
+                const seconds = bestSec % 60;
+                return minutes > 0 ? `${minutes}:${seconds.toString().padStart(2, '0')}` : `${bestSec}s`;
+            }
+
+            if (ex.isBodyweight) {
+                const bestReps = historySummary.bestBodyweightReps;
+                const bestWeight = historySummary.bestBodyweightWeight;
+                if (bestReps <= 0) return null;
+                return bestWeight > 0 ? `${bestReps} reps (+${formatWeight(bestWeight, unit, lang)}${unitLabel.toLowerCase()})` : `${bestReps} reps`;
+            }
+
+            if (
+                historySummary.bestWeighted1RM > 0 &&
+                historySummary.bestWeightedWeight != null &&
+                historySummary.bestWeightedReps != null
+            ) {
+                const e1rm = historySummary.bestWeighted1RM;
+                return `${formatWeight(Number(historySummary.bestWeightedWeight), unit, lang)}${unitLabel.toLowerCase()} x ${historySummary.bestWeightedReps} (1RM: ${Math.round(toDisplay(e1rm, unit))})`;
+            }
+            return null;
+        }
+
+        if (!logs) return null;
 
         if (ex.isIsometric) {
             let bestSec = 0;
@@ -224,7 +255,7 @@ export const useSortableExerciseCardState = ({
             if (!pastEx) return;
             (pastEx.sets || []).forEach((set) => {
                 if (set.completed && set.weight && set.reps) {
-                    const e1rm = Number(set.weight) * (1 + Number(set.reps) / 30);
+                    const e1rm = estimate1RM(Number(set.weight), Number(set.reps));
                     if (e1rm > best1RM) {
                         best1RM = e1rm;
                         bestStr = `${formatWeight(Number(set.weight), unit, lang)}${unitLabel.toLowerCase()} x ${set.reps} (1RM: ${Math.round(toDisplay(e1rm, unit))})`;
@@ -233,7 +264,7 @@ export const useSortableExerciseCardState = ({
             });
         });
         return best1RM > 0 ? bestStr : null;
-    }, [logs, ex.id, isCardio, ex.isIsometric, ex.isBodyweight, unit, unitLabel, lang]);
+    }, [historySummary, logs, ex.id, isCardio, ex.isIsometric, ex.isBodyweight, unit, unitLabel, lang]);
 
     const regularSets = useMemo(() => ex.sets.filter((set) => set.type !== 'avt_hop'), [ex.sets]);
     const activeSets = useMemo(() => regularSets.filter((set) => !set.skipped), [regularSets]);
@@ -250,7 +281,23 @@ export const useSortableExerciseCardState = ({
     const isLinkSource = linkingId === ex.instanceId;
 
     const overloadSuggest = useMemo(() => {
-        if (!logs || isCardio || ex.isIsometric || !ex.id) return null;
+        if (isCardio || ex.isIsometric || !ex.id) return null;
+
+        if (historySummary !== undefined) {
+            if (!historySummary || ex.programSlotId || !historySummary.latestWorkingSets?.length) return null;
+            return recommendProgression({
+                sets: historySummary.latestWorkingSets,
+                range: parseTargetReps(ex.targetReps),
+                rirTarget: typeof weekTargetRir === 'number'
+                    ? weekTargetRir
+                    : (typeof config?.rpTargetRIR === 'number' ? config.rpTargetRIR : 2),
+                unit,
+                equipment: ex.equipment,
+                isBodyweight: ex.isBodyweight,
+            });
+        }
+
+        if (!logs) return null;
         for (let i = logs.length - 1; i >= 0; i -= 1) {
             const log = logs[i];
             if (log.skipped) continue;
@@ -272,7 +319,7 @@ export const useSortableExerciseCardState = ({
             });
         }
         return null;
-    }, [logs, ex.id, ex.targetReps, ex.equipment, isCardio, ex.isBodyweight, ex.isIsometric, unit, weekTargetRir, config?.rpTargetRIR]);
+    }, [historySummary, logs, ex.id, ex.programSlotId, ex.targetReps, ex.equipment, isCardio, ex.isBodyweight, ex.isIsometric, unit, weekTargetRir, config?.rpTargetRIR]);
 
 
 
@@ -569,7 +616,6 @@ export const useSortableExerciseCardState = ({
         isRpEligible,
         isFeedbackDone,
         onOpenFeedbackSheet,
-        onSkipRemainingSetsFeedback,
     };
 };
 

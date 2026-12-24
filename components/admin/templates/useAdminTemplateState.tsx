@@ -86,7 +86,7 @@ export const useAdminTemplateState = ({ onClose }: { onClose: () => void }) => {
     };
 
     const handleEdit = (tpl: GlobalTemplate) => {
-        setEditingTemplate(JSON.parse(JSON.stringify(tpl))); // deep clone
+        setEditingTemplate(structuredClone(tpl)); // deep clone
         setView('edit');
     };
 
@@ -136,7 +136,7 @@ export const useAdminTemplateState = ({ onClose }: { onClose: () => void }) => {
         if (!editingTemplate || !db) return;
         setSaveStatus('saving');
         try {
-            const cleanData = JSON.parse(JSON.stringify(editingTemplate));
+            const cleanData = structuredClone(editingTemplate);
             await firestoreApi.setDoc(firestoreApi.doc(db, 'global_templates', editingTemplate.id), cleanData);
             setSaveStatus('saved');
 

@@ -13,7 +13,7 @@ export const FreestyleWodPanel: React.FC<{ state: FreestyleSessionState }> = ({ 
                     {/* Blank CrossFit option */}
                     <button
                         onClick={() => handleStartBlank(f.blankCf)}
-                        className="w-full text-left p-4 rounded-2xl border-2 border-dashed border-primary-500/40 bg-primary-500/5 hover:border-primary-500/60 transition-all active:scale-[0.98]"
+                        className="w-full text-left p-4 rounded-2xl border-2 border-dashed border-primary-500/40 bg-primary-500/5 hover:border-primary-500/60 transition-colors active:scale-[0.98]"
                     >
                         <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl bg-primary-500/20 flex items-center justify-center shrink-0">
@@ -36,7 +36,7 @@ export const FreestyleWodPanel: React.FC<{ state: FreestyleSessionState }> = ({ 
                         <button
                             key={wod.id}
                             onClick={() => setSelectedWodId(wod.id === selectedWodId ? null : wod.id)}
-                            className={`w-full text-left p-4 rounded-2xl border-2 transition-all active:scale-[0.98] ${
+                            className={`w-full text-left p-4 rounded-2xl border-2 transition-colors active:scale-[0.98] ${
                                 selectedWodId === wod.id
                                     ? 'border-primary-500 bg-primary-500/5'
                                     : 'border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-white/20'

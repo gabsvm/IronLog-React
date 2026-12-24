@@ -28,7 +28,7 @@ const displayWeight = (value: unknown, unit: WeightUnit): string => {
     return Number.isFinite(n) ? String(toDisplay(n, unit)) : '';
 };
 
-const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+const clone = <T>(value: T): T => structuredClone(value);
 
 export const toDraft = (log: Log, unit: WeightUnit): Log => {
     const draft = clone(log);

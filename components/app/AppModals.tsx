@@ -7,17 +7,16 @@ import { useStore } from '../../lib/store';
 import { TRANSLATIONS } from '../../constants';
 import type { CommandAction } from '../../components/ui/CommandPalette';
 import { KONG_4DAY_ID, isKongSystemId } from '../../programs/kong/constants';
-import { convertKongToPersonalRoutine } from '../../programs/engine/ProgramConversion';
 import { dirtySyncState } from '../../services/dirtySyncState';
 import { resetLocalData } from '../../services/localDataReset';
 import { buildSectionSyncMeta } from '../../services/syncHelpers';
 import { syncService } from '../../services/syncService';
+import { buildCloudSnapshot } from '../../context/app/cloudConfigHelpers';
 import { db } from '../../utils/db';
 import { hasJointPainWarning, loadExerciseSfrHistory } from '../../utils/rpAutoregulation';
-import {
-    restoreBackupToStorage,
-    type GainsLabBackupV1,
-    type BackupDomainSummary
+import type {
+    GainsLabBackupV1,
+    BackupDomainSummary
 } from '../../services/backupService';
 
 const ProgramCompletionView = React.lazy(() => import('../../components/programs/ProgramCompletionView').then((module) => ({ default: module.ProgramCompletionView })));
@@ -91,17 +90,17 @@ export const AppModals: React.FC<AppModalsProps> = ({
         const { nutritionLogs, cardioSessions, bodyLogs, macroGoals, nutritionGoal, customFoods } = getNutritionSnapshot();
         const now = Date.now();
         try {
-            await syncService.uploadState(user.uid, {
+            await syncService.uploadState(user.uid, buildCloudSnapshot({
                 program, activeMeso, activeSession: currentActiveSession, exercises, logs,
                 config, rpFeedback,
                 userProfile, nutritionLogs, cardioSessions, bodyLogs,
-                macroGoals: macroGoals ?? undefined,
+                macroGoals,
                 nutritionGoal,
                 customFoods,
                 personalTemplates,
                 email: user.email || null,
                 lastUpdated: now,
-            });
+            }));
             setLocalLastUpdated(now);
             await db.set('il_section_sync_meta_v1', buildSectionSyncMeta([
                 'program', 'activeMeso', 'exercises', 'logs', 'config', 'rpFeedback',
@@ -127,6 +126,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
     const confirmImport = useCallback(async () => {
         if (!validatedBackup) return;
         try {
+            const { restoreBackupToStorage } = await import('../../services/backupService');
             await restoreBackupToStorage(validatedBackup);
             setValidatedBackup(null);
             setBackupSummary(null);
@@ -355,11 +355,13 @@ export const AppModals: React.FC<AppModalsProps> = ({
                         cancelText={t.cancel}
                         onConfirm={() => {
                             if (!activeMeso) return;
-                            const { editableProgram, convertedMeso } = convertKongToPersonalRoutine(activeMeso, lang);
-                            setProgram(editableProgram);
-                            setActiveMeso(convertedMeso);
-                            setShowKongConvertModal(false);
-                            setView('program');
+                            void import('../../programs/engine/ProgramConversion').then(({ convertKongToPersonalRoutine }) => {
+                                const { editableProgram, convertedMeso } = convertKongToPersonalRoutine(activeMeso, lang);
+                                setProgram(editableProgram);
+                                setActiveMeso(convertedMeso);
+                                setShowKongConvertModal(false);
+                                setView('program');
+                            });
                         }}
                         onCancel={() => setShowKongConvertModal(false)}
                     />

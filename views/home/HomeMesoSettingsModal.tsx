@@ -79,7 +79,7 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
                                                             setEditWeeks(stage.defaultWeeks);
                                                         }
                                                     }}
-                                                    className={`w-full rounded-[6px] border px-3 py-2.5 text-left transition-all flex items-center justify-between gap-2 ${
+                                                    className={`w-full rounded-[6px] border px-3 py-2.5 text-left transition-colors flex items-center justify-between gap-2 ${
                                                         isSelected
                                                             ? 'border-primary-500 bg-primary-500/15 text-[rgb(var(--text-primary))]'
                                                             : 'border-[rgb(var(--border-subtle))] bg-[rgb(var(--surface-elevated))] text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]'
@@ -278,7 +278,7 @@ export const HomeMesoSettingsModal: React.FC<{ state: HomeViewState }> = ({ stat
                                     value={editNote}
                                     onChange={(e) => setEditNote(e.target.value)}
                                     placeholder={t.mesoNotesPlaceholder}
-                                    className="premium-form-input w-full p-3 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none min-h-[80px] transition-all glow-input-neon"
+                                    className="premium-form-input w-full p-3 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none min-h-[80px] transition-colors glow-input-neon"
                                 />
                             </div>
                         </div>

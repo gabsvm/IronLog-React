@@ -139,8 +139,8 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
 
     useEffect(() => {
         if (!currentEx) return;
-        const isIsometric = (currentEx as any).isIsometric;
-        const isBodyweight = (currentEx as any).isBodyweight;
+        const isIsometric = Boolean(currentEx.isIsometric);
+        const isBodyweight = Boolean(currentEx.isBodyweight);
         const isCardioEx = currentEx?.muscle === 'CARDIO';
 
         if (isIsometric) {
@@ -284,7 +284,12 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
     );
     const intensityPalette = useMemo(() => buildIntensityPalette(), []);
 
+    const isProgressTab = !activeTab || activeTab === 'progress';
+    const isOverviewTab = !activeTab || activeTab === 'overview';
+    const needsPrHistory = isProgressTab || isOverviewTab;
+
     const prHistory = useMemo(() => {
+        if (!needsPrHistory) return [];
         const bestMap: Record<string, { e1rm: number; weight: number; reps: number; date: number; name: string; muscle: string }> = {};
 
         safeLogs.forEach(log => {
@@ -324,24 +329,24 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
         return Object.entries(bestMap)
             .sort((a, b) => b[1].date - a[1].date)
             .slice(0, 20);
-    }, [safeLogs, lang, scopeMesoId, exercises, exerciseMetaById, userProfile?.bodyWeight]);
+    }, [needsPrHistory, safeLogs, lang, scopeMesoId, exercises, exerciseMetaById, userProfile?.bodyWeight]);
 
     const [showAllPRs, setShowAllPRs] = useState(false);
     const displayedPRs = showAllPRs ? prHistory : prHistory.slice(0, 6);
 
     // Q15: plan-scoped weekly report (meso coordinates, never the stats scope).
     const weeklyReport = useMemo(
-        () => (activeMeso ? buildWeeklyReport({ logs: safeLogs, meso: activeMeso, rpFeedback }) : null),
-        [activeMeso, safeLogs, rpFeedback],
+        () => (isOverviewTab && activeMeso ? buildWeeklyReport({ logs: safeLogs, meso: activeMeso, rpFeedback }) : null),
+        [isOverviewTab, activeMeso, safeLogs, rpFeedback],
     );
     const weekPRs = useMemo(
-        () => (activeMeso ? filterWeekPRs(prHistory.map(([, row]) => row), safeLogs, activeMeso.id, activeMeso.week) : 0),
-        [activeMeso, prHistory, safeLogs],
+        () => (isOverviewTab && activeMeso ? filterWeekPRs(prHistory.map(([, row]) => row), safeLogs, activeMeso.id, activeMeso.week) : 0),
+        [isOverviewTab, activeMeso, prHistory, safeLogs],
     );
 
     const metricButtons = (() => {
-        const isIsometric = (currentEx as any)?.isIsometric;
-        const isBW = (currentEx as any)?.isBodyweight && !isIsometric;
+        const isIsometric = Boolean(currentEx?.isIsometric);
+        const isBW = Boolean(currentEx?.isBodyweight) && !isIsometric;
         const isCardioEx = currentEx?.muscle === 'CARDIO';
 
         if (isIsometric) return ['hold_time'] as ChartMetric[];
@@ -349,8 +354,6 @@ export const useStatsData = ({ activeTab, hideHeader, statsScope }: { activeTab?
         if (isCardioEx) return ['duration', 'distance'] as ChartMetric[];
         return ['1rm', 'volume'] as ChartMetric[];
     })();
-
-    const isProgressTab = !activeTab || activeTab === 'progress';
 
     const selectedExerciseInsight = useMemo(
         () => (isProgressTab

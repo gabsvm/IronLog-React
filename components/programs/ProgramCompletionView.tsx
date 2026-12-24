@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import type { GlobalTemplate, Log, MesoCycle } from '../../types';
-import { useApp } from '../../context/AppContext';
+import { useAppActions } from '../../context/AppContext';
 import { calculateProgramMetrics } from '../../programs/engine/ProgramMetrics';
 import { resolveProgramWeek } from '../../programs/engine/ProgramResolver';
 import { toEditableProgram } from '../../programs/engine/ProgramConversion';
@@ -19,7 +19,7 @@ interface Props {
 }
 
 export const ProgramCompletionView: React.FC<Props> = ({ meso, logs, onFinish, onKeep, lang }) => {
-  const { setPersonalTemplates } = useApp();
+  const { setPersonalTemplates } = useAppActions();
   const metrics = calculateProgramMetrics(logs, meso.id, 48, meso.programSystem?.startedBodyWeight, KONG_4DAY_V1.daysPerWeek);
 
   const finalRoutine = useMemo(() => toEditableProgram(resolveProgramWeek(

@@ -84,7 +84,7 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ onClose, onOpe
             isPro: false,
             order: personalTemplates.length,
             scope: 'personal',
-            program: JSON.parse(JSON.stringify(program)),
+            program: structuredClone(program),
         };
 
         setPersonalTemplates(prev => [...prev, template]);

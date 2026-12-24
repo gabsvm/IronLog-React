@@ -106,10 +106,36 @@ export const SyncStatusContext = createContext<SyncStatusContextType | undefined
 export type AppPreferencesContextType = Pick<AppContextType, 'lang' | 'setLang' | 'theme' | 'setTheme' | 'colorTheme' | 'setColorTheme' | 'deferredPrompt' | 'installApp' | 'isStandalone' | 'reducedEffects' | 'effectsMode' | 'setEffectsMode' | 'resolvedEffects'>;
 export type AppConfigContextType = Pick<AppContextType, 'config' | 'setConfig'>;
 export type TutorialContextType = Pick<AppContextType, 'tutorialProgress' | 'markTutorialSeen' | 'resetTutorials'>;
+export type AppActionsContextType = Pick<
+    AppContextType,
+    | 'setLang'
+    | 'setTheme'
+    | 'setColorTheme'
+    | 'setEffectsMode'
+    | 'setProgram'
+    | 'setExercises'
+    | 'setLogs'
+    | 'setConfig'
+    | 'setRpFeedback'
+    | 'setHasSeenOnboarding'
+    | 'setGlobalTemplates'
+    | 'setPersonalTemplates'
+    | 'setUserProfile'
+    | 'getNutritionSnapshot'
+    | 'ensureGlobalTemplatesLoaded'
+    | 'markTutorialSeen'
+    | 'resetTutorials'
+    | 'confirmCloudSync'
+    | 'cancelCloudSync'
+    | 'getLocalLastUpdated'
+    | 'getLocalSectionSyncMeta'
+    | 'installApp'
+>;
 
 export const AppPreferencesContext = createContext<AppPreferencesContextType | undefined>(undefined);
 export const AppConfigContext = createContext<AppConfigContextType | undefined>(undefined);
 export const TutorialContext = createContext<TutorialContextType | undefined>(undefined);
+export const AppActionsContext = createContext<AppActionsContextType | undefined>(undefined);
 
 export const INITIAL_TUTORIAL_STATE: TutorialState = {
     home: false, workout: false, history: false, stats: false, mesoSettings: false, nutrition: false

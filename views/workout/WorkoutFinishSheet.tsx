@@ -78,7 +78,7 @@ export const WorkoutFinishSheet: React.FC<{ state: WorkoutViewState }> = ({ stat
                                     value={activeSession.note || ''}
                                     onChange={e => updateSession(prev => prev ? { ...prev, note: e.target.value } : null)}
                                     rows={3}
-                                    className="w-full rounded-[8px] border border-border-subtle bg-surface-raised px-3.5 py-3 text-sm text-[rgb(var(--text-primary))] placeholder-zinc-500 outline-none resize-none transition-all focus:border-zinc-600"
+                                    className="w-full rounded-[8px] border border-border-subtle bg-surface-raised px-3.5 py-3 text-sm text-[rgb(var(--text-primary))] placeholder-zinc-500 outline-none resize-none transition-colors focus:border-zinc-600"
                                 />
                             </div>
 
@@ -98,7 +98,7 @@ export const WorkoutFinishSheet: React.FC<{ state: WorkoutViewState }> = ({ stat
                                     type="button"
                                     data-testid="finish-confirm-btn"
                                     onClick={handleConfirmFinish}
-                                    className="expressive-press w-full min-h-12 rounded-[6px] bg-primary-500 text-zinc-950 font-semibold text-sm hover:bg-primary-400 active:scale-98 transition-all shadow-sm"
+                                    className="expressive-press w-full min-h-12 rounded-[6px] bg-primary-500 text-zinc-950 font-semibold text-sm hover:bg-primary-400 active:scale-98 transition-[background-color,transform] shadow-sm"
                                 >
                                     {t.saveAndFinish}
                                 </button>

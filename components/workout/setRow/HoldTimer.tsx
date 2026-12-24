@@ -120,7 +120,7 @@ export const HoldTimer: React.FC<{
             {/* Countdown progress bar */}
             {targetSeconds && (
                 <div className="flex-1 h-1.5 bg-zinc-700 rounded-full overflow-hidden">
-                    <div className={`h-full rounded-full transition-all duration-200 ${countdownUrgent ? 'bg-orange-400' : 'bg-violet-500'}`}
+                    <div className={`h-full rounded-full transition-[width,background-color] duration-200 ${countdownUrgent ? 'bg-orange-400' : 'bg-violet-500'}`}
                         style={{ width: `${countdownPct}%` }} />
                 </div>
             )}

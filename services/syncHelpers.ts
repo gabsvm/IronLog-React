@@ -1,5 +1,49 @@
 import { DirtySyncSection, SectionSyncMeta } from "../types";
 
+/**
+ * Single-pass recursive sanitizer matching JSON.stringify semantics for Firestore:
+ * - Drops object properties whose value is `undefined`, a function, or a symbol.
+ * - Converts `undefined`, functions, symbols inside arrays to `null`.
+ * - Converts non-finite numbers (`NaN`, `Infinity`, `-Infinity`) to `null`.
+ * - Invokes `toJSON()` when present (e.g. `Date`).
+ * Avoids allocating and reparsing an intermediate JSON string on the main thread.
+ */
+export const stripUndefined = <T>(value: T): T => {
+    const clean = (input: unknown, inArray: boolean): unknown => {
+        if (input === null) return null;
+        const kind = typeof input;
+        if (kind === 'undefined' || kind === 'function' || kind === 'symbol') {
+            return inArray ? null : undefined;
+        }
+        if (kind === 'number') {
+            return Number.isFinite(input) ? input : null;
+        }
+        if (kind !== 'object') {
+            return input;
+        }
+
+        const obj = input as { toJSON?: () => unknown };
+        if (typeof obj.toJSON === 'function') {
+            return clean(obj.toJSON(), inArray);
+        }
+
+        if (Array.isArray(input)) {
+            return input.map((item) => clean(item, true));
+        }
+
+        const out: Record<string, unknown> = {};
+        for (const [key, val] of Object.entries(input as Record<string, unknown>)) {
+            const cleaned = clean(val, false);
+            if (cleaned !== undefined) {
+                out[key] = cleaned;
+            }
+        }
+        return out;
+    };
+
+    return clean(value, false) as T;
+};
+
 export const buildSectionSyncMeta = (sections: DirtySyncSection[] | undefined, lastUpdated: number): SectionSyncMeta => {
     if (!sections || sections.length === 0) return {};
     return sections.reduce<SectionSyncMeta>((acc, section) => {

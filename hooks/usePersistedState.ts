@@ -3,7 +3,57 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { db } from '../utils/db';
 
 const activeCancels = new Set<() => void>();
+const activeFlushes = new Set<() => void>();
 let suppressFlushes = false;
+let globalFlushListenersAttached = false;
+
+const flushAllPersistedState = () => {
+    for (const flush of activeFlushes) {
+        flush();
+    }
+};
+
+const onGlobalVisibilityChange = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        flushAllPersistedState();
+    }
+};
+
+const ensureGlobalFlushListeners = () => {
+    if (globalFlushListenersAttached) return;
+    if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', onGlobalVisibilityChange);
+    }
+    if (typeof window !== 'undefined') {
+        window.addEventListener('pagehide', flushAllPersistedState);
+    }
+    globalFlushListenersAttached = true;
+};
+
+const teardownGlobalFlushListeners = () => {
+    if (!globalFlushListenersAttached) return;
+    if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onGlobalVisibilityChange);
+    }
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', flushAllPersistedState);
+    }
+    globalFlushListenersAttached = false;
+};
+
+const registerGlobalFlush = (flush: () => void) => {
+    if (activeFlushes.size === 0) {
+        ensureGlobalFlushListeners();
+    }
+    activeFlushes.add(flush);
+};
+
+const unregisterGlobalFlush = (flush: () => void) => {
+    activeFlushes.delete(flush);
+    if (activeFlushes.size === 0) {
+        teardownGlobalFlushListeners();
+    }
+};
 
 export const cancelAllPersistedStateFlushes = () => {
     suppressFlushes = true;
@@ -79,15 +129,11 @@ export function usePersistedState<T>(key: string, initialValue: T, debounceMs = 
 
     // Flush immediately when the page is hidden (tab switch, app background, close).
     // visibilitychange + pagehide are the only reliable signals on iOS/Android PWAs.
+    // All mounted instances share a single global listener pair via activeFlushes.
     useEffect(() => {
-        const onHide = () => {
-            if (document.visibilityState === 'hidden') flush();
-        };
-        document.addEventListener('visibilitychange', onHide);
-        window.addEventListener('pagehide', flush);
+        registerGlobalFlush(flush);
         return () => {
-            document.removeEventListener('visibilitychange', onHide);
-            window.removeEventListener('pagehide', flush);
+            unregisterGlobalFlush(flush);
             flush(); // also flush on unmount (component teardown)
         };
     }, [flush]);

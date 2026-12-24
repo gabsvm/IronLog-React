@@ -161,6 +161,7 @@ export interface ActiveSession {
   week: number;
   exercises: SessionExercise[];
   skipped?: boolean;
+  isFreestyle?: boolean;
   note?: string;            // Freeform session journal note
   sorenessCheckins?: Record<string, SorenessCheckin>;
   recoveryMuscles?: string[];

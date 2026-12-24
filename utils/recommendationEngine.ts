@@ -70,7 +70,7 @@ export const recommendProgram = (profile: UserProfile): RecommendationResult => 
     }
 
     // 3. Time Constraints (Volume Adjustment)
-    let finalTemplate = JSON.parse(JSON.stringify(selectedTemplate)); // Deep copy
+    let finalTemplate = structuredClone(selectedTemplate); // Deep copy
     let adjustedVolume = false;
 
     if (sessionDuration === 'short') {

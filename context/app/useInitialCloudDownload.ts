@@ -4,7 +4,7 @@ import { AppState, ExerciseDef, ActiveSession, MesoCycle, Log, ProgramDay, Globa
 import { syncService } from '../../services/syncService';
 import { useStore } from '../../lib/store';
 import { dirtySyncState } from '../../services/dirtySyncState';
-import { mergeExerciseSfrHistory } from '../../utils/rpAutoregulation';
+import { applyCloudConfig } from './cloudConfigHelpers';
 import { isMeaningfullyEmptyLocalState } from '../../services/syncHelpers';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { FeedbackEntry } from '../../types';
@@ -179,19 +179,17 @@ export const useInitialCloudDownload = ({
                             }
                             if (cloudData.rpFeedback) setRpFeedback(cloudData.rpFeedback);
 
-                            if (cloudData.config) {
-                                if (cloudData.config.showRIR !== undefined) setShowRIR(cloudData.config.showRIR);
-                                if (cloudData.config.rpEnabled !== undefined) setRpEnabled(cloudData.config.rpEnabled);
-                                if (cloudData.config.rpTargetRIR !== undefined) setRpTargetRIR(cloudData.config.rpTargetRIR);
-                                if (cloudData.config.keepScreenOn !== undefined) setKeepScreenOn(cloudData.config.keepScreenOn);
-                                if (cloudData.config.weightUnit === 'kg' || cloudData.config.weightUnit === 'lb') setWeightUnit(cloudData.config.weightUnit);
-                                if (setRestTimerDisplay && cloudData.config.restTimerDisplay !== undefined) setRestTimerDisplay(cloudData.config.restTimerDisplay as any);
-                                if (setAutoMatchWeight && cloudData.config.autoMatchWeight !== undefined) setAutoMatchWeight(cloudData.config.autoMatchWeight);
-                                if (setUseExerciseTypeFilters && cloudData.config.useExerciseTypeFilters !== undefined) setUseExerciseTypeFilters(cloudData.config.useExerciseTypeFilters);
-                                if (setPreferredEquipment && Array.isArray(cloudData.config.preferredEquipment)) setPreferredEquipment(cloudData.config.preferredEquipment);
-                                const remoteSfr = (cloudData.config as unknown as { exerciseSfrHistory?: Record<string, any> }).exerciseSfrHistory;
-                                if (remoteSfr) mergeExerciseSfrHistory(remoteSfr);
-                            }
+                            applyCloudConfig(cloudData.config, {
+                                setShowRIR,
+                                setRpEnabled,
+                                setRpTargetRIR,
+                                setKeepScreenOn,
+                                setWeightUnit,
+                                setRestTimerDisplay,
+                                setAutoMatchWeight,
+                                setUseExerciseTypeFilters,
+                                setPreferredEquipment,
+                            });
 
                             if (cloudData.userProfile) setUserProfile(cloudData.userProfile);
                             if (cloudData.nutritionLogs) setNutritionLogs(cloudData.nutritionLogs);

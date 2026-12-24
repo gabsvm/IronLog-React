@@ -23,16 +23,22 @@ const emitSyncStatus = (detail: Record<string, unknown>) => {
     window.dispatchEvent(new CustomEvent('ironlog:sync-status', { detail }));
 };
 
-const sanitizeForFirestore = <T>(data: T): T => {
-    return JSON.parse(JSON.stringify(data));
+import { buildSectionSyncMeta, serializeMeso, deserializeMeso, stripUndefined } from "./syncHelpers";
+
+const sanitizeForFirestore = <T>(data: T): T => stripUndefined(data);
+
+let lastSyncedUserId: string | null = null;
+
+export const resetLastSyncedUserId = () => {
+    lastSyncedUserId = null;
 };
 
-import { buildSectionSyncMeta, serializeMeso, deserializeMeso } from "./syncHelpers";
+export { stripUndefined };
 
 const uploadUserIdentityNow = async (userId: string, email: string) => {
     const { db, firestoreApi } = await getFirebaseFirestoreServices();
     if (!userId || !db) return;
-    if ((window as any)._lastSyncedId === userId) return;
+    if (lastSyncedUserId === userId) return;
 
     const userRef = firestoreApi.doc(db, "users", userId);
     await firestoreApi.setDoc(userRef, {
@@ -41,7 +47,7 @@ const uploadUserIdentityNow = async (userId: string, email: string) => {
         uid: userId
     }, { merge: true });
 
-    (window as any)._lastSyncedId = userId;
+    lastSyncedUserId = userId;
 };
 
 const uploadSessionOnlyNow = async (userId: string, session: AppState['activeSession'], lastUpdated: number) => {

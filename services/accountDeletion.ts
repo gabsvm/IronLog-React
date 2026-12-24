@@ -163,4 +163,6 @@ export const clearAccountDeletionLocalState = async (uid: string): Promise<void>
     if (typeof window !== 'undefined') {
         delete (window as unknown as { _lastSyncedId?: string })._lastSyncedId;
     }
+    const { resetLastSyncedUserId } = await import('./syncService');
+    resetLastSyncedUserId();
 };

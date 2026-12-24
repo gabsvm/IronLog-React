@@ -314,7 +314,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
                                     aria-pressed={recommendMode}
                                     aria-label={pickLang(lang, { es: 'Recomendar ejercicios', en: 'Recommend exercises' })}
                                     title={pickLang(lang, { es: 'Recomendar ejercicios', en: 'Recommend exercises' })}
-                                    className={`w-10 h-10 flex shrink-0 items-center justify-center rounded-[6px] border transition-all active:scale-95 ${
+                                    className={`w-10 h-10 flex shrink-0 items-center justify-center rounded-[6px] border transition-[color,background-color,border-color,transform] active:scale-95 ${
                                         recommendMode
                                             ? 'bg-violet-500 border-violet-400 text-white shadow-sm'
                                             : 'bg-violet-500/15 border-violet-500/40 text-violet-300 hover:bg-violet-500/25'
@@ -325,7 +325,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
                                 <button
                                     onClick={handleCreateStart}
                                     aria-label={pickLang(lang, { es: 'Añadir nuevo ejercicio', en: 'Add new exercise' })}
-                                    className="w-10 h-10 flex shrink-0 items-center justify-center rounded-[6px] bg-primary-500 text-zinc-950 shadow-md hover:brightness-110 active:scale-95 transition-all"
+                                    className="w-10 h-10 flex shrink-0 items-center justify-center rounded-[6px] bg-primary-500 text-zinc-950 shadow-md hover:brightness-110 active:scale-95 transition-[filter,transform]"
                                 >
                                     <Icon name="Plus" size={20} />
                                 </button>

@@ -22,7 +22,7 @@ export interface UseAppBootstrapEffectsDeps {
     rpTargetRIR: number;
     keepScreenOn: boolean;
     weightUnit: WeightUnit;
-    restTimerDisplay?: 'Overlay' | 'Banner' | 'compact' | 'expanded';
+    restTimerDisplay?: 'compact' | 'expanded';
     autoMatchWeight?: boolean;
     useExerciseTypeFilters?: boolean;
     preferredEquipment?: EquipmentType[];

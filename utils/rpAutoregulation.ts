@@ -579,12 +579,33 @@ export const detectConsecutiveMissesAndEarlyDeload = (
     return { status: 'ok', consecutiveMisses: 0, affectedExercises: [] };
 };
 
+let cachedSfrRaw: string | null | undefined = undefined;
+let cachedSfrMap: Record<string, ExerciseFeedbackRecord> = {};
+
+const persistSfrHistory = (next: Record<string, ExerciseFeedbackRecord>) => {
+    try {
+        const raw = JSON.stringify(next);
+        window.localStorage.setItem(EXERCISE_SFR_STORAGE_KEY, raw);
+        cachedSfrRaw = raw;
+        cachedSfrMap = next;
+    } catch {
+        // ignore quota errors
+    }
+};
+
 export const loadExerciseSfrHistory = (): Record<string, ExerciseFeedbackRecord> => {
     try {
         const raw = localStorage.getItem(EXERCISE_SFR_STORAGE_KEY);
-        if (!raw) return {};
+        if (raw === cachedSfrRaw) return cachedSfrMap;
+        if (!raw) {
+            cachedSfrRaw = raw;
+            cachedSfrMap = {};
+            return cachedSfrMap;
+        }
         const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === 'object' ? parsed : {};
+        cachedSfrRaw = raw;
+        cachedSfrMap = parsed && typeof parsed === 'object' ? parsed : {};
+        return cachedSfrMap;
     } catch {
         return {};
     }
@@ -606,11 +627,7 @@ export const mergeExerciseSfrHistory = (
         }
     }
     if (changed && typeof window !== 'undefined') {
-        try {
-            window.localStorage.setItem(EXERCISE_SFR_STORAGE_KEY, JSON.stringify(merged));
-        } catch {
-            // ignore quota errors
-        }
+        persistSfrHistory(merged);
     }
     return merged;
 };
@@ -637,12 +654,11 @@ export const recordExerciseSfrFeedback = (
         avgPump,
     };
 
-    try {
-        localStorage.setItem(EXERCISE_SFR_STORAGE_KEY, JSON.stringify({
-            ...history,
-            [exerciseId]: nextRecord,
-        }));
-    } catch { /* ignore quota failures */ }
+    const nextHistory = {
+        ...history,
+        [exerciseId]: nextRecord,
+    };
+    persistSfrHistory(nextHistory);
 
     return nextRecord;
 };

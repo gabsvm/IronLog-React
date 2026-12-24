@@ -8,7 +8,7 @@ import { HomeSkeleton } from '../components/ui/SkeletonLoader';
 import { useAuth } from './AuthContext';
 import { useStore } from '../lib/store';
 import { isMeaningfullyEmptyLocalState } from '../services/syncHelpers';
-import { SyncMetaContextType, SyncStatusContextType, NutritionContextType, NutritionSnapshot, AppContext, NutritionContext, SyncMetaContext, SyncStatusContext, AppPreferencesContext, AppConfigContext, TutorialContext, INITIAL_TUTORIAL_STATE } from './app/appContexts';
+import { SyncMetaContextType, SyncStatusContextType, NutritionContextType, NutritionSnapshot, AppActionsContextType, AppContext, AppActionsContext, NutritionContext, SyncMetaContext, SyncStatusContext, AppPreferencesContext, AppConfigContext, TutorialContext, INITIAL_TUTORIAL_STATE } from './app/appContexts';
 import { useDefaultsBootstrap } from './app/useDefaultsBootstrap';
 import { useAppBootstrapEffects } from './app/useAppBootstrapEffects';
 import { useLanguage } from './app/useLanguage';
@@ -22,7 +22,15 @@ if (typeof window !== 'undefined') {
 }
 
 // S6: types/contexts moved to context/app/appContexts; re-exported for existing importers.
-export type { SyncMetaContextType, SyncStatusContextType, NutritionContextType, NutritionSnapshot } from './app/appContexts';
+export type { SyncMetaContextType, SyncStatusContextType, NutritionContextType, NutritionSnapshot, AppActionsContextType } from './app/appContexts';
+
+const DEFAULT_NUTRITION_GOAL: NutritionGoal = { calories: 2500, protein: 180, carbs: 280, fat: 70 };
+const DEFAULT_USER_PROFILE: UserProfile = {
+    experience: 'intermediate',
+    daysPerWeek: 4,
+    goal: 'hypertrophy',
+    sessionDuration: 'medium',
+};
 
 export const AppProvider = ({ children }: PropsWithChildren) => {
     const { user, subscription } = useAuth();
@@ -73,12 +81,7 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
     const [nutritionGoal, setNutritionGoal] = usePersistedState<NutritionGoal>('il_nut_goal_v1', DEFAULT_NUTRITION_GOAL, 500);
 
     // NEW: User Profile Persistence
-    const [userProfile, setUserProfile, profileLoading] = usePersistedState<UserProfile>('il_profile_v1', {
-        experience: 'intermediate',
-        daysPerWeek: 4,
-        goal: 'hypertrophy',
-        sessionDuration: 'medium'
-    }, 1000);
+    const [userProfile, setUserProfile, profileLoading] = usePersistedState<UserProfile>('il_profile_v1', DEFAULT_USER_PROFILE, 1000);
 
     const [globalTemplates, setGlobalTemplates] = useState<GlobalTemplate[]>([]);
     const [personalTemplates, setPersonalTemplates] = usePersistedState<GlobalTemplate[]>('il_personal_templates_v1', [], 1000);
@@ -149,11 +152,11 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
     const foregroundFlushRef = useRef(false);
 
     // T4: context for useDirtySection (dirty tracking per synced section).
-    const dirtyTracking: DirtyTrackingContext = {
+    const dirtyTracking = useMemo<DirtyTrackingContext>(() => ({
         isAppLoading, hasCheckedSync, suppressDirtyRef, dirtyInitRef, setLocalSectionSyncMeta,
-    };
+    }), [isAppLoading, hasCheckedSync, setLocalSectionSyncMeta]);
 
-    const withDirtyTrackingSuppressed = async (callback: () => void | Promise<void>) => {
+    const withDirtyTrackingSuppressed = useCallback(async (callback: () => void | Promise<void>) => {
         suppressDirtyRef.current = true;
         const release = () => {
             window.setTimeout(() => {
@@ -168,7 +171,7 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
             throw error;
         }
         release();
-    };
+    }, []);
 
     // S6: bootstrap effects, cloud sync and theme/wake-lock live in context/app/.
     const { ensureGlobalTemplatesLoaded } = useDefaultsBootstrap({
@@ -485,25 +488,75 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
         syncStatus,
     }), [isOnline, syncStatus]);
 
+    const actionsValue = useMemo<AppActionsContextType>(() => ({
+        setLang,
+        setTheme,
+        setColorTheme,
+        setEffectsMode,
+        setProgram,
+        setExercises,
+        setLogs,
+        setConfig,
+        setRpFeedback,
+        setHasSeenOnboarding,
+        setGlobalTemplates,
+        setPersonalTemplates,
+        setUserProfile,
+        getNutritionSnapshot,
+        ensureGlobalTemplatesLoaded,
+        markTutorialSeen,
+        resetTutorials,
+        confirmCloudSync,
+        cancelCloudSync,
+        getLocalLastUpdated,
+        getLocalSectionSyncMeta,
+        installApp,
+    }), [
+        setLang,
+        setTheme,
+        setColorTheme,
+        setEffectsMode,
+        setProgram,
+        setExercises,
+        setLogs,
+        setConfig,
+        setRpFeedback,
+        setHasSeenOnboarding,
+        setGlobalTemplates,
+        setPersonalTemplates,
+        setUserProfile,
+        getNutritionSnapshot,
+        ensureGlobalTemplatesLoaded,
+        markTutorialSeen,
+        resetTutorials,
+        confirmCloudSync,
+        cancelCloudSync,
+        getLocalLastUpdated,
+        getLocalSectionSyncMeta,
+        installApp,
+    ]);
+
     if (isAppLoading) return <HomeSkeleton />;
 
     return (
         <AppContext.Provider value={contextValue}>
-            <NutritionContext.Provider value={nutritionValue}>
-                <SyncMetaContext.Provider value={syncMetaValue}>
-                    <SyncStatusContext.Provider value={syncStatusValue}>
-                        <AppPreferencesContext.Provider value={preferencesValue}>
-                            <AppConfigContext.Provider value={configValue}>
-                                <TutorialContext.Provider value={tutorialValue}>
-                                    <TimerProvider>
-                                        {children}
-                                    </TimerProvider>
-                                </TutorialContext.Provider>
-                            </AppConfigContext.Provider>
-                        </AppPreferencesContext.Provider>
-                    </SyncStatusContext.Provider>
-                </SyncMetaContext.Provider>
-            </NutritionContext.Provider>
+            <AppActionsContext.Provider value={actionsValue}>
+                <NutritionContext.Provider value={nutritionValue}>
+                    <SyncMetaContext.Provider value={syncMetaValue}>
+                        <SyncStatusContext.Provider value={syncStatusValue}>
+                            <AppPreferencesContext.Provider value={preferencesValue}>
+                                <AppConfigContext.Provider value={configValue}>
+                                    <TutorialContext.Provider value={tutorialValue}>
+                                        <TimerProvider>
+                                            {children}
+                                        </TimerProvider>
+                                    </TutorialContext.Provider>
+                                </AppConfigContext.Provider>
+                            </AppPreferencesContext.Provider>
+                        </SyncStatusContext.Provider>
+                    </SyncMetaContext.Provider>
+                </NutritionContext.Provider>
+            </AppActionsContext.Provider>
         </AppContext.Provider>
     );
 };
@@ -529,6 +582,12 @@ export const useSyncMeta = () => {
 export const useSyncStatus = () => {
     const context = useContext(SyncStatusContext);
     if (!context) throw new Error('useSyncStatus must be used within an AppProvider');
+    return context;
+};
+
+export const useAppActions = () => {
+    const context = useContext(AppActionsContext);
+    if (!context) throw new Error('useAppActions must be used within an AppProvider');
     return context;
 };
 
